@@ -111,3 +111,8 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## Inicio desplazable (Claude B)
 `scout-entry.scss`: en pantallas ≤ 900 px el inicio (`.fh-scroll`) se desplaza completo (escudo + herramientas + lista); antes era «inicio fijo» (theme.scss ~l.182: solo scrolleaba la lista). Escritorio sin cambios. Sin probar con el SCSS real salvo en CI.
+
+## Centro de análisis: mapa de calor, xG estimado, minutos de gol, duplas (Claude B)
+- Nuevo `scouting/insights.js` (solo lee datos guardados, sin parche de motor): `heatOfPlayerTotal`/`PlayerHeat` (mapa de calor acumulado desde `pos`, 24×12, siempre atacando a la derecha), `matchXg`/`playerXg` (xG HEURÍSTICO: ángulo a la portería asumida de ±64, distancia, rivales en la línea de tiro ×0,82 cada uno; rotulado "estimado"), `pairStats`/`PairsCard` (duplas del equipo propio, mín. 2 partidos).
+- Players.js: tarjetas "Calidad de remate (estimada)" y "Mapa de calor" en Resumen. Matches.js: fila "xG estimado" en la comparativa y lista de goles con minuto + xG. Dashboard.js: `PairsCard` dentro de "Más gráficos".
+- Pendiente (no hecho): velocidad de tiro (el motor no guarda velocidad del balón; haría falta parche), abrir la repetición en el minuto del gol (openReplay no admite tiempo), filtros del historial de Home (HistoryList no está en el repo, vive en el zip base). Partidos analizados antes del parche de muestras no tienen mapa/xG.

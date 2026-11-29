@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Card, Kpi, Empty, Avatar, Fold } from './ui';
 import { LineChart, StackBar, Donut, VBars } from './charts';
 import { dashboardData, applyFilters, ownTeamId, fmtPct, fmtNum, fmtDate, teamName, ratingAverage } from './model';
+import { PairsCard } from './insights';
 import { pendingReplays } from './ingest';
 
 export default function Dashboard({ model, view: baseView, nav, openReplay }) {
@@ -63,6 +64,7 @@ export default function Dashboard({ model, view: baseView, nav, openReplay }) {
       <Fold title="Más gráficos">
           <LineChart labels={d.evo.map((e) => String(e.i))} series={[{ name: '% de victorias acumulado', data: d.evo.map((e) => Math.round(e.winPct * 100)), color: '#3FA7D6', area: true }]} yMin={0} yMax={100} height={130} fmt={(v) => v + '%'} ariaLabel="Evolución del porcentaje de victorias" />
       {view.matches.length > 1 && <Card title="Goles por partido"><VBars labels={view.matches.slice(0, 14).reverse().map((m) => fmtDate(m.date).slice(0, 5))} series={d.perspective ? [{ name: 'A favor', data: view.matches.slice(0, 14).reverse().map((m) => m.score[m.redTeamId === d.perspective ? 0 : 1]), color: '#59B96B' }, { name: 'En contra', data: view.matches.slice(0, 14).reverse().map((m) => m.score[m.redTeamId === d.perspective ? 1 : 0]), color: '#D2504A' }] : [{ name: 'Rojo', data: view.matches.slice(0, 14).reverse().map((m) => m.score[0]), color: '#B23A48' }, { name: 'Azul', data: view.matches.slice(0, 14).reverse().map((m) => m.score[1]), color: '#3A78B5' }]} /></Card>}
+      <PairsCard model={model} matches={view.matches} />
       </Fold>
 
       <Card title="Últimos partidos" right={view.matches.length > 0 && <button className="sc-link" onClick={() => nav('matches')}>Ver todos</button>}>
