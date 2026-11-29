@@ -144,3 +144,4 @@ El balón es un foco de luz y cada jugador un objeto opaco: lo que queda en somb
 - FYI (scouting): detección de puestos relativa al equipo (quita 70 % del desplazamiento si todo el equipo está arriba; portero también por hueco ≥0.45) y por tramos de toques (3/2 bloques): roleMix en filas, nota general = media por puesto según su peso.
 - FYI (scouting): lista de fallos corregida: dirección de ataque robusta, portero por tramos (mezcla con campo, goles de su etapa, paradas propias), sin portero en 2v2, nota sin percentil, minutos con acciones decisivas, presión solo suma, cortes sin tope duro, sin posesión en colocación, def/remate sin tiros no se juzga.
 - FYI: puesto corregible por partido (roleOverrides en el registro del partido, Select en Evaluar); paradas del portero solo en sus etapas; 1 toque ya tiene puesto; DEFINITIONS con reglas y límites.
+- FYI: DEFINITIONS ampliadas con umbrales, pesos y ejemplo de contraataque (pizarra35).
