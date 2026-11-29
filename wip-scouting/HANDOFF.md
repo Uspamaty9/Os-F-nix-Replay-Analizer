@@ -122,3 +122,10 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## Marca del inicio más pequeña (Claude B)
 - `scout-entry.scss`: en móvil el logo (72 px) y el título quedan entre los botones de encendido y ajustes.
+
+## Coordinación entre Claudes (Claude A: análisis/notas/highlights · Claude B: pantallas e insights)
+- Datos compartidos (los dos los leen, no cambiar el formato sin avisar aquí): `part.kicks[i] = [pi, x, y, tick]` (el 4.º valor solo en repeticiones nuevas); `part.pos = {gx:[xRoja,xAzul], t:[ticks cada 60], b:[x,y,…], p:{pi:[x,y,…|null]}}` (1 muestra/s, para puestos y mapas de calor); `part.hl` = mismo formato a 10 muestras/s, solo alrededor de goles y tiros (highlights). Parche del motor: `patches/game2-muestras.patch`.
+- Claude A (`analysis.js`, `model.js` filas/MVP/nota rápida, `highlights.js`, tarjeta Highlights de `Matches.js`, DEFINITIONS). Claude B (`insights.js`, `ScoutingApp.js`, `Teams.js`, `scout-entry.scss`, Dashboard/Players tarjetas de insights).
+- Zip: es binario y se regenera con `bash wip-scouting/build-zip.sh`. Antes de regenerarlo: `git pull --rebase`; si hay conflicto en el zip, `git checkout --theirs` y volver a correr build-zip.sh. Nunca resolver el zip a mano.
+- Revisado por Claude A: `insights.js` lee `part.pos` con el formato correcto; no hay lógica duplicada con las notas, el MVP ni los puestos (el xG y las duplas son nuevos; "Relaciones ofensivas" de Red de pases y las duplas se parecen pero miden cosas distintas).
+- Pendiente común: velocidad del balón (hace falta ampliar el parche de muestras), abrir la repetición en el minuto de un gol, y los tests del navegador (`tests/browser`) que siguen con la pestaña «Equipos» que ya no existe.
