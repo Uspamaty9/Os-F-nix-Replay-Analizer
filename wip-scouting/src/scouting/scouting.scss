@@ -171,6 +171,8 @@ hr { border: 0; border-top: 1px solid var(--sc-line); margin: 12px 0; }
 .sc-table th:first-child, .sc-table td:first-child { text-align: left; }
 .sc-table th { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--sc-mute); font-weight: 600; position: sticky; top: 0; background: var(--sc-card); }
 .sc-table tbody tr:nth-child(even) { background: var(--sc-soft); }
+.sc-table.acc { table-layout: fixed; } .sc-table.acc th, .sc-table.acc td { padding: 8px 6px; } .sc-table.acc th:first-child, .sc-table.acc td:first-child { width: 52%; white-space: normal; line-height: 1.25; }
+.sc-table.acc th:not(:first-child), .sc-table.acc td:not(:first-child) { width: 24%; }
 .sc-table td.best { color: var(--sc-good); font-weight: 700; }
 .sc-table.players tbody tr, .sc-table.rank tbody tr { cursor: pointer; }
 .sc-table.players tr.rr td:first-child { box-shadow: inset 3px 0 0 var(--sc-red2); } .sc-table.players tr.bb td:first-child { box-shadow: inset 3px 0 0 #3A78B5; }

@@ -20,6 +20,7 @@ import ReplayFav from './ReplayFav';
 import TacticsBoard from '../tactics/TacticsBoard';
 import { scoutingPlayers, scoutingStadiums } from '../tactics/scoutingProvider';
 import ScoutingApp from '../scouting/ScoutingApp';
+import AnalyzedList from './AnalyzedList';
 import { ingestFromEngine } from '../scouting/ingest';
 import './scout-entry.scss';
 
@@ -89,7 +90,7 @@ function Home() {
   const dispatch = useDispatch();
   const mainMode = useSelector((state) => state.mainMode.value);
   const [showTactics, setShowTactics] = useState(false);
-  const [showScouting, setShowScouting] = useState(false);
+  const [showScouting, setShowScouting] = useState(false); const [histTab, setHistTab] = useState('all'); const [scoutInit, setScoutInit] = useState(null);
   // Botón atrás del móvil: cierra la hoja abierta, vuelve de un perfil/detalle o cierra el Centro de análisis (en vez de preguntar por salir de la app)
   useEffect(() => {
     if (!showScouting) return undefined;
@@ -690,9 +691,10 @@ function Home() {
           </div>
           <section className='fh-history'>
             <div className='fh-tabs'>
-              <span className='fh-histlabel'><svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.2' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='9' /><path d='M12 7v5l3 2' /></svg>Historial</span>
+              <button type='button' className={'fh-histlabel' + (histTab === 'all' ? ' on' : '')} onClick={() => setHistTab('all')}><svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.2' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='9' /><path d='M12 7v5l3 2' /></svg>Historial</button>
+              <button type='button' className={'fh-histlabel' + (histTab === 'an' ? ' on' : '')} onClick={() => setHistTab('an')}><svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.2' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'><path d='M4 20V10M10 20V4M16 20v-7M22 20H2' /></svg>Partidos analizados</button>
             </div>
-            <HistoryList key='all' filter='all' refreshKey={historyTick} onOpen={openSaved} />
+            {histTab === 'all' ? <HistoryList key='all' filter='all' refreshKey={historyTick} onOpen={openSaved} /> : <AnalyzedList onOpen={(id) => { setScoutInit({ tab: 'matches', params: { matchId: id } }); setShowScouting(true); }} />}
           </section>
         </div>
       </div>
@@ -754,7 +756,7 @@ function Home() {
       <LoadingScreen />
       {mainMode === 'stats' && <GameStats replayId={replayId} />}
       {mainMode === 'replays' && <ReplaysList />}
-      {showScouting && <ScoutingApp onClose={() => setShowScouting(false)} openReplay={openSaved} />}
+      {showScouting && <ScoutingApp initial={scoutInit} onClose={() => { setShowScouting(false); setScoutInit(null); }} openReplay={openSaved} />}
       {showTactics && <TacticsBoard onClose={() => setShowTactics(false)} playerProvider={scoutingPlayers} stadiumProvider={scoutingStadiums} onReadMap={readMapFromReplay} />}
     </>
   );

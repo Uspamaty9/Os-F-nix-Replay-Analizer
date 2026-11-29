@@ -22,9 +22,9 @@ class Boundary extends React.Component {
 const TABS = [['dash', 'Panel', 'M4 20V10M10 20V4M16 20v-7M22 20H2'], ['players', 'Jugadores', 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0'], ['scouting', 'Scouting', 'M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6L12 16.8 6.6 19.6l1.2-6L3.3 9.4l6.1-.8z'], ['matches', 'Partidos', 'M3 5h18v14H3zM12 5v14M3 12h18'], ['network', 'Red', 'M5 6a2 2 0 100-4 2 2 0 000 4zM19 6a2 2 0 100-4 2 2 0 000 4zM12 22a2 2 0 100-4 2 2 0 000 4zM6.5 5.5l4.5 12M17.5 5.5L13 17.5M7 4h10'], ['more', 'Más', 'M5 12h.01M12 12h.01M19 12h.01']];
 const MORE = ['more', 'reports', 'trash', 'pending', 'backup']; // pantallas dentro de «Más»
 
-export default function ScoutingApp({ onClose, openReplay }) {
+export default function ScoutingApp({ onClose, openReplay, initial }) {
   const { model, error } = useModel();
-  const [tab, setTab] = useState('dash'); const [params, setParams] = useState({});
+  const [tab, setTab] = useState((initial && initial.tab) || 'dash'); const [params, setParams] = useState((initial && initial.params) || {});
   const [filters, setFilters] = useLocal('sc-filters', EMPTY_FILTERS); const [fopen, setFopen] = useState(false); const [search, setSearch] = useState(false); const [newIds, setNewIds] = useState(null); const askedNew = useRef(false);
   // al abrir el Centro: ¿hay jugadores nuevos pendientes de decidir?
   useEffect(() => { if (!model || askedNew.current) return; askedNew.current = true; db.getKv('pendingNewPlayers', []).then((ids) => { const live = ids.filter((i) => model.allPlayers.some((p) => p.id === i && !p.hidden)); if (live.length) setNewIds(live); }); }, [model]);
