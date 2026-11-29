@@ -1,0 +1,26 @@
+--- a/src/game2.js	2026-11-29 13:14:49.775924125 -0500
++++ b/src/game2.js	2026-11-29 13:14:49.777475095 -0500
+@@ -7635,7 +7635,8 @@
+                     match[match.length - 1].kicks.push({
+                       player: d.w,
+                       x: ball.x,
+-                      y: ball.y
++                      y: ball.y,
++                      t: match[match.length - 1].gameTicks
+                     });
+                     pileczka.push(/*[k[0].D,k[0].a]*/[t, l]);
+                     //console.log("sprawdzenie czegoś tam",k[0].D,k[0].a);
+@@ -7887,6 +7888,13 @@
+         if (keepUpdating) {
+           //if (Math.random() < 0.002) console.log(a,b);
+           match[match.length - 1].gameTicks++;
++          // muestras de posición (10 por segundo) para detectar puestos y portero con datos reales y para los highlights
++          if (match[match.length - 1].gameTicks % 6 === 0) {
++            var __m = match[match.length - 1]; if (!__m.samp) __m.samp = [];
++            __m.gx = [redGoalCord[0], blueGoalCord[0]];
++            var __o = {}; for (var __i = 0; __i < b.length; __i++) if (b[__i].H != null) __o[b[__i].w] = [Math.round(b[__i].H.a.x), Math.round(b[__i].H.a.y)];
++            __m.samp.push([__m.gameTicks, Math.round(d[0].a.x), Math.round(d[0].a.y), __o]);
++          }
+           if (d[0].a.x < (redGoalCord[0] / 3)) match[match.length - 1].thirds[0]++;
+           else if (d[0].a.x < (blueGoalCord[0] / 3)) match[match.length - 1].thirds[1]++;
+           else match[match.length - 1].thirds[2]++;

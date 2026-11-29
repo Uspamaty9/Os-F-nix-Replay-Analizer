@@ -1,6 +1,6 @@
 // Modelo de consulta: convierte los registros guardados en estadísticas coherentes.
 // Todas las pantallas (panel, jugadores, partidos, red de pases, informes) leen de aquí => mismas cifras en todas partes.
-import { analyzePart, aggregateRows, autoRatings, finalRatings, CRITERIA, GK_CRITERIA } from './analysis';
+import { analyzePart, aggregateRows, quickRatings, mvpOf, autoRatings, finalRatings, CRITERIA, GK_CRITERIA } from './analysis';
 import { playerIndex, normNick } from './ingest';
 
 const memo = new WeakMap();
@@ -29,12 +29,18 @@ export function buildModel(store) {
     m.excluded = !!rec.excluded;
     if (m.excluded) { excluded.push(m); return; } // partido excluido: se conserva pero no cuenta en ninguna estadística
     ms.push(m);
+    // nota rápida y MVP del partido: compiten TODOS los jugadores (también los ocultos); el MVP solo se da si es de mi equipo (si lo ganó un rival no se da a nadie)
+    const quick = quickRatings(an.players, an.score, an.ticks); const top = mvpOf(an.players, quick); const ownT = ownTeamId({ teams });
+    const topSideTeam = top ? (top.team === 'R' ? m.redTeamId : m.blueTeamId) : null;
+    m.mvp = top && ownT && topSideTeam === ownT ? { nick: top.nick, rating: top.rating } : null; m.mvpRival = !!(top && ownT && topSideTeam !== ownT && (m.redTeamId === ownT || m.blueTeamId === ownT));
+    const gkShare = (p) => (p.role === 'GK' ? (p.roleMix ? (p.roleMix.find((q) => q.role === 'GK') || { share: 0 }).share : 1) : 0);
+    const csKeeper = {}; ['R', 'B'].forEach((side) => { let b = null; an.players.forEach((p) => { if (p.team === side && gkShare(p) > 0 && (!b || gkShare(p) > gkShare(b))) b = p; }); csKeeper[side] = b; });
     an.players.forEach((p) => {
       if (p.team !== 'R' && p.team !== 'B') return;
       const pl = idx.get(normNick(p.nick));
       if (pl) seen.set(pl.id, (seen.get(pl.id) || 0) + 1);
       if (pl && pl.ignored) return;
-      rows.push(Object.assign({}, p, { matchId: rec.id, date: m.date, playerId: pl ? pl.id : null, side: p.team, teamId: p.team === 'R' ? m.redTeamId : m.blueTeamId, seasonId: m.seasonId, competitionId: m.competitionId, won: outcomeOf(an.score[p.team === 'R' ? 0 : 1], an.score[p.team === 'R' ? 1 : 0]), ctx: { gf: an.score[p.team === 'R' ? 0 : 1], ga: an.score[p.team === 'R' ? 1 : 0], poss: (an.teams[p.team] || {}).possession, size: (an.teams[p.team] || {}).players, shotsOTAgainst: (an.teams[p.team] || {}).shotsOTAgainst }, }));
+      rows.push(Object.assign({}, p, { quick: quick.get(p.nick), isMvp: !!(m.mvp && m.mvp.nick === p.nick), cleanSheet: !!(csKeeper[p.team] === p && an.score[p.team === 'R' ? 1 : 0] === 0 && (an.ticks | 0) >= 3600), matchId: rec.id, date: m.date, playerId: pl ? pl.id : null, side: p.team, teamId: p.team === 'R' ? m.redTeamId : m.blueTeamId, seasonId: m.seasonId, competitionId: m.competitionId, won: outcomeOf(an.score[p.team === 'R' ? 0 : 1], an.score[p.team === 'R' ? 1 : 0]), ctx: { gf: an.score[p.team === 'R' ? 0 : 1], ga: an.score[p.team === 'R' ? 1 : 0], poss: (an.teams[p.team] || {}).possession, size: (an.teams[p.team] || {}).players, shotsOTAgainst: (an.teams[p.team] || {}).shotsOTAgainst }, }));
     });
   });
   ms.sort((a, b) => b.date - a.date);

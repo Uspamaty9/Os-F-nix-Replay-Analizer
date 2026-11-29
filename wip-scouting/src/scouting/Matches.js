@@ -1,11 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import * as db from './db';
 import { Card, Kpi, Empty, Avatar, Seg, Select, Input, Prov, Fold, useConfirm, toast, saveFile, askExport, slug, stamp } from './ui';
 import { NetworkGraph, StackBar } from './charts';
-import { toInputDate, passNetwork, teamName, fmtPct, fmtNum, fmtDate, fmtDur } from './model';
+import { ownTeamId, toInputDate, passNetwork, teamName, fmtPct, fmtNum, fmtDate, fmtDur } from './model';
 import { suggestTeams, mergeMatches, undoMerge } from './ingest';
 import MergeSheet from './Merge';
 import { buildMatchReport } from './report';
+import { pickClips, clipsSeconds, recordHighlights } from './highlights';
 
 export default function Matches({ model, view, nav, params, openReplay }) {
   const sel = params && params.matchId && model.matchById.get(params.matchId);
@@ -51,6 +52,36 @@ export default function Matches({ model, view, nav, params, openReplay }) {
   );
 }
 
+// Highlights del partido (solo jugadas de tu equipo si hay equipo propio)
+function Highlights({ model, m, rn, bn }) {
+  const { rec, an } = m; const part = rec.parts[rec.partIdx];
+  const own = ownTeamId(model); const ownSide = own ? (m.redTeamId === own ? 'R' : m.blueTeamId === own ? 'B' : null) : null;
+  const [mode, setMode] = useState('all'); const [nick, setNick] = useState(''); const [prog, setProg] = useState(null); const cancel = useRef(false);
+  const nicks = an.players.filter((p) => (p.team === 'R' || p.team === 'B') && (!ownSide || p.team === ownSide)).map((p) => p.nick);
+  const who = nick || nicks[0] || '';
+  const clips = useMemo(() => pickClips(part, an, { ownSide, mode, nick: who }), [part, an, ownSide, mode, who]);
+  if (!part || !part.hl) return <Card title="Highlights"><p className="sc-note">Esta repetición se analizó antes de que la app guardara las jugadas con detalle. Ábrela de nuevo para analizarla otra vez y podrás generar sus highlights.</p></Card>;
+  async function go() {
+    if (!clips.length) { toast('No hay jugadas para esa selección'); return; }
+    if (!(await askExport('Se grabará un video de ' + clips.length + ' jugadas (unos ' + Math.round(clipsSeconds(clips)) + ' s). Se graba en tiempo real: deja la app abierta hasta que termine.', 'Sí, crear video'))) return;
+    cancel.current = false; setProg('Preparando…');
+    try {
+      const geo = ((await db.getKv('stadiums', {})) || {})[part.stadium] || null;
+      const r = await recordHighlights(clips, { part, geo, names: { R: rn, B: bn } }, (i, n) => setProg('Grabando jugada ' + (i + 1) + ' de ' + n + '…'), () => cancel.current);
+      if (cancel.current) { toast('Cancelado'); } else await saveFile('Highlights-' + slug(rn + '-' + bn) + '-' + stamp() + '.' + r.ext, r.mime, r.bytes);
+    } catch (e) { toast('No se pudo crear el video: ' + (e && e.message ? e.message : 'error')); }
+    setProg(null);
+  }
+  return (
+    <Card title="Highlights" right={<span className="sc-sub">{clips.length} jugadas · ~{Math.round(clipsSeconds(clips))} s</span>}>
+      <Seg value={mode} onChange={setMode} options={[['all', 'Todo'], ['goals', 'Solo goles'], ['player', 'Un jugador']]} />
+      {mode === 'player' && <Select label="Jugador" value={who} onChange={setNick} options={nicks.map((n) => [n, n])} />}
+      <p className="sc-note">{ownSide ? 'Solo jugadas de ' + (ownSide === 'R' ? rn : bn) + ': sus goles, tiros, y las paradas o bloqueos que hizo.' : 'Goles y mejores jugadas de ambos equipos.'} Cada jugada incluye unos segundos antes y después.</p>
+      {prog ? <><p className="sc-note"><b>{prog}</b></p><button className="sc-btn small ghost" onClick={() => { cancel.current = true; }}>Cancelar</button></> : <button className="sc-btn" disabled={!clips.length} onClick={go}>Crear video de highlights</button>}
+    </Card>
+  );
+}
+
 function Detail({ model, m, nav, openReplay }) {
   const { rec, an } = m; const [side, setSide] = useState('both'); const [pid, setPid] = useState(''); const [confirm, confirmEl] = useConfirm();
   const rn = teamName(model, m.redTeamId, 'Rojo'), bn = teamName(model, m.blueTeamId, 'Azul');
@@ -70,6 +101,7 @@ function Detail({ model, m, nav, openReplay }) {
       <button className="sc-link back" onClick={() => nav('matches', {})}>‹ Partidos</button>
       <Card className="sc-mhead"><div className="sc-bigscore"><div className="t r">{rn}</div><div className="s">{m.score[0]} <em>–</em> {m.score[1]}</div><div className="t b">{bn}</div></div>
         <small>{rec.name} · {fmtDate(m.date)} · {fmtDur(m.ticks)}{an.stadium ? ' · ' + an.stadium : ''}</small>
+        {m.mvp && <p className="sc-note"><b>★ MVP del partido:</b> {m.mvp.nick} ({fmtNum(m.mvp.rating, 1)})</p>}
         {rec.mergedFrom && <p className="sc-note">Partido unido de {rec.mergedFrom.length} repeticiones, vistas seguidas. <button className="sc-link" onClick={async () => { await undoMerge(rec, model.matches.concat(model.excluded).map((x) => x.rec)); nav('matches', {}); toast('Unión deshecha'); }}>Separarlas</button></p>}
         {rec.excluded && rec.mergedInto && <p className="sc-note">Forma parte de un partido unido; por eso no cuenta por separado.</p>}
         {rec.excluded && !rec.mergedInto && <p className="sc-note warn">Este partido está EXCLUIDO: no cuenta en el panel, jugadores, red de pases ni informes.</p>}
@@ -95,6 +127,7 @@ function Detail({ model, m, nav, openReplay }) {
         {rec.parts.length > 1 && <><hr /><p className="sc-note">La repetición contiene {rec.parts.length} tramos. Se usa uno para las estadísticas del partido:</p><Seg value={String(rec.partIdx)} onChange={(v) => upd({ partIdx: +v })} options={rec.parts.map((p, i) => [String(i), 'Tramo ' + (i + 1) + ' · ' + p.scoreRed + '–' + p.scoreBlue + ' · ' + fmtDur(p.ticks)])} /></>}
       </Card>
       </Fold>
+      <Highlights model={model} m={m} rn={rn} bn={bn} />
       <Card title="Comparativa de equipos"><div className="sc-vs">{cmpRows.map(([l, a, b, pv, fm]) => { const f = fm || ((v) => v); const na = typeof a === 'number' ? a : null, nb = typeof b === 'number' ? b : null; return <div key={l} className="row"><b className={na != null && nb != null && na > nb ? 'win' : ''}>{a == null ? '—' : f(a)}</b><span>{l}<Prov k={pv} /></span><b className={na != null && nb != null && nb > na ? 'win' : ''}>{b == null ? '—' : f(b)}</b></div>; })}</div>
         <div className="sc-legend"><span><i style={{ background: '#B23A48' }} />{rn}</span><span><i style={{ background: '#3A78B5' }} />{bn}</span></div>
         {R.possession != null && <StackBar parts={[{ label: rn, value: Math.round(R.possession * 100), color: '#B23A48' }, { label: bn, value: Math.round(B.possession * 100), color: '#3A78B5' }]} />}</Card>

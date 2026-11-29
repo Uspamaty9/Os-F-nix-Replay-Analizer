@@ -16,4 +16,5 @@ python3 "$R/wip-tactics/integrate.py" "$P/index.js"               # pizarra sobr
 ( cd "$PRJ" && patch -p1 < "$R/wip-scouting/patches/fluidez.patch" )   # cámara cine con velocidad real del balón y grabación de video con cadencia pareja
 ( cd "$PRJ" && patch -p1 < "$R/wip-scouting/patches/game2-fin-repeticion.patch" )   # aviso al llegar al final de la repetición (partidos unidos seguidos)
 ( cd "$PRJ" && patch -p1 < "$R/wip-scouting/patches/game2-avatares.patch" )   # el motor publica el avatar de HaxBall de cada jugador (para la bandeja de la pizarra)
+( cd "$PRJ" && patch -p1 < "$R/wip-scouting/patches/game2-muestras.patch" )   # posiciones por segundo, tick de cada toque y x de las porterías
 rm -f "$OUT"; zip -qr "$OUT" haxball-replay-analyzer.github.io-react; echo "OK $OUT"; echo "$T" > /tmp/build-zip-last

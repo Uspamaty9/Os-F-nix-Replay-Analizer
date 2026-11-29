@@ -1,4 +1,4 @@
-import { compactPart, analyzePart, autoRatings, finalRatings, aggregateRows } from '../src/scouting/analysis.js';
+import { compactPart, analyzePart, autoRatings, finalRatings, aggregateRows, mergeParts } from '../src/scouting/analysis.js';
 import assert from 'assert';
 const K = (player, x, y) => ({ player, x, y });
 const kicks = [K('A',0,0),K('B',50,0),K('B',80,0),K('C',200,0),K('D',210,0),K('A',-150,0),K('B',-100,0),K('B',-60,0),K('C',0,0),K('A',5,0)];
@@ -111,3 +111,34 @@ console.log('OK correcciones');
   const r = analyzePart(p0); const s1 = r.players.find((p) => p.nick === 'S'); assert.ok(s1.role === 'DEF' || s1.role === 'MID' || s1.role === 'FWD', 'un solo toque ya tiene puesto (no portero): ' + s1.role); assert.strictEqual(r.players.find((p) => p.nick === 'G').role, 'GK'); }
 console.log('OK paradas por etapa y un toque');
 
+// puestos con posiciones reales y x de porterías (portero que cambia a mitad de partido)
+{ const N = 120, K = []; for (let i = 0; i < N; i++) K.push([i % 5, 0, 0, i * 30]); K.push([5, 200, 0, 3590]);
+  const ts = [], b = [], p = { 0: [], 1: [], 2: [], 3: [], 4: [] }; for (let t = 0; t < 3600; t += 60) { ts.push(t); b.push(0, 0); const late = t >= 1200; p[0].push(late ? -60 : -330, 0); p[1].push(late ? -330 : -60, 0); p[2].push(-150, 0); p[3].push(20, 0); p[4].push(200, 0); }
+  const part = { v: 1, ticks: 3600, spaceMode: false, stadium: '', scoreRed: 0, scoreBlue: 1, possRed: 60, possBlue: 40, thirds: [1, 1, 1], kicksRed: N, kicksBlue: 1, passesRed: 0, passesBlue: 0,
+    players: ['G1', 'G2', 'D', 'M', 'F', 'XX'].map((n) => ({ nick: n, nation: '', team: n === 'XX' ? 'B' : 'R' })), kicks: K, shots: [[5, K.length - 1]], goals: [{ ki: K.length - 1, s: 5, a: -1, f: 'B', own: false, sc: [0, 1] }], ep: {}, pos: { gx: [-370, 370], t: ts, b, p } };
+  const r = analyzePart(part); const g = (n) => r.players.find((q) => q.nick === n);
+  assert.strictEqual(g('D').role, 'DEF'); assert.strictEqual(g('F').role, 'FWD');
+  assert.ok(g('G1').roleMix && g('G1').roleMix.some((m) => m.role === 'GK') && g('G2').roleMix && g('G2').roleMix.some((m) => m.role === 'GK'), 'los dos fueron portero en su tramo');
+  assert.strictEqual(g('G2').gaResp, 1); assert.strictEqual(g('G1').gaResp, 0);
+  // fusión de tramos conserva ticks y posiciones
+  const mg = mergeParts([part, part], [false, true]); assert.ok(mg.pos && mg.pos.t.length === 120 && mg.kicks[N + 1 + 5][3] === 3600 + 150); }
+console.log('OK puestos con posiciones reales');
+import { quickRatings, mvpOf } from '../src/scouting/analysis.js';
+{ const pl = [
+    { nick: 'A', team: 'R', goals: 2, assists: 0, ownGoals: 0, shotsOT: 3, keyPasses: 1, blocks: 0, passesCompleted: 10, passesFailed: 2, recoveries: 3, kicks: 20, playedSec: 600 },
+    { nick: 'B', team: 'R', goals: 0, assists: 1, ownGoals: 0, shotsOT: 0, keyPasses: 0, blocks: 2, passesCompleted: 8, passesFailed: 4, recoveries: 1, kicks: 15, playedSec: 600 },
+    { nick: 'C', team: 'B', goals: 1, assists: 0, ownGoals: 1, shotsOT: 1, keyPasses: 0, blocks: 0, passesCompleted: 5, passesFailed: 5, recoveries: 0, kicks: 10, playedSec: 600 },
+    { nick: 'D', team: 'B', goals: 0, assists: 0, ownGoals: 0, shotsOT: 0, keyPasses: 0, blocks: 0, passesCompleted: 0, passesFailed: 0, recoveries: 0, kicks: 1, playedSec: 20 }];
+  const q = quickRatings(pl, [2, 1], 36000);
+  assert.ok(q.get('A') > q.get('B') && q.get('B') > q.get('C') && q.get('C') >= 3 && q.get('A') <= 10, 'orden de notas: ' + JSON.stringify([...q]));
+  assert.ok(Math.abs(q.get('D') - 5.8) < 0.45, 'quien entra 20 s apenas se mueve de 6 (derrota −0,2): ' + q.get('D'));
+  assert.strictEqual(mvpOf(pl, q).nick, 'A'); }
+console.log('OK nota rapida y MVP');
+// compactPart con las muestras del motor: pos (1/s) y hl (alrededor de goles y tiros)
+{ const samp = []; for (let t = 0; t <= 7200; t += 6) samp.push([t, t / 10, 0, { A: [-100 + t / 100, 0], B: [100, 5] }]);
+  const shotK = { player: 'A', x: 50, y: 0, t: 3000 };
+  const m = { redTeam: ['A'], blueTeam: ['B'], player: [{ nick: 'A', nation: '' }, { nick: 'B', nation: '' }], gameTicks: 7200, scoreRed: 1, scoreBlue: 0, kicks: [{ player: 'B', x: 0, y: 0, t: 100 }, shotK], shots: [{ player: 'A', from: { x: 50, y: 0 } }], goals: [{ scorer: 'A', for: 'Red', shot: shotK, currentScore: [1, 0] }], passes: [], changes: [], thirds: [1, 1, 1], samp, gx: [-370, 370] };
+  const c = compactPart(m); assert.ok(c.pos && c.pos.t.length === 121 && c.pos.t.every((t) => t % 60 === 0), 'pos a 1/s');
+  assert.ok(c.hl && c.hl.t.length > 50 && c.hl.t.length < 120 && c.hl.t[0] >= 3000 - 5 * 60 - 6 && c.hl.t[c.hl.t.length - 1] <= 3000 + 4 * 60 + 6, 'hl solo alrededor del gol: ' + (c.hl && c.hl.t.length));
+  assert.strictEqual(c.kicks[1][3], 3000); }
+console.log('OK compactPart con muestras');

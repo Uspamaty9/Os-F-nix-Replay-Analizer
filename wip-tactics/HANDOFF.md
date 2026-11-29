@@ -146,3 +146,4 @@ El balón es un foco de luz y cada jugador un objeto opaco: lo que queda en somb
 - FYI: puesto corregible por partido (roleOverrides en el registro del partido, Select en Evaluar); paradas del portero solo en sus etapas; 1 toque ya tiene puesto; DEFINITIONS con reglas y límites.
 - FYI: DEFINITIONS ampliadas con umbrales, pesos y ejemplo de contraataque (pizarra35).
 - FYI: quitado el selector manual de puestos (siempre automático); Red de pases, Evaluar y Ranking solo de mi equipo si hay equipo propio (pizarra36).
+- FYI: parche game2-muestras (posiciones 10/s, tick de cada toque, x de porterías); puestos con posiciones reales; nota rápida tipo Spike, MVP solo de mi equipo, G+A/partido, vallas invictas; Highlights (highlights.js + tarjeta en detalle de partido). pizarra37.

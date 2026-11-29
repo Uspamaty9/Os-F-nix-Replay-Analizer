@@ -133,6 +133,7 @@ function Profile({ model, view, filters, player, ids, tab, setTab, nav, onBack, 
       <div className="sc-kpis">
         <Kpi label="Partidos" value={a.matches} prov="auto" /><Kpi label="Goles" value={a.goals} prov="auto" sub={fmtNum(a.perMatch.goals, 2) + ' / partido'} /><Kpi label="Asistencias" value={a.assists} prov="auto" sub={fmtNum(a.perMatch.assists, 2) + ' / partido'} />
         <Kpi label="Particip. ofensiva" value={fmtPct(a.offParticipation)} prov="calc" /><Kpi label="Particip. defensiva" value={fmtPct(a.defParticipation)} prov="calc" /><Kpi label="Nota media" value={ra ? fmtNum(ra.avg, 1) : '—'} sub={ra ? ra.n + ' partidos' : 'sin calificar'} prov={ra ? 'calc' : null} />
+        <Kpi label="G+A por partido" value={a.matches ? fmtNum((a.goals + a.assists) / a.matches, 2) : '—'} prov="calc" /><Kpi label="MVPs" value={pr.rows.filter((r) => r.isMvp).length} prov="calc" sub="solo de tu equipo" />{pr.rows.some((r) => r.role === 'GK') && <Kpi label="Vallas invictas" value={pr.rows.filter((r) => r.cleanSheet).length} prov="calc" />}
       </div>
       <Seg value={tab} onChange={setTab} options={[['sum', 'Resumen'], ['hist', 'Historial'], ['evo', 'Evolución']]} />
       {!a.matches && <Card><Empty small>Este jugador no tiene partidos con los filtros actuales.</Empty></Card>}
