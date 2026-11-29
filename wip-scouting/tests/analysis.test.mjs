@@ -99,3 +99,15 @@ console.log('OK puestos relativos y rotaciones');
   const big2 = []; for (let m = 0; m < 4; m++) for (let i = 0; i < 4; i++) big2.push({ ...mk2({ goals: i }), matchId: 'm' + m }); assert.deepStrictEqual(autoRatings(mk2({}), []).values, autoRatings(mk2({}), big2).values, 'nota estable');
 }
 console.log('OK correcciones');
+// paradas solo de la etapa de portero y puesto con un solo toque
+{ const names = ['G1', 'G2', 'D', 'M', 'F']; const K = []; for (let b = 0; b < 2; b++) for (let q = 0; q < 10; q++) { K.push([0, b === 0 ? -250 : -100, 0]); K.push([b === 0 ? 2 : 1, b === 0 ? -100 : -250, 0]); K.push([3, 0, 0]); K.push([4, 200, 0]); }
+  // G1 bloquea un tiro (rival 5 tira, luego toca G1) en cada mitad
+  const first = K.length; K.push([5, 0, 0], [0, -250, 0]); K.splice(2 * 0, 0); const mid = 40; K.splice(mid, 0, [5, 0, 0], [0, -100, 0]); K.push([4, 250, 0]);
+  const shots = [[5, first + 2 < K.length ? K.findIndex((k, i) => k[0] === 5 && i > 0) : 0]];
+  const p0 = { v: 1, ticks: 36000, spaceMode: false, stadium: '', scoreRed: 0, scoreBlue: 0, possRed: 60, possBlue: 40, thirds: [1, 1, 1], kicksRed: K.length, kicksBlue: 0, passesRed: 0, passesBlue: 0, players: [...names, 'XX'].map((n) => ({ nick: n, nation: '', team: n === 'XX' ? 'B' : 'R' })), kicks: K, shots: [[5, K.findIndex((k, i) => k[0] === 5 && i > 0)], [5, K.findIndex((k) => k[0] === 5) ]], goals: [], ep: {} };
+  const r = analyzePart(p0); const g1 = r.players.find((p) => p.nick === 'G1'); assert.ok(g1.saves != null && g1.saves <= g1.blocks, 'paradas solo de sus bloques de portero: ' + g1.saves + '/' + g1.blocks); }
+{ const K = []; [['G', -250], ['D', -120], ['M', 0], ['F', 200]].forEach(([n, x], i) => { for (let q = 0; q < 6; q++) K.push([i, x, 0]); }); K.push([4, -100, 0]); K.push([5, 0, 0], [5, 0, 0], [3, 250, 0]);
+  const p0 = { v: 1, ticks: 36000, spaceMode: false, stadium: '', scoreRed: 1, scoreBlue: 0, possRed: 60, possBlue: 40, thirds: [1, 1, 1], kicksRed: K.length, kicksBlue: 0, passesRed: 0, passesBlue: 0, players: ['G', 'D', 'M', 'F', 'S', 'XX'].map((n) => ({ nick: n, nation: '', team: n === 'XX' ? 'B' : 'R' })), kicks: K, shots: [[3, K.length - 1]], goals: [], ep: {} };
+  const r = analyzePart(p0); const s1 = r.players.find((p) => p.nick === 'S'); assert.ok(s1.role === 'DEF' || s1.role === 'MID' || s1.role === 'FWD', 'un solo toque ya tiene puesto (no portero): ' + s1.role); assert.strictEqual(r.players.find((p) => p.nick === 'G').role, 'GK'); }
+console.log('OK paradas por etapa y un toque');
+

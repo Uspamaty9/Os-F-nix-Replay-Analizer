@@ -27,7 +27,14 @@ export const DEFINITIONS = [
   ['Participación defensiva', 'calc', '(Recuperaciones + intercepciones + bloqueos) del jugador sobre el total de su equipo.'],
   ['Posesión', 'auto', 'Reparto de ticks en que el último toque fue de cada equipo (dato del motor).'],
   ['Conversión', 'calc', 'Goles / tiros a puerta. Puede superar 100 % si hubo goles sin trayectoria registrada como tiro.'],
-  ['Valoración automática', 'calc', 'Posición percentil (0–10) del jugador frente al resto de actuaciones guardadas. Solo se muestra con ≥ 8 actuaciones de ≥ 2 partidos. 5,0 = mediana.'],
+  ['Puesto en el partido', 'calc', 'Se deduce de dónde toca el balón cada jugador, relativo a su equipo: el más atrasado y bien separado del resto (con ≥ 3 jugadores) es el portero; si todo el equipo sube se descuenta el 70 % del desplazamiento. La dirección de ataque sale de los tiros, del jugador más extremo del equipo y de la media de toques. Se puede corregir a mano en Evaluar (puesto en este partido).'],
+  ['Rotaciones y cambios de portero', 'calc', 'El partido se parte en 2–3 bloques de toques y se detecta el puesto en cada uno. Un jugador puede tener varios puestos (se guardan los que superan el 25 %); su nota general es la media de su nota en cada puesto según el peso de cada uno. A cada portero se le cargan solo los goles y las paradas de sus bloques en la portería.'],
+  ['Minutos jugados', 'calc', 'Salen de las entradas y salidas de cada jugador. Confianza = minutos / 60 % del partido (mín. 15 %); la nota se acerca al 5: nota = 5 + (nota − 5) × confianza. Cada gol, asistencia o autogol suma +0,2 de confianza, y con muy pocos toques el tope es 0,5. Las medias pesan cada partido por esa confianza.'],
+  ['Criterios del portero', 'calc', 'Paradas (las que tocó él tras un disparo a puerta; los bloqueos de defensas no cuentan), Goles encajados (10 − 2,2 × goles + 0,6 × paradas; sin nada que juzgar no hay nota), Colocación (zona ideal pegado a su portería), Despejes (5 + 1,2 × (intercepciones + recuperaciones)), Distribución (precisión de pases) y Seguridad (pérdidas por toque).'],
+  ['Criterios del defensa', 'calc', 'Cortes (curva suave según bloqueos + intercepciones; −1,5 por autogol), Solidez defensiva (10 − 1,8 × goles encajados + 0,5 × cortes), Colocación (zona ideal entre su portería y el centro), Recuperaciones, Salida de balón (precisión de pases) y Seguridad con el balón.'],
+  ['Criterios del medio', 'calc', 'Precisión de pases, Creación (4 + 2,2 × asistencias + pases clave), Visión (mitad creación, mitad pases), Control del juego (60 % su parte de toques, 40 % posesión del equipo), Trabajo sin balón, Colocación (zona del centro, sin puntos por posesión) y Decisiones (pérdidas por toque).'],
+  ['Criterios del delantero', 'calc', 'Definición y Remate (solo con tiros a puerta: el motor no registra los fallados), Peligro en ataque (participación ofensiva), Juego asociado, Ubicación (zona de remate, sin puntos por posesión), Presión (solo suma: entra únicamente si mejora la nota) y Decisiones.'],
+  ['Nota de rendimiento', 'calc', '75 % la media ponderada de los criterios del puesto + 25 % el resultado del partido. No depende de otros partidos guardados: no cambia al añadir más. Límites: los puestos se deducen de los toques (no se conocen), los bloques son por cantidad de toques y no por minutos, y los tiros fallados no se ven.'],
   ['Calificaciones', 'calc', 'Se calculan solas con el resultado del partido, los goles, tiros, pases, toques y recuperaciones del jugador, según el puesto que jugó y los minutos que estuvo en cancha. No dependen de otros partidos guardados. Las notas escritas son del usuario.'],
 ];
 
@@ -118,7 +125,7 @@ export function mergeParts(parts, swaps) {
 
 // ---------- 2. Analizar un tramo compacto ----------
 function blankPlayer(pi, p) {
-  return { pi, nick: p.nick, nation: p.nation, team: p.team, goals: 0, assists: 0, ownGoals: 0, kicks: 0, shotsOT: 0, passesCompleted: 0, passesReceived: 0, passesFailed: 0, turnovers: 0, recoveries: 0, interceptions: 0, blocks: 0, keyPasses: 0, goalInvolvements: 0, consecutive: 0, sx: 0, sy: 0 };
+  return { pi, nick: p.nick, nation: p.nation, team: p.team, goals: 0, assists: 0, ownGoals: 0, kicks: 0, shotsOT: 0, passesCompleted: 0, passesReceived: 0, passesFailed: 0, turnovers: 0, recoveries: 0, interceptions: 0, blocks: 0, keyPasses: 0, goalInvolvements: 0, consecutive: 0, sx: 0, sy: 0, blockKi: [] };
 }
 
 export function analyzePart(part) {
@@ -165,7 +172,7 @@ export function analyzePart(part) {
     P[a].turnovers++;
     if (!wasShot) P[a].passesFailed++;
     const lk = a + '>' + b; lost[lk] = (lost[lk] || 0) + 1;
-    if (wasShot) { P[b].blocks++; continue; }
+    if (wasShot) { P[b].blocks++; P[b].blockKi.push(i); continue; }
     const dist = Math.hypot(c[1] - pr[1], c[2] - pr[2]);
     if (dMin > 0 && dist >= dMin) P[b].interceptions++; else P[b].recoveries++;
   }
@@ -256,7 +263,7 @@ export function detectRoles(part, P) {
     const out = new Map(); if (!arr.length) return out;
     const L = arr.slice().sort((x, y) => x.depth - y.depth);
     const second = L[1] ? L[1].depth : null, gap0 = second != null ? second - L[0].depth : 1;
-    const isGK = L.length >= 3 && ((L[0].depth <= -0.45 && (gap0 >= 0.12 || L[0].depth <= -0.7)) || (L[0].depth < 0 && gap0 >= 0.45));
+    const isGK = L.length >= 3 && (L[0].n == null || L[0].n >= 2) && ((L[0].depth <= -0.45 && (gap0 >= 0.12 || L[0].depth <= -0.7)) || (L[0].depth < 0 && gap0 >= 0.45));
     const field = isGK ? L.slice(1) : L; const c = field.length ? field.reduce((a, x) => a + x.depth, 0) / field.length : 0; const shift = 0.7 * c;
     if (isGK) out.set(L[0].k, { role: 'GK', depth: L[0].depth });
     field.forEach((x) => { const d = cl(x.depth - shift); out.set(x.k, { role: d < -0.12 ? 'DEF' : d > 0.22 ? 'FWD' : 'MID', depth: d }); });
@@ -268,10 +275,10 @@ export function detectRoles(part, P) {
   const nK = part.kicks.length, lo = (bi) => Math.floor(nK * bi / nb);
   const blockOf = (ki) => { for (let bi = nb - 1; bi >= 0; bi--) if (ki >= lo(bi)) return bi; return 0; };
   ['R', 'B'].forEach((code) => {
-    const mem = P.filter((p) => p.team === code); mem.forEach((p) => { p.depth = null; p.role = null; p.roleMix = null; p.gaResp = null; });
+    const mem = P.filter((p) => p.team === code); mem.forEach((p) => { p.depth = null; p.role = null; p.roleMix = null; p.gaResp = null; p.saves = null; });
     if (!dir[code] || !half) { form[code] = null; return; }
-    const rated = mem.filter((p) => p.kicks >= 2);
-    const full = classify(rated.map((p) => ({ k: p, depth: cl(dir[code] * (p.sx / p.kicks) / half) })));
+    const rated = mem.filter((p) => p.kicks >= 1); // con un solo toque ya se le deduce un puesto (no puede ser portero)
+    const full = classify(rated.map((p) => ({ k: p, depth: cl(dir[code] * (p.sx / p.kicks) / half), n: p.kicks })));
     rated.forEach((p) => { const r = full.get(p); p.depth = r.depth; p.role = r.role; });
     const gkBlocks = new Map(); // jugador -> bloques en los que fue portero
     if (nb > 1 && rated.length >= 2) {
@@ -297,6 +304,7 @@ export function detectRoles(part, P) {
       let n = 0; const unk = [];
       part.goals.forEach((g) => { if (g.f === code) return; if (g.ki >= 0) { if (bl.includes(blockOf(g.ki))) n++; } else unk.push(g); });
       p.gaResp = n + unk.length * (bl.length / nb);
+      p.saves = (p.blockKi || []).filter((ki) => bl.includes(blockOf(ki))).length; // solo las paradas de cuando estuvo de portero
     });
     const c = { GK: 0, DEF: 0, MID: 0, FWD: 0 }; rated.forEach((p) => { c[p.role]++; });
     form[code] = { GK: c.GK, DEF: c.DEF, MID: c.MID, FWD: c.FWD, text: (c.GK ? 'Portero + ' : '') + [c.DEF, c.MID, c.FWD].join('-'), dir: dir[code] };
@@ -454,7 +462,7 @@ function autoRatings0(row, population) {
   }
   if (gk) { // ---- criterios de portero (0–10; null = sin datos para valorarlo en este partido)
     // Paradas = tiros que él tocó tras un disparo a puerta (no se le acreditan los que bloquea un defensa); goles = los de su etapa en la portería.
-    const ga = row.gaResp != null ? row.gaResp : ctx.ga != null ? ctx.ga : null, saved = row.blocks, faced = ga != null ? saved + ga : null;
+    const ga = row.gaResp != null ? row.gaResp : ctx.ga != null ? ctx.ga : null, saved = row.saves != null ? row.saves : row.blocks, faced = ga != null ? saved + ga : null;
     const saves = faced != null && faced > 0 ? clamp10(10 * (saved / faced) * 0.9 + Math.min(1.5, 0.5 * saved)) : null;
     // sin ningún tiro que juzgar (ni parada ni gol) no hay nota de "goles encajados": que el equipo domine no es mérito del portero
     const concede = ga != null && !(ga === 0 && saved === 0) ? clamp10(10 - 2.2 * ga - 1.5 * row.ownGoals + 0.6 * Math.min(saved, 3)) : null;
