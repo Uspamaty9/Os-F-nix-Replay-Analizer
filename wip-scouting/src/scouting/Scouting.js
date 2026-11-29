@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import * as db from './db';
 import { Card, Kpi, Empty, Avatar, Seg, Select, Prov, Hint, toast } from './ui';
 import { Radar } from './charts';
-import { getRating, rowFor, ratingKey, ratingAverage, criteriaAverage, rowHasRole, teamName, fmtNum, fmtDate, fmtPct } from './model';
+import { ownTeamId, getRating, rowFor, ratingKey, ratingAverage, criteriaAverage, rowHasRole, teamName, fmtNum, fmtDate, fmtPct } from './model';
 import { CRITERIA, GK_CRITERIA, ROLE_SETS, criteriaFor, finalRatings, ROLE_LABEL } from './analysis';
 
 const AUTO_HINT = {
@@ -31,7 +31,7 @@ function Evaluate({ model, view, params, nav }) {
   const [playerId, setPlayerId] = useState((params && params.playerId) || '');
   useEffect(() => { if (params && params.matchId) setMatchId(params.matchId); if (params && params.playerId) setPlayerId(params.playerId); }, [params]);
   const m = model.matchById.get(matchId) || matches[0];
-  const players = useMemo(() => (m ? model.rows.filter((r) => r.matchId === m.id && r.playerId).sort((a, b) => (!!(model.playerById.get(b.playerId) || {}).fav - !!(model.playerById.get(a.playerId) || {}).fav) || (a.side === b.side ? a.nick.localeCompare(b.nick) : a.side === 'R' ? -1 : 1)) : []), [model, m]);
+  const players = useMemo(() => (m ? model.rows.filter((r) => r.matchId === m.id && r.playerId && (!ownTeamId(model) || r.teamId === ownTeamId(model) || (m.redTeamId !== ownTeamId(model) && m.blueTeamId !== ownTeamId(model)))).sort((a, b) => (!!(model.playerById.get(b.playerId) || {}).fav - !!(model.playerById.get(a.playerId) || {}).fav) || (a.side === b.side ? a.nick.localeCompare(b.nick) : a.side === 'R' ? -1 : 1)) : []), [model, m]);
   const cur = players.find((r) => r.playerId === playerId) || null;
   useEffect(() => { if (m && !cur && players[0]) setPlayerId(players[0].playerId); }, [m, cur, players]);
   const rt = m && cur ? getRating(model, m.id, cur.playerId) : null;
@@ -63,7 +63,6 @@ function Evaluate({ model, view, params, nav }) {
           <div className="sc-bigrate"><b>{preview && preview.values.overall != null ? fmtNum(preview.values.overall, 1) : '—'}</b><small>{preview && preview.sources.overall ? 'Calculada' : 'sin nota'}</small>{mateAvg != null && preview && preview.values.overall != null && <small className="sc-vs2">Equipo: {fmtNum(mateAvg, 1)} ({preview.values.overall - mateAvg >= 0 ? '+' : ''}{fmtNum(preview.values.overall - mateAvg, 1)})</small>}</div></Card>
         <div className="sc-kpis small"><Kpi label="Goles" value={cur.goals} prov="auto" /><Kpi label="Asist." value={cur.assists} prov="auto" /><Kpi label="Toques" value={cur.kicks} prov="auto" /><Kpi label="Pases" value={cur.passesCompleted + '/' + (cur.passesCompleted + cur.passesFailed)} prov="calc" sub={fmtPct(cur.passAccuracy)} /><Kpi label="Rec.+Int." value={cur.recoveries + cur.interceptions} prov="calc" /></div>
         <Card title="Criterios (0–10)" right={<span className="sc-sub">calculados con el partido</span>}>
-          <Select label="Puesto en este partido" value={(m.rec.roleOverrides && m.rec.roleOverrides[cur.nick]) || ''} onChange={async (v) => { const ro = { ...(m.rec.roleOverrides || {}) }; if (v) ro[cur.nick] = v; else delete ro[cur.nick]; await db.put('matches', { ...m.rec, roleOverrides: ro }); toast(v ? 'Puesto corregido: ' + ROLE_LABEL[v].toLowerCase() : 'Puesto automático'); }} options={[['', 'Automático' + (cur.role && !cur.roleManual ? ' (' + ROLE_LABEL[cur.role].toLowerCase() + ')' : '')], ['GK', 'Portero'], ['DEF', 'Defensa'], ['MID', 'Medio'], ['FWD', 'Delantero']]} />
           {auto && auto.role && (() => { const hab = (model.playerById.get(cur.playerId) || {}).position; const map = { Portero: 'GK', Defensa: 'DEF', Mediocentro: 'MID', Delantero: 'FWD' }; const diff = hab && map[hab] && map[hab] !== auto.role;
             return <p className="sc-note"><b>Jugó de {ROLE_LABEL[auto.role].toLowerCase()}</b> en este partido{diff ? ' (su posición habitual es ' + hab.toLowerCase() + ')' : ''}: se le puntúa por lo que hizo en ese puesto{auto.role === 'GK' ? ' (criterios de portero: paradas, goles encajados, colocación, despejes, distribución y seguridad con el balón)' : auto.role === 'DEF' ? ' (no se le exige marcar ni crear)' : auto.role === 'FWD' ? ' (no se le castiga por no defender)' : ''}.</p>; })()}
           {auto && auto.mix && auto.mix.length > 1 && <p className="sc-note"><b>Cambió de puesto durante el partido:</b> {auto.mix.map((m) => ROLE_LABEL[m.role] + ' ' + Math.round(m.share * 100) + ' %').join(' · ')}. La nota general es la media de su nota en cada puesto, según el tiempo que jugó en él.</p>}
@@ -93,7 +92,7 @@ function Ranking({ model, view, nav }) {
   const [sort, setSort] = useState('overall');
   const [role, setRole] = useState('ALL');
   const list = role === 'ALL' ? null : ROLE_SETS[role];
-  const rows = useMemo(() => model.players.map((p) => {
+  const rows = useMemo(() => model.players.filter((p) => !ownTeamId(model) || p.teamId === ownTeamId(model)).map((p) => {
     let mids = ids;
     if (role !== 'ALL') { mids = new Set(model.rows.filter((r) => r.playerId === p.id && rowHasRole(r, role) && ids.has(r.matchId)).map((r) => r.matchId)); if (!mids.size) return null; }
     const ra = ratingAverage(model, p.id, mids); if (!ra) return null;

@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { Card, Kpi, Empty, Seg, Select, Hint } from './ui';
 import { NetworkGraph, PassMatrix, HBars } from './charts';
-import { passNetwork, goalLinks, passChains, teamName, fmtPct, fmtNum, fmtDate } from './model';
+import { ownTeamId, passNetwork, goalLinks, passChains, teamName, fmtPct, fmtNum, fmtDate } from './model';
 
 export default function Network({ model, view, filters, params, nav }) {
   const matches = view.matches; const [matchId, setMatchId] = useState((params && params.matchId) || '');
-  const [teamSide, setTeamSide] = useState(filters.teamId || ''); const [layout, setLayout] = useState('campo'); const [minE, setMinE] = useState(1); const [selNode, setSelNode] = useState(null); const [selEdge, setSelEdge] = useState(null);
+  const [teamSide, setTeamSide] = useState(filters.teamId || ownTeamId(model) || ''); const [layout, setLayout] = useState('campo'); const [minE, setMinE] = useState(1); const [selNode, setSelNode] = useState(null); const [selEdge, setSelEdge] = useState(null);
   const scope = useMemo(() => (matchId ? matches.filter((m) => m.id === matchId) : matches), [matches, matchId]);
   const teamId = teamSide;
   const net = useMemo(() => passNetwork(model, scope, teamId), [model, scope, teamId]);
@@ -22,7 +22,7 @@ export default function Network({ model, view, filters, params, nav }) {
       <Card title="Red de pases">
         <div className="sc-filters2">
           <Select label="Partido" value={matchId} onChange={(v) => { setMatchId(v); setSelNode(null); }} placeholder={'Todos los filtrados (' + matches.length + ')'} options={matches.map((m) => [m.id, fmtDate(m.date) + ' · ' + m.score[0] + '–' + m.score[1] + ' ' + m.rec.name])} />
-          <Select label="Equipo" value={teamSide} onChange={(v) => { setTeamSide(v); setSelNode(null); }} placeholder="Ambos bandos" options={model.teams.map((t) => [t.id, t.name])} />
+          <Select label="Equipo" value={teamSide} onChange={(v) => { setTeamSide(v); setSelNode(null); }} placeholder={ownTeamId(model) ? undefined : 'Ambos bandos'} options={model.teams.filter((t) => !ownTeamId(model) || t.id === ownTeamId(model)).map((t) => [t.id, t.name])} />
         </div>
         <div className="sc-filters2"><Seg value={layout} onChange={setLayout} options={[['campo', 'En el campo'], ['circulo', 'Círculo']]} /><label className="sc-field"><span>Mín. pases por conexión: {minE}</span><input type="range" min="1" max={Math.max(1, maxE)} value={Math.min(minE, Math.max(1, maxE))} onChange={(e) => setMinE(+e.target.value)} /></label></div>
         {!net.edges.length ? <Empty>No hay pases completados con esta selección.</Empty> : <NetworkGraph nodes={net.nodes} edges={net.edges} layout={layout} selected={selNode} onSelect={(id) => { setSelNode(id); setSelEdge(null); }} selectedEdge={selEdge} onSelectEdge={(e) => { setSelEdge(e); setSelNode(null); }} minEdge={minE} height={320} />}
