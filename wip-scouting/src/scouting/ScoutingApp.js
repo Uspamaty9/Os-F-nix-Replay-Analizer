@@ -19,8 +19,8 @@ class Boundary extends React.Component {
   render() { return this.state.err ? <div className="sc-card"><div className="sc-empty">Algo falló al mostrar esta sección. Tus datos están a salvo. <small>{String(this.state.err.message || this.state.err)}</small></div></div> : this.props.children; }
 }
 
-const TABS = [['dash', 'Panel', 'M4 20V10M10 20V4M16 20v-7M22 20H2'], ['players', 'Jugadores', 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0'], ['scouting', 'Scouting', 'M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6L12 16.8 6.6 19.6l1.2-6L3.3 9.4l6.1-.8z'], ['matches', 'Partidos', 'M3 5h18v14H3zM12 5v14M3 12h18'], ['more', 'Más', 'M5 12h.01M12 12h.01M19 12h.01']];
-const MORE = ['more', 'network', 'reports', 'trash', 'pending', 'backup']; // pantallas dentro de «Más»
+const TABS = [['dash', 'Panel', 'M4 20V10M10 20V4M16 20v-7M22 20H2'], ['players', 'Jugadores', 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0'], ['scouting', 'Scouting', 'M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6L12 16.8 6.6 19.6l1.2-6L3.3 9.4l6.1-.8z'], ['matches', 'Partidos', 'M3 5h18v14H3zM12 5v14M3 12h18'], ['network', 'Red', 'M5 6a2 2 0 100-4 2 2 0 000 4zM19 6a2 2 0 100-4 2 2 0 000 4zM12 22a2 2 0 100-4 2 2 0 000 4zM6.5 5.5l4.5 12M17.5 5.5L13 17.5M7 4h10'], ['more', 'Más', 'M5 12h.01M12 12h.01M19 12h.01']];
+const MORE = ['more', 'reports', 'trash', 'pending', 'backup']; // pantallas dentro de «Más»
 
 export default function ScoutingApp({ onClose, openReplay }) {
   const { model, error } = useModel();

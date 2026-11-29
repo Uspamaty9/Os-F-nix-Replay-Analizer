@@ -116,3 +116,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 - Nuevo `scouting/insights.js` (solo lee datos guardados, sin parche de motor): `heatOfPlayerTotal`/`PlayerHeat` (mapa de calor acumulado desde `pos`, 24×12, siempre atacando a la derecha), `matchXg`/`playerXg` (xG HEURÍSTICO: ángulo a la portería asumida de ±64, distancia, rivales en la línea de tiro ×0,82 cada uno; rotulado "estimado"), `pairStats`/`PairsCard` (duplas del equipo propio, mín. 2 partidos).
 - Players.js: tarjetas "Calidad de remate (estimada)" y "Mapa de calor" en Resumen. Matches.js: fila "xG estimado" en la comparativa y lista de goles con minuto + xG. Dashboard.js: `PairsCard` dentro de "Más gráficos".
 - Pendiente (no hecho): velocidad de tiro (el motor no guarda velocidad del balón; haría falta parche), abrir la repetición en el minuto del gol (openReplay no admite tiempo), filtros del historial de Home (HistoryList no está en el repo, vive en el zip base). Partidos analizados antes del parche de muestras no tienen mapa/xG.
+
+## Red de pases como pestaña inferior (Claude B)
+- `ScoutingApp.js`: TABS ahora Panel, Jugadores, Scouting, Partidos, Red, Más; `network` sale de `MORE`. `More.js`: se quita la entrada "Red de pases".
