@@ -54,3 +54,11 @@ html body .fenix-rec { top: calc(var(--edge, 12px) + var(--int, 0px)) !important
   html body .fenix-home .fh-scroll { display: grid !important; align-items: start; overflow-y: auto !important; height: 100%; }
   html body .fenix-home .fh-history { height: auto !important; }
 }
+
+/* Marca más compacta: queda entre los botones de encendido y ajustes sin taparse con ellos */
+@media (max-width: 900px) {
+  html body .fenix-home .fh-hero .fh-brand { gap: 10px; max-width: min(268px, calc(100vw - 132px)); margin: 4px auto 18px; }
+  html body .fenix-home .fh-hero .fh-brand .fh-logo { width: 72px; min-width: 72px; height: 72px; }
+  html body .fenix-home .fh-hero .fh-brandtxt .fh-tag { font-size: 9px; letter-spacing: 2px; margin-bottom: 4px; }
+  html body .fenix-home .fh-hero .fh-brandtxt h1 { font-size: clamp(22px, 6.8vw, 30px); letter-spacing: 1px; }
+}

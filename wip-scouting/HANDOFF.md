@@ -119,3 +119,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## Red de pases como pestaña inferior (Claude B)
 - `ScoutingApp.js`: TABS ahora Panel, Jugadores, Scouting, Partidos, Red, Más; `network` sale de `MORE`. `More.js`: se quita la entrada "Red de pases".
+
+## Marca del inicio más pequeña (Claude B)
+- `scout-entry.scss`: en móvil el logo (72 px) y el título quedan entre los botones de encendido y ajustes.
