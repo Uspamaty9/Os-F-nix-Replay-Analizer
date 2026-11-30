@@ -137,3 +137,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 ## Jornadas: vincular partidos en un toque (Claude B)
 - `Teams.js` (FixturesTab): cada jornada pendiente tiene «Vincular partido» (hoja `LinkSheet` con partidos sin jornada; los de los mismos equipos salen primero) y cada partido suelto de la competición tiene «Crear jornada» (crea la jornada con sus equipos/fecha y la vincula).
 - `model.js`: el partido del modelo ahora expone `fixtureId` (antes faltaba y las jornadas vinculadas se veían como pendientes).
+
+## Inicio: «Partidos» primero (Claude B)
+- `Home.js`: las pestañas del inicio quedan «Partidos» | «Historial» y «Partidos» es la que se abre por defecto (`histTab` inicial 'an').
