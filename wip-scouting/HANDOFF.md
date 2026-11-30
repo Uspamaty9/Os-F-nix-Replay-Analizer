@@ -140,3 +140,4 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## Inicio: «Partidos» primero (Claude B)
 - `Home.js`: las pestañas del inicio quedan «Partidos» | «Historial» y «Partidos» es la que se abre por defecto (`histTab` inicial 'an').
+- CI: `.github/scripts/verify-web.cjs` abre la pestaña Historial antes de contar elementos (el inicio ahora abre en Partidos).

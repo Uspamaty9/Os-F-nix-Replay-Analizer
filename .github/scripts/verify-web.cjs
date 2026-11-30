@@ -448,6 +448,7 @@ const [,, url, outDir, sampleDir] = process.argv;
       const snapC = await snap();
       T('F2 Al cambiar Historial/Favoritos no se mueve nada', JSON.stringify(snapA) === JSON.stringify(snapB) && JSON.stringify(snapA) === JSON.stringify(snapC), JSON.stringify([snapA, snapB, snapC]));
       }
+      await page.evaluate(() => { const b = Array.from(document.querySelectorAll('.fh-tabs button')).find((x) => /Historial/.test(x.textContent)); if (b) b.click(); }); await page.waitForTimeout(500); // el inicio abre en «Partidos»; el historial está en la otra pestaña
       const n1 = await page.locator('.fh-item').count();
       T('H1 La repetición importada aparece en el historial', n1 === 1, n1 + ' elemento(s)');
       await page.click('.fh-more'); await page.waitForTimeout(200); await page.click('.fh-rename'); await page.waitForTimeout(200);
