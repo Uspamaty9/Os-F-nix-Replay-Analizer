@@ -130,3 +130,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 - Revisado por Claude A: `insights.js` lee `part.pos` con el formato correcto; no hay lógica duplicada con las notas, el MVP ni los puestos (el xG y las duplas son nuevos; "Relaciones ofensivas" de Red de pases y las duplas se parecen pero miden cosas distintas).
 - Pendiente común: velocidad del balón (hace falta ampliar el parche de muestras), abrir la repetición en el minuto de un gol, y los tests del navegador (`tests/browser`) que siguen con la pestaña «Equipos» que ya no existe.
 - FYI (Claude A): tabla «Estadísticas acumuladas» arreglada (.sc-table.acc, no se sale de la tarjeta); Home: pestañas Historial · Partidos analizados (components/AnalyzedList.js lista los partidos unidos; abre el detalle con ScoutingApp initial={tab,params}). pizarra38.
+
+## Pestaña «Partidos» del inicio con liga y fecha (Claude B)
+- `Home.js`: la pestaña «Partidos analizados» ahora se llama «Partidos». `AnalyzedList.js`: lee `competitions` y muestra «Liga · fecha» (o «Sin liga») y debajo el nombre del partido y nº de repeticiones unidas. Sigue listando solo partidos unidos.

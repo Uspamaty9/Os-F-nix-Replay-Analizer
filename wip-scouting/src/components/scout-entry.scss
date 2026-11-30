@@ -73,3 +73,5 @@ html body .fenix-home .fh-an .sc { display: inline-flex; align-items: center; ga
 html body .fenix-home .fh-an .sc i { width: 8px; height: 8px; border-radius: 50%; background: #B23A48; } html body .fenix-home .fh-an .sc i.b { background: #3A78B5; } html body .fenix-home .fh-an .sc em { opacity: .5; font-style: normal; }
 html body .fenix-home .fh-an .mid { flex: 1; min-width: 0; display: flex; flex-direction: column; } html body .fenix-home .fh-an .mid b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } html body .fenix-home .fh-an .mid small { opacity: .7; font-size: 12px; }
 html body .fenix-home .fh-an .chev { opacity: .6; font-size: 20px; }
+html body .fenix-home .fh-an .mid small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body .fenix-home .fh-an .mid small.nm { opacity: .55; font-size: 10.5px; }

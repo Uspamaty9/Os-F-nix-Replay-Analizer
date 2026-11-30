@@ -692,7 +692,7 @@ function Home() {
           <section className='fh-history'>
             <div className='fh-tabs'>
               <button type='button' className={'fh-histlabel' + (histTab === 'all' ? ' on' : '')} onClick={() => setHistTab('all')}><svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.2' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='9' /><path d='M12 7v5l3 2' /></svg>Historial</button>
-              <button type='button' className={'fh-histlabel' + (histTab === 'an' ? ' on' : '')} onClick={() => setHistTab('an')}><svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.2' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'><path d='M4 20V10M10 20V4M16 20v-7M22 20H2' /></svg>Partidos analizados</button>
+              <button type='button' className={'fh-histlabel' + (histTab === 'an' ? ' on' : '')} onClick={() => setHistTab('an')}><svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.2' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'><path d='M4 20V10M10 20V4M16 20v-7M22 20H2' /></svg>Partidos</button>
             </div>
             {histTab === 'all' ? <HistoryList key='all' filter='all' refreshKey={historyTick} onOpen={openSaved} /> : <AnalyzedList onOpen={(id) => { setScoutInit({ tab: 'matches', params: { matchId: id } }); setShowScouting(true); }} />}
           </section>
