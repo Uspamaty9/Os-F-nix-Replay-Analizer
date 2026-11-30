@@ -25,7 +25,7 @@ export function buildModel(store) {
   const ms = [], rows = [], excluded = [], seen = new Map();
   matches.forEach((rec) => {
     const an = analysisOf(rec); if (!an) return;
-    const m = { id: rec.id, rec, an, date: rec.date || rec.ingestedAt, redTeamId: rec.redTeamId || null, blueTeamId: rec.blueTeamId || null, seasonId: rec.seasonId || null, competitionId: rec.competitionId || null, round: rec.round || '', score: an.score, ticks: an.ticks };
+    const m = { id: rec.id, rec, an, date: rec.date || rec.ingestedAt, redTeamId: rec.redTeamId || null, blueTeamId: rec.blueTeamId || null, seasonId: rec.seasonId || null, competitionId: rec.competitionId || null, round: rec.round || '', fixtureId: rec.fixtureId || null, score: an.score, ticks: an.ticks };
     m.excluded = !!rec.excluded;
     if (m.excluded) { excluded.push(m); return; } // partido excluido: se conserva pero no cuenta en ninguna estadística
     ms.push(m);

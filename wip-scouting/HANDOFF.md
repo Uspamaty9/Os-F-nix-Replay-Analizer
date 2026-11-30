@@ -133,3 +133,7 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## Pestaña «Partidos» del inicio con liga y fecha (Claude B)
 - `Home.js`: la pestaña «Partidos analizados» ahora se llama «Partidos». `AnalyzedList.js`: lee `competitions` y muestra «Liga · fecha» (o «Sin liga») y debajo el nombre del partido y nº de repeticiones unidas. Sigue listando solo partidos unidos.
+
+## Jornadas: vincular partidos en un toque (Claude B)
+- `Teams.js` (FixturesTab): cada jornada pendiente tiene «Vincular partido» (hoja `LinkSheet` con partidos sin jornada; los de los mismos equipos salen primero) y cada partido suelto de la competición tiene «Crear jornada» (crea la jornada con sus equipos/fecha y la vincula).
+- `model.js`: el partido del modelo ahora expone `fixtureId` (antes faltaba y las jornadas vinculadas se veían como pendientes).

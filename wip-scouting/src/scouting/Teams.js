@@ -113,17 +113,29 @@ function CompEditor({ model, comp, onClose }) {
 }
 
 function FixturesTab({ model, nav }) {
-  const [comp, setComp] = useState(''); const [edit, setEdit] = useState(null);
+  const [comp, setComp] = useState(''); const [edit, setEdit] = useState(null); const [link, setLink] = useState(null);
   const list = model.fixtures.filter((f) => !comp || f.competitionId === comp).slice().sort((a, b) => (+a.round || 0) - (+b.round || 0) || (a.date || 0) - (b.date || 0));
   // partidos analizados de esa competición que no están enlazados a una jornada
   const loose = model.matches.filter((m) => (!comp || m.competitionId === comp) && !m.fixtureId && (m.competitionId));
+  // Vincular un partido analizado a una jornada en un toque (y crear la jornada desde un partido que no la tiene).
+  async function linkMatch(f, m) { await db.put('matches', { ...m.rec, fixtureId: f.id, competitionId: f.competitionId, round: String(f.round || ''), redTeamId: f.homeId, blueTeamId: f.awayId, seasonId: (model.competitions.find((c) => c.id === f.competitionId) || {}).seasonId || m.rec.seasonId || null, teamAuto: false }); setLink(null); toast('Partido vinculado a la jornada'); }
+  async function makeFixture(m) { if (!m.redTeamId || !m.blueTeamId || m.redTeamId === m.blueTeamId) { nav('matches', { matchId: m.id }); toast('Asigna primero los dos equipos del partido'); return; } const f = { id: db.uid('fx'), competitionId: m.competitionId, round: m.round || '', homeId: m.redTeamId, awayId: m.blueTeamId, date: m.date || null, homeGoals: '', awayGoals: '' }; await db.put('fixtures', f); await db.put('matches', { ...m.rec, fixtureId: f.id }); toast('Jornada creada con este partido'); }
   const byRound = {}; list.forEach((f) => { const k = f.round || '—'; (byRound[k] = byRound[k] || []).push(f); });
   return <><Card title="Jornadas y resultados" right={<button className="sc-btn small" onClick={() => setEdit({})}>+ Programar</button>}>
     <Select value={comp} onChange={setComp} placeholder="Todas las competiciones" options={model.competitions.map((c) => [c.id, c.name])} />
-    {!list.length && !loose.length ? <Empty>Programa jornadas con dos equipos. Puedes escribir el resultado a mano o vincular una repetición analizada desde el detalle del partido.</Empty> : <>
-      {Object.keys(byRound).map((r) => <div key={r}><h4>Jornada {r}</h4><ul className="sc-list">{byRound[r].map((f) => { const lm = model.matches.find((m) => m.fixtureId === f.id); const hg = lm ? lm.score[0] : f.homeGoals, ag = lm ? lm.score[1] : f.awayGoals; const has = hg !== '' && hg != null; return <li key={f.id} onClick={() => (lm ? nav('matches', { matchId: lm.id }) : setEdit(f))}><div className="mid"><b>{teamName(model, f.homeId)} {has ? hg + ' – ' + ag : 'vs'} {teamName(model, f.awayId)}</b><small>{(model.competitions.find((c) => c.id === f.competitionId) || {}).name || ''} · {f.date ? fmtDate(f.date) : 'sin fecha'} · {lm ? 'con repetición' : has ? 'resultado manual' : 'pendiente'}</small></div><span className="chev">›</span></li>; })}</ul></div>)}
-      {loose.length > 0 && <><h4>Partidos analizados en la competición</h4><ul className="sc-list">{loose.map((m) => <li key={m.id} onClick={() => nav('matches', { matchId: m.id })}><div className="mid"><b>{teamName(model, m.redTeamId, 'Rojo')} {m.score[0]} – {m.score[1]} {teamName(model, m.blueTeamId, 'Azul')}</b><small>{m.round ? 'Jornada ' + m.round + ' · ' : ''}{fmtDate(m.date)}</small></div><span className="chev">›</span></li>)}</ul></>}</>}
-  </Card>{edit && <FixtureEditor model={model} fx={edit.id ? edit : null} defComp={comp} onClose={() => setEdit(null)} />}</>;
+    {!list.length && !loose.length ? <Empty>Programa jornadas con dos equipos. Puedes escribir el resultado a mano o tocar «Vincular partido» en cada jornada.</Empty> : <>
+      {Object.keys(byRound).map((r) => <div key={r}><h4>Jornada {r}</h4><ul className="sc-list">{byRound[r].map((f) => { const lm = model.matches.find((m) => m.fixtureId === f.id); const hg = lm ? lm.score[0] : f.homeGoals, ag = lm ? lm.score[1] : f.awayGoals; const has = hg !== '' && hg != null; return <li key={f.id} onClick={() => (lm ? nav('matches', { matchId: lm.id }) : setEdit(f))}><div className="mid"><b>{teamName(model, f.homeId)} {has ? hg + ' – ' + ag : 'vs'} {teamName(model, f.awayId)}</b><small>{(model.competitions.find((c) => c.id === f.competitionId) || {}).name || ''} · {f.date ? fmtDate(f.date) : 'sin fecha'} · {lm ? 'con repetición' : has ? 'resultado manual' : 'pendiente'}</small></div>{lm ? <span className="chev">›</span> : <button className="sc-btn small" onClick={(e) => { e.stopPropagation(); setLink(f); }}>Vincular partido</button>}</li>; })}</ul></div>)}
+      {loose.length > 0 && <><h4>Partidos analizados en la competición</h4><ul className="sc-list">{loose.map((m) => <li key={m.id} onClick={() => nav('matches', { matchId: m.id })}><div className="mid"><b>{teamName(model, m.redTeamId, 'Rojo')} {m.score[0]} – {m.score[1]} {teamName(model, m.blueTeamId, 'Azul')}</b><small>{m.round ? 'Jornada ' + m.round + ' · ' : ''}{fmtDate(m.date)}</small></div><button className="sc-btn small ghost" onClick={(e) => { e.stopPropagation(); makeFixture(m); }}>Crear jornada</button></li>)}</ul></>}</>}
+  </Card>{edit && <FixtureEditor model={model} fx={edit.id ? edit : null} defComp={comp} onClose={() => setEdit(null)} />}{link && <LinkSheet model={model} fx={link} onPick={(m) => linkMatch(link, m)} onClose={() => setLink(null)} />}</>;
+}
+function LinkSheet({ model, fx, onPick, onClose }) {
+  const same = (m) => (m.redTeamId === fx.homeId && m.blueTeamId === fx.awayId) || (m.redTeamId === fx.awayId && m.blueTeamId === fx.homeId);
+  const list = model.matches.filter((m) => !m.fixtureId).slice().sort((a, b) => (same(b) ? 1 : 0) - (same(a) ? 1 : 0) || (b.date || 0) - (a.date || 0));
+  return (
+    <Sheet title={'Vincular a J' + (fx.round || '—') + ' · ' + teamName(model, fx.homeId) + ' vs ' + teamName(model, fx.awayId)} onClose={onClose}>
+      {!list.length ? <Empty small>No hay partidos analizados sin jornada.</Empty> : <ul className="sc-list">{list.map((m) => <li key={m.id} onClick={() => onPick(m)}><div className="mid"><b>{teamName(model, m.redTeamId, 'Rojo')} {m.score[0]} – {m.score[1]} {teamName(model, m.blueTeamId, 'Azul')}</b><small>{same(m) ? 'Mismos equipos · ' : ''}{fmtDate(m.date)}{m.rec.name ? ' · ' + m.rec.name : ''}</small></div><span className="chev">›</span></li>)}</ul>}
+    </Sheet>
+  );
 }
 function FixtureEditor({ model, fx, defComp, onClose }) {
   const [f, setF] = useState(fx || { competitionId: defComp || '', round: '', homeId: '', awayId: '', date: null, homeGoals: '', awayGoals: '' });
