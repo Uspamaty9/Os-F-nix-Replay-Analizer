@@ -140,12 +140,24 @@ function LinkSheet({ model, fx, onPick, onClose }) {
 function FixtureEditor({ model, fx, defComp, onClose }) {
   const [f, setF] = useState(fx || { competitionId: defComp || '', round: '', homeId: '', awayId: '', date: null, homeGoals: '', awayGoals: '' });
   const [confirm, confirmEl] = useConfirm(); const c = model.competitions.find((x) => x.id === f.competitionId);
+  const [newFor, setNewFor] = useState(null); const [newName, setNewName] = useState('');
+  // crear un equipo nuevo con su nombre sin salir de la jornada; si la competición tiene lista de equipos, se añade a ella
+  async function createTeam() {
+    const name = newName.trim(); if (!name) { toast('Escribe el nombre del equipo'); return; }
+    const dup = model.teams.find((t) => t.name.trim().toLowerCase() === name.toLowerCase()); const t = dup || { id: db.uid('t'), name, color: '#3A78B5', own: false, createdAt: Date.now(), updatedAt: Date.now() };
+    if (!dup) await db.put('teams', t);
+    if (c && c.teamIds && c.teamIds.length && !c.teamIds.includes(t.id)) await db.put('competitions', { ...c, teamIds: c.teamIds.concat([t.id]), updatedAt: Date.now() });
+    setF({ ...f, [newFor === 'home' ? 'homeId' : 'awayId']: t.id }); setNewFor(null); setNewName(''); toast(dup ? 'Ya existía «' + name + '»: se eligió ese equipo' : 'Equipo «' + name + '» creado');
+  }
+  const newTeamUI = (side) => (newFor === side
+    ? <div className="sc-form" style={{ gap: 6 }}><Input label="Nombre del equipo nuevo" value={newName} onChange={setNewName} maxLength={30} /><div className="sc-row" style={{ display: 'flex', gap: 8 }}><button className="sc-btn small" onClick={createTeam}>Crear y elegir</button><button className="sc-btn small ghost" onClick={() => { setNewFor(null); setNewName(''); }}>Cancelar</button></div></div>
+    : <button className="sc-link" style={{ textAlign: 'left' }} onClick={() => { setNewFor(side); setNewName(''); }}>+ Crear equipo nuevo</button>);
   const teams = c && c.teamIds && c.teamIds.length ? model.teams.filter((t) => c.teamIds.includes(t.id)) : model.teams;
   async function save() { if (!f.competitionId || !f.homeId || !f.awayId || f.homeId === f.awayId) { toast('Elige competición y dos equipos distintos'); return; } await db.put('fixtures', { ...(fx || { id: db.uid('f'), createdAt: Date.now() }), competitionId: f.competitionId, round: f.round, homeId: f.homeId, awayId: f.awayId, date: f.date, homeGoals: f.homeGoals === '' ? null : +f.homeGoals, awayGoals: f.awayGoals === '' ? null : +f.awayGoals, updatedAt: Date.now() }); onClose(); }
   async function remove() { if (model.matches.some((m) => m.fixtureId === fx.id)) { toast('Tiene una repetición vinculada'); return; } if (await confirm('¿Eliminar esta jornada?', 'Eliminar')) { await db.del('fixtures', fx.id); onClose(); } }
   return <Sheet title={fx ? 'Editar jornada' : 'Programar jornada'} onClose={onClose} foot={<><button className="sc-btn ghost" onClick={onClose}>Cancelar</button><button className="sc-btn" onClick={save}>Guardar</button></>}><div className="sc-form">
     <Select label="Competición" value={f.competitionId} onChange={(v) => setF({ ...f, competitionId: v })} placeholder="Elegir…" options={model.competitions.map((x) => [x.id, x.name])} />
-    <Input label="Jornada / ronda" value={f.round} onChange={(v) => setF({ ...f, round: v })} /><Select label="Local" value={f.homeId} onChange={(v) => setF({ ...f, homeId: v })} placeholder="Elegir…" options={teams.map((t) => [t.id, t.name])} /><Select label="Visitante" value={f.awayId} onChange={(v) => setF({ ...f, awayId: v })} placeholder="Elegir…" options={teams.map((t) => [t.id, t.name])} />
+    <Input label="Jornada / ronda" value={f.round} onChange={(v) => setF({ ...f, round: v })} /><Select label="Local" value={f.homeId} onChange={(v) => setF({ ...f, homeId: v })} placeholder="Elegir…" options={teams.map((t) => [t.id, t.name])} />{newTeamUI('home')}<Select label="Visitante" value={f.awayId} onChange={(v) => setF({ ...f, awayId: v })} placeholder="Elegir…" options={teams.map((t) => [t.id, t.name])} />{newTeamUI('away')}
     <Input label="Fecha" type="date" value={f.date ? toInputDate(f.date) : ''} onChange={(v) => setF({ ...f, date: v ? new Date(v + 'T12:00:00').getTime() : null })} />
     <div className="sc-grid2"><Input label="Goles local (opcional)" type="number" min="0" value={f.homeGoals == null ? '' : f.homeGoals} onChange={(v) => setF({ ...f, homeGoals: v })} /><Input label="Goles visitante" type="number" min="0" value={f.awayGoals == null ? '' : f.awayGoals} onChange={(v) => setF({ ...f, awayGoals: v })} /></div>
     <p className="sc-note">Si más tarde vinculas una repetición a esta jornada, el resultado saldrá de la repetición y este se ignorará.</p>
