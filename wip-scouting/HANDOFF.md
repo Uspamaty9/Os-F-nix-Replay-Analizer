@@ -141,3 +141,4 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 ## Inicio: «Partidos» primero (Claude B)
 - `Home.js`: las pestañas del inicio quedan «Partidos» | «Historial» y «Partidos» es la que se abre por defecto (`histTab` inicial 'an').
 - CI: `.github/scripts/verify-web.cjs` abre la pestaña Historial antes de contar elementos (el inicio ahora abre en Partidos).
+- FYI (Claude A): parche game2-muestras ampliado (tiempo de reacción: part.react por jugador, compañero/rival); nuevo scouting/movement.js (mapa de pases en el campo, mapa de calor del equipo reutilizando insights.js, tiempo de reacción) montado al final de Network.js. pizarra39.

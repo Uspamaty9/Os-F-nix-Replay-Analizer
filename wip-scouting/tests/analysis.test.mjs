@@ -142,3 +142,10 @@ console.log('OK nota rapida y MVP');
   assert.ok(c.hl && c.hl.t.length > 50 && c.hl.t.length < 120 && c.hl.t[0] >= 3000 - 5 * 60 - 6 && c.hl.t[c.hl.t.length - 1] <= 3000 + 4 * 60 + 6, 'hl solo alrededor del gol: ' + (c.hl && c.hl.t.length));
   assert.strictEqual(c.kicks[1][3], 3000); }
 console.log('OK compactPart con muestras');
+// tiempo de reacción: agregación por jugador (compañero vs rival) y fusión
+{ const m = { redTeam: ['A'], blueTeam: ['B'], player: [{ nick: 'A', nation: '' }, { nick: 'B', nation: '' }], gameTicks: 600, scoreRed: 0, scoreBlue: 0, kicks: [{ player: 'B', x: 0, y: 0, t: 10 }], shots: [], goals: [], passes: [], changes: [], thirds: [1, 1, 1],
+    rxs: [{ k: 0, team: 'Blue', r: { A: 12 } }, { k: 0, team: 'Blue', r: { A: -1 } }, { k: 0, team: 'Blue', r: { A: 0 } }, { k: 0, team: 'Red', r: { A: 6 } }] };
+  const c = compactPart(m); const ia = c.players.findIndex((p) => p.nick === 'A'); const r = analyzePart(c).players.find((p) => p.nick === 'A').react;
+  assert.strictEqual(r.rival.n, 2); assert.strictEqual(r.rival.avgMs, 200); assert.strictEqual(r.rival.noneRate, 0.5); assert.strictEqual(r.rival.movingRate, 1 / 3); assert.strictEqual(r.mate.avgMs, 100);
+  const mg = mergeParts([c, c], [false, false]); assert.strictEqual(mg.react[mg.players.findIndex((p) => p.nick === 'A')].r[0], 2); void ia; }
+console.log('OK tiempo de reaccion');

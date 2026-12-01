@@ -1,6 +1,6 @@
---- a/src/game2.js	2026-11-29 13:14:49.775924125 -0500
-+++ b/src/game2.js	2026-11-29 13:14:49.777475095 -0500
-@@ -7635,7 +7635,8 @@
+--- a/src/game2.js	2026-11-30 12:35:23.741912559 -0500
++++ b/src/game2.js	2026-11-30 19:33:51.902755207 -0500
+@@ -7635,8 +7635,11 @@
                      match[match.length - 1].kicks.push({
                        player: d.w,
                        x: ball.x,
@@ -8,9 +8,12 @@
 +                      y: ball.y,
 +                      t: match[match.length - 1].gameTicks
                      });
++                    var __Mk = match[match.length - 1]; if (!__Mk.__rw) __Mk.__rw = [];
++                    if (__Mk.gameTicks - (__Mk.__rwLast == null ? -99 : __Mk.__rwLast) >= 15) { __Mk.__rwLast = __Mk.gameTicks; __Mk.__rw.push({ k: __Mk.kicks.length - 1, t: __Mk.gameTicks, team: d.ea.w, by: d.w, init: false, moving: {}, resp: {} }); }
                      pileczka.push(/*[k[0].D,k[0].a]*/[t, l]);
                      //console.log("sprawdzenie czegoś tam",k[0].D,k[0].a);
-@@ -7887,6 +7888,13 @@
+                     if (match[match.length - 1].spaceMode) {
+@@ -7887,6 +7890,36 @@
          if (keepUpdating) {
            //if (Math.random() < 0.002) console.log(a,b);
            match[match.length - 1].gameTicks++;
@@ -21,6 +24,29 @@
 +            var __o = {}; for (var __i = 0; __i < b.length; __i++) if (b[__i].H != null) __o[b[__i].w] = [Math.round(b[__i].H.a.x), Math.round(b[__i].H.a.y)];
 +            __m.samp.push([__m.gameTicks, Math.round(d[0].a.x), Math.round(d[0].a.y), __o]);
 +          }
++          // tiempo de reacción: ¿cuántos ticks tarda en moverse (aplicar teclas) cada jugador que estaba quieto cuando se patea el balón?
++          // Se considera que aplica teclas si su velocidad no es la que daría solo el rozamiento (v·Ca) del tick anterior.
++          (function () {
++            var M = match[match.length - 1]; if (!M.__pv) { M.__pv = {}; M.__act = {}; M.rxs = []; }
++            var act = {}, vel = {};
++            for (var q = 0; q < b.length; q++) {
++              if (b[q].H == null) continue; var nm = b[q].w, v = b[q].H.D, pv = M.__pv[nm];
++              vel[nm] = [v.x, v.y];
++              act[nm] = pv ? Math.sqrt(Math.pow(v.x - pv[0] * b[q].H.Ca, 2) + Math.pow(v.y - pv[1] * b[q].H.Ca, 2)) > 0.04 : false;
++            }
++            var W = M.__rw || [];
++            for (var wi = W.length - 1; wi >= 0; wi--) {
++              var w = W[wi];
++              if (!w.init) { w.init = true; for (var nm1 in act) w.moving[nm1] = !!M.__act[nm1]; continue; }
++              var dt = M.gameTicks - w.t;
++              for (var nm2 in act) { if (!w.moving[nm2] && w.resp[nm2] == null && act[nm2]) w.resp[nm2] = dt; }
++              if (dt >= 60) {
++                var out = {}; for (var nm3 in w.moving) if (nm3 !== w.by) out[nm3] = w.moving[nm3] ? 0 : (w.resp[nm3] != null ? w.resp[nm3] : -1);
++                M.rxs.push({ k: w.k, team: w.team, r: out }); W.splice(wi, 1);
++              }
++            }
++            M.__pv = vel; M.__act = act;
++          })();
            if (d[0].a.x < (redGoalCord[0] / 3)) match[match.length - 1].thirds[0]++;
            else if (d[0].a.x < (blueGoalCord[0] / 3)) match[match.length - 1].thirds[1]++;
            else match[match.length - 1].thirds[2]++;

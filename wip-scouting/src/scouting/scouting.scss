@@ -173,6 +173,7 @@ hr { border: 0; border-top: 1px solid var(--sc-line); margin: 12px 0; }
 .sc-table tbody tr:nth-child(even) { background: var(--sc-soft); }
 .sc-table.acc { table-layout: fixed; } .sc-table.acc th, .sc-table.acc td { padding: 8px 6px; } .sc-table.acc th:first-child, .sc-table.acc td:first-child { width: 52%; white-space: normal; line-height: 1.25; }
 .sc-table.acc th:not(:first-child), .sc-table.acc td:not(:first-child) { width: 24%; }
+.sc-table.react { table-layout: fixed; } .sc-table.react th, .sc-table.react td { padding: 8px 4px; } .sc-table.react th { white-space: normal; line-height: 1.15; } .sc-table.react th:first-child, .sc-table.react td:first-child { width: 26%; white-space: normal; } .sc-table.react th:not(:first-child), .sc-table.react td:not(:first-child) { width: 24.6%; }
 .sc-table td.best { color: var(--sc-good); font-weight: 700; }
 .sc-table.players tbody tr, .sc-table.rank tbody tr { cursor: pointer; }
 .sc-table.players tr.rr td:first-child { box-shadow: inset 3px 0 0 var(--sc-red2); } .sc-table.players tr.bb td:first-child { box-shadow: inset 3px 0 0 #3A78B5; }

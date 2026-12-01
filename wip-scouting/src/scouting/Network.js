@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Card, Kpi, Empty, Seg, Select, Hint } from './ui';
 import { NetworkGraph, PassMatrix, HBars } from './charts';
+import Movement from './movement';
 import { ownTeamId, passNetwork, goalLinks, passChains, teamName, fmtPct, fmtNum, fmtDate } from './model';
 
 export default function Network({ model, view, filters, params, nav }) {
@@ -41,6 +42,7 @@ export default function Network({ model, view, filters, params, nav }) {
         <Card title="Relaciones ofensivas" right={<span className="sc-sub">asistente → goleador</span>}>{links.length ? <ul className="sc-list">{links.slice(0, 8).map((l, i) => <li key={i}><div className="mid"><b>{l.an} → {l.bn}</b></div><span className="big">{l.n} {l.n === 1 ? 'gol' : 'goles'}</span></li>)}</ul> : <Empty small>Aún no hay goles con asistencia.</Empty>}</Card>
         <Card title="Matriz de pases"><PassMatrix nodes={net.nodes} edges={net.edges} /><p className="sc-note">Filas = quién pasa, columnas = quién recibe. Más intenso = más pases.</p></Card>
       </>}
+      <Movement model={model} scope={scope} />
     </div>
   );
 }

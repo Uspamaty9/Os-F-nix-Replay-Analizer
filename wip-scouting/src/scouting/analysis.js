@@ -38,6 +38,9 @@ export const DEFINITIONS = [
   ['Posiciones reales', 'calc', 'El motor guarda la posición de cada jugador una vez por segundo y las x de las dos porterías. El puesto sale de dónde está el jugador (no de dónde toca el balón): el más atrás y separado del resto es el portero, como hace Spike. Si una repetición vieja no tiene esas posiciones, se usa la deducción por toques.'],
   ['Nota rápida', 'calc', 'Nota 3–10 estilo Spike: base 6; gol +1, asistencia +0,7, autogol −1; tiros a puerta +0,3 (tope 1,2); pases clave +0,25 (tope 0,75); bloqueos +0,12 (tope 0,5); victoria +0,3 / derrota −0,2. Además suma o resta por precisión de pases, recuperaciones por minuto y participación frente a los demás del partido (hasta ±0,5, ±0,4 y ±0,3: esa escala la estimé yo, Spike no la publica), y esos términos entran poco a poco en los 3 primeros minutos jugados. Es independiente de la nota de rendimiento.'],
   ['Highlights', 'calc', 'Video de las mejores jugadas del partido, solo de tu equipo: todos tus goles y hasta 14 jugadas más (primero paradas, luego bloqueos y luego tiros), con unos segundos antes y después de cada una (gol: 5 s antes y 4 después). Se puede hacer de todo el partido, solo de goles o de un jugador. Se graba en tiempo real dentro de la app y se guarda en Descargas; solo está disponible para repeticiones analizadas con esta versión o una posterior.'],
+  ['Mapa de pases en el campo', 'calc', 'Cada línea une dónde un jugador tocó el balón con dónde lo tocó el compañero que lo recibió (pase completado), solo de tu equipo y siempre atacando hacia la derecha. Se puede ver de un jugador o de todos, de un partido o de varios.'],
+  ['Mapa de calor del equipo', 'calc', 'Suma las posiciones (una por segundo) de tus jugadores durante el partido. Más rojo = más tiempo en esa zona. Se ve de todo el equipo o de un jugador; solo con repeticiones analizadas con posiciones.'],
+  ['Tiempo de reacción', 'calc', 'Milisegundos que tarda un jugador que estaba quieto en empezar a moverse (aplicar teclas) desde que se patea el balón, separado entre balones pateados por un rival o por un compañero. «No reaccionó» = no se movió en 1 s; «Ya en movimiento» = ya se movía al patear y no cuenta para el tiempo. Se deduce de cómo cambia su velocidad respecto al rozamiento, así que es una estimación; hacen falta al menos 5 balones.'],
   ['MVP del partido', 'calc', 'El jugador con la nota rápida más alta del partido (en empate, más goles + asistencias). Solo se da si es de tu equipo: si el mejor fue un rival, nadie recibe el MVP.'],
   ['G+A por partido', 'calc', '(Goles + asistencias) / partidos jugados. Ordena mejor que el total cuando se han jugado distinto número de partidos.'],
   ['Valla invicta', 'calc', 'Partido de al menos 1 minuto en el que el equipo no recibió goles, para el portero que más tiempo estuvo en la portería.'],
@@ -101,6 +104,15 @@ export function compactPart(m) {
     W.sort((a, b) => a[0] - b[0]); const U = []; W.forEach((w) => { const l = U[U.length - 1]; if (l && w[0] <= l[1]) l[1] = Math.max(l[1], w[1]); else U.push(w.slice()); });
     if (U.length) hl = track(m.samp, (t) => U.some((w) => t >= w[0] && t <= w[1]));
   }
+  // Tiempo de reacción: por jugador y por tipo de balón pateado (m = por un compañero, r = por un rival):
+  // [reaccionó, suma de ticks, no se movió en 1 s, ya estaba en movimiento, 10 tramos de 6 ticks]
+  let react = null;
+  if (Array.isArray(m.rxs) && m.rxs.length) {
+    react = {}; const sideOfName = (n) => (red.includes(n) ? 'R' : blue.includes(n) ? 'B' : '');
+    m.rxs.forEach((e) => { const ks = e.team === 'Red' ? 'R' : 'B'; Object.keys(e.r || {}).forEach((n) => { const ps = sideOfName(n); if (!ps) return; const i = pi(n); const o = react[i] || (react[i] = { m: new Array(14).fill(0), r: new Array(14).fill(0) }); const a = ps === ks ? o.m : o.r; const v = e.r[n];
+      if (v === 0) a[3]++; else if (v < 0) a[2]++; else { a[0]++; a[1] += v; a[4 + Math.min(9, Math.floor((v - 1) / 6))]++; } }); });
+    if (!Object.keys(react).length) react = null;
+  }
   const ep = {}; // pases según el motor, por jugador (solo para verificar)
   (m.passes || []).forEach((p) => { const n = p && p.player != null ? p.player : p; if (typeof n === 'string') { const k = pi(n); ep[k] = (ep[k] || 0) + 1; } });
   return {
@@ -108,7 +120,7 @@ export function compactPart(m) {
     scoreRed: m.scoreRed | 0, scoreBlue: m.scoreBlue | 0, possRed: m.possRed | 0, possBlue: m.possBlue | 0,
     thirds: (m.thirds || [0, 0, 0]).slice(0, 3), kicksRed: m.kicksRed | 0, kicksBlue: m.kicksBlue | 0, passesRed: m.passesRed | 0, passesBlue: m.passesBlue | 0,
     players: players.concat(names.slice(players.length).map((n) => ({ nick: n, nation: nat[n] || '', team: '' }))).slice(0, names.length),
-    kicks, shots, goals, ep, ...(pos ? { pos } : {}), ...(hl ? { hl } : {}),
+    kicks, shots, goals, ep, ...(pos ? { pos } : {}), ...(hl ? { hl } : {}), ...(react ? { react } : {}),
   };
 }
 
@@ -132,6 +144,7 @@ export function mergeParts(parts, swaps) {
     if (off) out.breaks.push(off - 1);
     const offT = out.ticks | 0;
     pt.kicks.forEach((k) => out.kicks.push(k.length > 3 ? [map[k[0]], k[1] * (flip ? -1 : 1), k[2] * (flip ? -1 : 1), k[3] + offT] : [map[k[0]], k[1] * (flip ? -1 : 1), k[2] * (flip ? -1 : 1)]));
+    if (pt.react) { out.react = out.react || {}; Object.keys(pt.react).forEach((k) => { const i = map[k]; const o = out.react[i] || (out.react[i] = { m: new Array(14).fill(0), r: new Array(14).fill(0) }); ['m', 'r'].forEach((c) => pt.react[k][c].forEach((v, q) => { o[c][q] += v; })); }); }
     ['pos', 'hl'].forEach((key) => {
       const tr = pt[key]; if (!tr) return; const f = flip ? -1 : 1, n0 = out[key] ? out[key].t.length : 0;
       if (!out[key]) out[key] = { gx: tr.gx.slice(), t: [], b: [], p: {} };
@@ -154,13 +167,18 @@ export function mergeParts(parts, swaps) {
 }
 
 // ---------- 2. Analizar un tramo compacto ----------
+// Resumen del tiempo de reacción de un jugador: ms medios hasta moverse (solo si estaba quieto), % que no se movió en 1 s, % que ya estaba en movimiento.
+export function reactSummary(a) {
+  if (!a) return null; const n = a[0], none = a[2], mov = a[3], quiet = n + none, all = quiet + mov; if (!all) return null;
+  return { n: quiet, avgMs: n ? Math.round(a[1] / n * 1000 / 60) : null, noneRate: quiet ? none / quiet : null, movingRate: mov / all, total: all, hist: a.slice(4) };
+}
 function blankPlayer(pi, p) {
   return { pi, nick: p.nick, nation: p.nation, team: p.team, goals: 0, assists: 0, ownGoals: 0, kicks: 0, shotsOT: 0, passesCompleted: 0, passesReceived: 0, passesFailed: 0, turnovers: 0, recoveries: 0, interceptions: 0, blocks: 0, keyPasses: 0, goalInvolvements: 0, consecutive: 0, sx: 0, sy: 0, blockKi: [] };
 }
 
 export function analyzePart(part) {
   if (!part) return null;
-  const P = part.players.map((p, i) => { const b = blankPlayer(i, p); const tot = (part.ticks | 0) / 60; b.playedSec = p.sec != null ? p.sec : null; b.played = p.sec != null && tot > 0 ? Math.max(0, Math.min(1, p.sec / tot)) : 1; return b; });
+  const P = part.players.map((p, i) => { const b = blankPlayer(i, p); const tot = (part.ticks | 0) / 60; b.playedSec = p.sec != null ? p.sec : null; { const rc = part.react && part.react[i]; if (rc) b.react = { mate: reactSummary(rc.m), rival: reactSummary(rc.r) }; } b.played = p.sec != null && tot > 0 ? Math.max(0, Math.min(1, p.sec / tot)) : 1; return b; });
   const teamOf = (i) => { const t = part.players[i] && part.players[i].team; return t === 'R' || t === 'B' ? t : null; };
   const shotKi = new Set(part.shots.filter((s) => s[1] >= 0).map((s) => s[1]));
   const goalKi = new Set(part.goals.filter((g) => g.ki >= 0 && !g.own).map((g) => g.ki));
