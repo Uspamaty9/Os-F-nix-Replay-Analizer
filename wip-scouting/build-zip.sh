@@ -17,4 +17,5 @@ python3 "$R/wip-tactics/integrate.py" "$P/index.js"               # pizarra sobr
 ( cd "$PRJ" && patch -p1 < "$R/wip-scouting/patches/game2-fin-repeticion.patch" )   # aviso al llegar al final de la repetición (partidos unidos seguidos)
 ( cd "$PRJ" && patch -p1 < "$R/wip-scouting/patches/game2-avatares.patch" )   # el motor publica el avatar de HaxBall de cada jugador (para la bandeja de la pizarra)
 ( cd "$PRJ" && patch -p1 < "$R/wip-scouting/patches/game2-muestras.patch" )   # posiciones por segundo, tick de cada toque y x de las porterías
+( cd "$PRJ" && patch -p1 < "$R/wip-scouting/patches/game2-posicion.patch" )   # el motor publica la posición de la repetición (marcas de eventos)
 rm -f "$OUT"; zip -qr "$OUT" haxball-replay-analyzer.github.io-react; echo "OK $OUT"; echo "$T" > /tmp/build-zip-last

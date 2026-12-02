@@ -396,3 +396,10 @@ svg .dn-big { fill: var(--sc-txt); font: 600 20px 'Oswald', sans-serif; } svg .d
 .sc-focus .sc-chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--sc-line, rgba(255,255,255,.14)); background: transparent; color: inherit; font-size: 12px; font-weight: 700; }
 .sc-focus .sc-chip.on { background: var(--sc-acc, #C89A3D); color: #111; border-color: transparent; }
 .sc-focus .sc-chip .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.sc-bracket { display: flex; gap: 14px; align-items: stretch; padding: 4px 0 10px; }
+.sc-bracket .col { flex: 0 0 150px; display: flex; flex-direction: column; justify-content: space-around; gap: 10px; }
+.sc-bracket h5 { margin: 0; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--sc-acc, #C89A3D); }
+.sc-bracket .tie { border: 1px solid var(--sc-line, rgba(255,255,255,.14)); border-radius: 10px; overflow: hidden; font-size: 12px; }
+.sc-bracket .tie > div { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; opacity: .6; }
+.sc-bracket .tie > div + div { border-top: 1px solid var(--sc-line, rgba(255,255,255,.14)); }
+.sc-bracket .tie > div.win { opacity: 1; font-weight: 800; background: rgba(200,154,61,.14); }

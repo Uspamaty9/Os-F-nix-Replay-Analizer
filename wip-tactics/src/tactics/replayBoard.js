@@ -11,6 +11,7 @@
 // Gestos: un toque con DOS dedos = deshacer · con TRES dedos = rehacer.
 import './replayBoard.scss';
 import { iconSvg } from './icons';
+import { mountMarks } from './replayMarks';
 import { saveBlob, fileName } from './exporter';
 import { installReplayShadow } from './replayShadow';
 
@@ -448,9 +449,9 @@ export function installReplayBoard() {
     const host = fit && fit.parentElement;
     if (!host) leaving = false;
     else if (leaving) return;
-    if (!host) { if (cur && !cur.host.isConnected) { cur.api.destroy(); cur.btn.remove(); cur.sh.destroy(); cur = null; } return; }
+    if (!host) { if (cur && !cur.host.isConnected) { cur.api.destroy(); cur.btn.remove(); cur.sh.destroy(); cur.mk.destroy(); cur = null; } return; }
     if (cur && cur.host === host && cur.btn.isConnected) return;
-    if (cur) { cur.api.destroy(); cur.btn.remove(); cur.sh.destroy(); cur = null; }
+    if (cur) { cur.api.destroy(); cur.btn.remove(); cur.sh.destroy(); cur.mk.destroy(); cur = null; }
     const canvas = host.querySelector('canvas'); if (!canvas) return;
     const api = makeLayer(host, canvas);
     const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'rb-btn'; btn.setAttribute('aria-label', 'Pizarra táctica sobre la repetición');
@@ -459,7 +460,7 @@ export function installReplayBoard() {
     btn.addEventListener('pointerdown', stop); btn.addEventListener('touchstart', stop, { passive: true });
     btn.addEventListener('click', (e) => { e.stopPropagation(); api.toggle(); });
     host.appendChild(btn);
-    cur = { host, btn, api, sh: installReplayShadow(host, canvas) };
+    cur = { host, btn, api, sh: installReplayShadow(host, canvas), mk: mountMarks(host) };
     window.__fenixReplayBoard = api;
   };
   // El botón se crea EN EL MISMO INSTANTE que los demás de la cancha (sin esperar); una vez creado, las revisiones se espacian
@@ -467,5 +468,5 @@ export function installReplayBoard() {
   mo.observe(document.body, { childList: true, subtree: true });
   sync();
   // al salir de la repetición todo se quita de inmediato (no espera a la animación de salida)
-  window.addEventListener('fenix-replay-leave', () => { leaving = true; if (cur) { cur.api.destroy(); cur.btn.remove(); cur.sh.destroy(); cur = null; } });
+  window.addEventListener('fenix-replay-leave', () => { leaving = true; if (cur) { cur.api.destroy(); cur.btn.remove(); cur.sh.destroy(); cur.mk.destroy(); cur = null; } });
 }

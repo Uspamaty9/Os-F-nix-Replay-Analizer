@@ -1,5 +1,6 @@
 // Modelo de consulta: convierte los registros guardados en estadísticas coherentes.
 // Todas las pantallas (panel, jugadores, partidos, red de pases, informes) leen de aquí => mismas cifras en todas partes.
+import { criteriaFor } from './analysis';
 import { analyzePart, aggregateRows, quickRatings, mvpOf, autoRatings, finalRatings, CRITERIA, GK_CRITERIA } from './analysis';
 import { playerIndex, normNick } from './ingest';
 
@@ -135,12 +136,25 @@ export function playerProfile(model, playerId, filters) {
 
 export function rowFor(model, matchId, playerId) { return model.rows.find((r) => r.matchId === matchId && r.playerId === playerId) || null; }
 
+// Modo de calificaciones: 'auto' (calculadas) o 'manual' (las que pone el analista). Se aplica en todo el centro.
+let RMODE = 'auto';
+try { RMODE = localStorage.getItem('sc.ratingMode') === 'manual' ? 'manual' : 'auto'; } catch (e) { RMODE = 'auto'; }
+export const getRatingMode = () => RMODE;
+export function setRatingMode(mode) { RMODE = mode === 'manual' ? 'manual' : 'auto'; try { localStorage.setItem('sc.ratingMode', RMODE); } catch (e) { /* sin almacenamiento */ } try { window.dispatchEvent(new Event('sc-rmode')); } catch (e) { /* sin ventana */ } }
+export function manualRatings(manual, criteria) {
+  const list = criteriaFor(criteria), values = {}, sources = {}; let n = 0, s = 0;
+  list.forEach((c) => { const v = manual && manual[c.id]; if (typeof v === 'number' && isFinite(v)) { values[c.id] = v; sources[c.id] = 'manual'; n++; s += v; } else { values[c.id] = null; sources[c.id] = null; } });
+  const ov = manual && typeof manual.overall === 'number' ? manual.overall : (n >= 1 ? Math.round((s / n) * 10) / 10 : null);
+  values.overall = ov; sources.overall = ov != null ? 'manual' : null;
+  return { values, sources, criteria: criteria || 'STD', mix: null, weights: null };
+}
 export function getRating(model, matchId, playerId) {
   const row = rowFor(model, matchId, playerId); if (!row) return null;
   const rec = model.ratingMap.get(ratingKey(matchId, playerId)) || null;
   const auto = autoRatings(row, model.rows);
-  const fin = finalRatings(rec && rec.manual, auto);
-  return { record: rec, auto, final: fin, notes: rec ? rec.notes || '' : '' };
+  const autoFin = finalRatings(null, auto); const manFin = manualRatings(rec && rec.manual, auto && auto.criteria);
+  const fin = RMODE === 'manual' ? manFin : autoFin;
+  return { record: rec, auto, final: fin, autoFinal: autoFin, manualFinal: manFin, notes: rec ? rec.notes || '' : '' };
 }
 
 export function ratingAverage(model, playerId, matchIds) {

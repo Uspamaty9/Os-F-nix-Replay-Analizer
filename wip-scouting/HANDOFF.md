@@ -149,3 +149,10 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 - `Teams.js`/`model.js`: `team.tag` (nombre corto, 4 letras) + `teamTag()`; se muestra como insignia con el color del equipo junto al jugador en la lista de Jugadores.
 - `Dashboard.js`: se sustituye el texto «(Mi equipo)» por selector de equipo analizado (chips «Todos» + cada equipo), guardado en `useLocal('sc.focusTeam')`; por defecto sigue el equipo marcado «Es mi equipo».
 - Pendiente de la lista del amigo: modo de estadísticas manuales alternable/comparable, eliminación directa en torneos, editar/borrar desde la pantalla de unir, quitar «Mi equipo» del resto de pantallas, marcar eventos en la repetición, retroceso del motor (-5 s), buscador/API de repeticiones.
+
+## Revisión del amigo (2.ª parte) (Claude B)
+- Calificación manual/automática: `model.js` (`getRatingMode/setRatingMode`, `manualRatings`, `getRating` devuelve `final` según modo + `autoFinal`/`manualFinal`); modo en localStorage `sc.ratingMode`; `ScoutingApp.js` remonta la pantalla al cambiar (evento `sc-rmode`). `Scouting.js`: selector «Automática/Manual», tarjeta «Tu valoración manual (0–10)» con deslizadores por criterio (guarda `ratings.manual`), comparación con la auto al lado. En modo manual, sin valoración → «—».
+- `Teams.js`: tipo de competición «Eliminación directa» (`copa`) con cuadro por rondas (`Bracket`, columnas por ronda, gana quien más goles marca; Final/Semifinales/Campeón).
+- `components/AnalyzedList.js`: botón ⋮ por partido unido (Inicio › Partidos): renombrar y borrar (a la papelera con sus calificaciones).
+- Nuevo parche `patches/game2-posicion.patch` (añadido a `build-zip.sh`): el motor publica `window.__fenixRep {t, len, seek(t)}` (solo lectura de `Qb`/`mf*mh` y `er()` existente).
+- NO hecho: arreglar el retroceso (el motor `er()`→`ui()` reinicia y reproduce hasta el punto; arreglarlo exige instantáneas del estado del juego y no se puede probar sin la app compilada), buscador/API de repeticiones en internet (no hay API pública verificada y el entorno no llega a esas webs), quitar «Mi equipo» del resto de pantallas.

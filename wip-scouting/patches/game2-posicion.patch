@@ -1,0 +1,10 @@
+--- a/src/game2.js
++++ b/src/game2.js
+@@ -5743,6 +5743,7 @@
+     a = this.mf * this.mh;
+     this.Qb > a && (this.Qb = a);
+     try { if (this.Qb >= a - 1 && a > 0) { if (!this.fenixEndSent) { this.fenixEndSent = 1; window.dispatchEvent(new Event('fenix-replay-end')); } } else this.fenixEndSent = 0; } catch (e) { }  // aviso de fin de repetición (para encadenar partidos unidos)
++    try { if (!window.__fenixRep || window.__fenixRep.me !== this) window.__fenixRep = { me: this, get t() { return this.me.Qb; }, get len() { return this.me.mf * this.me.mh; }, seek: function (t) { this.me.er(t); } }; } catch (e) { }  // expone la posición de la repetición (marcar eventos y saltar a ellos)
+     b = this.Qb * this.Ac;
+     a = b | 0;
+     for (this.sk = b - a; this.Y < a;) {

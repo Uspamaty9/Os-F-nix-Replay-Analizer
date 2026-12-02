@@ -5,7 +5,7 @@ import * as db from '../scouting/db';
 const fmt = (t) => { try { const d = new Date(t); return d.toLocaleDateString('es', { day: '2-digit', month: '2-digit', year: 'numeric' }); } catch (e) { return ''; } };
 
 export default function AnalyzedList({ onOpen }) {
-  const [items, setItems] = useState(null);
+  const [items, setItems] = useState(null); const [ed, setEd] = useState(null); const [sure, setSure] = useState(false);
   const load = useCallback(async () => {
     try {
       const [ms, ts, cs] = await Promise.all([db.all('matches'), db.all('teams'), db.all('competitions')]); const cn = new Map(cs.map((c) => [c.id, c.name])); const tn = new Map(ts.map((t) => [t.id, t.name]));
@@ -20,11 +20,15 @@ export default function AnalyzedList({ onOpen }) {
   return (
     <ul className="fh-an">
       {items.map((it) => (
-        <li key={it.id}><button type="button" onClick={() => onOpen(it.id)}>
+        <li key={it.id} className={ed && ed.id === it.id ? 'editing' : ''}><button type="button" className="more" aria-label="Editar o borrar" onClick={() => { setEd(ed && ed.id === it.id ? null : { id: it.id, name: it.name }); setSure(false); }}>⋮</button><button type="button" onClick={() => onOpen(it.id)}>
           <span className="sc"><i className="r" />{it.sr}<em>–</em>{it.sb}<i className="b" /></span>
           <span className="mid"><b>{it.r} vs {it.b}</b><small>{it.comp ? it.comp : 'Sin liga'} · {fmt(it.date)}</small><small className="nm">{it.name} · {it.n} repeticiones unidas</small></span>
           <span className="chev">›</span>
-        </button></li>
+        </button>
+        {ed && ed.id === it.id && <div className="fh-an-edit"><input value={ed.name} maxLength={60} onChange={(e) => setEd({ ...ed, name: e.target.value })} aria-label="Nombre del partido" />
+          <button type="button" onClick={async () => { const rec = (await db.all('matches')).find((m) => m.id === it.id); if (rec && ed.name.trim()) await db.put('matches', { ...rec, name: ed.name.trim() }); setEd(null); }}>Guardar nombre</button>
+          <button type="button" className="danger" onClick={async () => { if (!sure) { setSure(true); return; } const rec = (await db.all('matches')).find((m) => m.id === it.id); if (rec) { const rts = (await db.all('ratings')).filter((r) => r.matchId === it.id); await db.toTrash('match', rec, { ratings: rts }); await db.delMany('ratings', rts.map((r) => r.id)); await db.del('matches', it.id); } setEd(null); setSure(false); }}>{sure ? 'Toca otra vez para borrar (va a la papelera)' : 'Borrar partido'}</button></div>}
+        </li>
       ))}
     </ul>
   );

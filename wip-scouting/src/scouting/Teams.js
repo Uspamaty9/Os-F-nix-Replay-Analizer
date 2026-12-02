@@ -5,8 +5,8 @@ import { PlayerEditor } from './Players';
 import Matches from './Matches';
 import { toInputDate, standings, ownTeamId, teamName, fmtDate, fmtNum } from './model';
 
-const TYPES = [['liga', 'Liga'], ['torneo', 'Torneo']];
-const TYPE_LABEL = { liga: 'Liga', torneo: 'Torneo', amistoso: 'Amistoso' };
+const TYPES = [['liga', 'Liga'], ['torneo', 'Torneo'], ['copa', 'Eliminación directa']];
+const TYPE_LABEL = { liga: 'Liga', torneo: 'Torneo', copa: 'Eliminación directa', amistoso: 'Amistoso' };
 
 export default function Teams({ model, nav, view, params, openReplay, initial = 'teams' }) {
   // «Partidos» y «Equipos» comparten apartado: una sola pestaña con sub-secciones. Si se abre el detalle de un partido, se muestra solo.
@@ -93,11 +93,34 @@ function SeasonsTab({ model }) {
     {edit && <SimpleEditor title="Temporada" item={edit.id ? edit : null} onClose={() => setEdit(null)} store="seasons" prefix="s" fields={[['name', 'Nombre', 'text'], ['start', 'Inicio', 'date'], ['end', 'Fin', 'date']]} usedBy={(id) => model.matches.some((m) => m.seasonId === id) || model.competitions.some((c) => c.seasonId === id)} />}</>;
 }
 
+// Cuadro de eliminación directa: una columna por ronda (las rondas se ordenan por nombre/número); gana quien más goles marca.
+function fxGoals(model, f) {
+  const m = model.matches.find((x) => x.fixtureId === f.id);
+  if (m) return m.redTeamId === f.homeId ? [m.score[0], m.score[1]] : [m.score[1], m.score[0]];
+  const h = parseInt(f.homeGoals, 10), a = parseInt(f.awayGoals, 10); return isNaN(h) || isNaN(a) ? null : [h, a];
+}
+function Bracket({ model, compId }) {
+  const fx = model.fixtures.filter((f) => f.competitionId === compId); const rounds = {};
+  fx.forEach((f) => { const r = String(f.round || '—'); (rounds[r] = rounds[r] || []).push(f); });
+  const keys = Object.keys(rounds).sort((a, b) => (parseFloat(a) || 0) - (parseFloat(b) || 0) || a.localeCompare(b));
+  if (!keys.length) return <Empty small>Programa cruces en «Jornadas» (ronda 1, 2, 3…) y aquí se arma el cuadro.</Empty>;
+  const last = keys[keys.length - 1]; let champ = null; if (rounds[last].length === 1) { const g = fxGoals(model, rounds[last][0]); if (g && g[0] !== g[1]) champ = g[0] > g[1] ? rounds[last][0].homeId : rounds[last][0].awayId; }
+  return (
+    <div className="sc-bracket sc-scrollx">
+      {keys.map((k, i) => <div className="col" key={k}><h5>{i === keys.length - 1 && keys.length > 1 ? 'Final' : i === keys.length - 2 && keys.length > 2 ? 'Semifinales' : 'Ronda ' + k}</h5>
+        {rounds[k].map((f) => { const g = fxGoals(model, f); const hw = g && g[0] > g[1], aw = g && g[1] > g[0]; return <div className="tie" key={f.id}><div className={hw ? 'win' : ''}><span>{teamName(model, f.homeId)}</span><b>{g ? g[0] : '–'}</b></div><div className={aw ? 'win' : ''}><span>{teamName(model, f.awayId)}</span><b>{g ? g[1] : '–'}</b></div></div>; })}
+      </div>)}
+      {champ && <div className="col"><h5>Campeón</h5><div className="tie champ"><div className="win"><span>🏆 {teamName(model, champ)}</span></div></div></div>}
+    </div>
+  );
+}
+
 function CompsTab({ model }) {
   const [edit, setEdit] = useState(null); const [open, setOpen] = useState(null);
   return <><Card title="Ligas y torneos" right={<button className="sc-btn small" onClick={() => setEdit({})}>+ Nueva</button>}>{!model.competitions.length ? <Empty>Crea una liga o torneo, añade equipos y programa jornadas.</Empty> : <ul className="sc-list">{model.competitions.map((c) => { const st = open === c.id ? standings(model, c.id) : null; return (
     <li key={c.id} className="col"><div className="row" onClick={() => setOpen(open === c.id ? null : c.id)}><div className="mid"><b>{c.name}</b><small>{(TYPES.find((t) => t[0] === c.type) || [0, TYPE_LABEL[c.type] || 'Competición'])[1]}{c.seasonId ? ' · ' + ((model.seasons.find((s) => s.id === c.seasonId) || {}).name || '') : ''} · {(c.teamIds || []).length} equipos</small></div><span className="chev">{open === c.id ? '⌄' : '›'}</span></div>
       {open === c.id && <div className="sc-roster"><button className="sc-btn small" onClick={() => setEdit(c)}>Editar</button>
+        {c.type === 'copa' ? <><h4>Cuadro</h4><Bracket model={model} compId={c.id} /></> : null}
         <h4>Clasificación</h4>{st && st.length ? <div className="sc-scrollx"><table className="sc-table"><thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>GF</th><th>GC</th><th>DG</th><th>Pts</th></tr></thead><tbody>{st.map((r, i) => <tr key={r.teamId}><td>{i + 1}</td><td>{teamName(model, r.teamId)}</td><td>{r.pj}</td><td>{r.g}</td><td>{r.e}</td><td>{r.p}</td><td>{r.gf}</td><td>{r.gc}</td><td>{r.gf - r.gc}</td><td><b>{r.pts}</b></td></tr>)}</tbody></table></div> : <Empty small>Sin resultados todavía.</Empty>}</div>}
     </li>); })}</ul>}</Card>{edit && <CompEditor model={model} comp={edit.id ? edit : null} onClose={() => setEdit(null)} />}</>;
 }

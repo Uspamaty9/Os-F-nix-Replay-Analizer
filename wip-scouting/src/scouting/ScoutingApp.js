@@ -24,6 +24,7 @@ const MORE = ['more', 'reports', 'trash', 'pending', 'backup']; // pantallas den
 
 export default function ScoutingApp({ onClose, openReplay, initial }) {
   const { model, error } = useModel();
+  const [rv, setRv] = useState(0); useEffect(() => { const h = () => setRv((x) => x + 1); window.addEventListener('sc-rmode', h); return () => window.removeEventListener('sc-rmode', h); }, []);
   const [tab, setTab] = useState((initial && initial.tab) || 'dash'); const [params, setParams] = useState((initial && initial.params) || {});
   const [filters, setFilters] = useLocal('sc-filters', EMPTY_FILTERS); const [fopen, setFopen] = useState(false); const [search, setSearch] = useState(false); const [newIds, setNewIds] = useState(null); const askedNew = useRef(false);
   // al abrir el Centro: ¿hay jugadores nuevos pendientes de decidir?
@@ -58,7 +59,7 @@ export default function ScoutingApp({ onClose, openReplay, initial }) {
       )}
       <main className="sc-main">
         {!model ? <div className="sc-empty">Cargando…</div> : error ? <div className="sc-card"><div className="sc-empty">No se pudo abrir el almacenamiento local ({error}). Las estadísticas no se podrán guardar en este navegador.</div></div> : (
-          <Boundary k={tab + JSON.stringify(params)}>
+          <Boundary k={tab + JSON.stringify(params) + rv}>
             {tab === 'dash' && <Dashboard model={model} view={view} nav={nav} openReplay={open} />}
             {tab === 'players' && <Players model={model} view={view} filters={f} nav={nav} params={params} />}
             {tab === 'scouting' && <Scouting model={model} view={view} nav={nav} params={params} />}

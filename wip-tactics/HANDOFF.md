@@ -151,3 +151,6 @@ El balón es un foco de luz y cada jugador un objeto opaco: lo que queda en somb
 ## Grupos, presets y conexiones con nombre (Claude B, a petición de Uspa)
 - `controller.js`: `groupSelection/ungroupSelection/selHasGroup/_expandGroup` (campo `gid` en fichas y figuras; al tocar un miembro se selecciona el grupo y se mueve como uno), `renameShape/removeShape/selectShape`, `presetFromSelection/applyPreset`.
 - `presets.js` (nuevo): presets en localStorage `tactics.presets.v1`. `panels.js`: `GroupRow` (Agrupar/Desagrupar/Guardar preset) en paneles de figura y de varios jugadores; `PresetsSection` (aplicar/renombrar/borrar) y `ConnectionsSection` (lista de conexiones con nombre, seleccionar y borrar) arriba del panel «Pizarra».
+
+## Marcas en la repetición (Claude B)
+- `replayMarks.js` (nuevo) + botón bandera sobre la pizarra de la repetición (`replayBoard.js`, `.rb-mark`, estilos en `replayBoard.scss`): «Marcar aquí» guarda el instante (ms) con nota en localStorage `fenix.marks.v1` por duración de la repetición; tocar la hora salta ahí con `window.__fenixRep.seek` (parche `game2-posicion`). Ir atrás sigue siendo lento (comportamiento del motor).
