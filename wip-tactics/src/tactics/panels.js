@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import Icon from './icons';
 import { PALETTE, TEAM_COLORS, CATEGORIES, shapePts, resolvedPos } from './model';
 import { FILLABLE, describe } from './shapes';
+import { loadPresets, addPreset, renamePreset, removePreset } from './presets';
 import { PROV_LABEL, POSITIONS, NO_RATING, findRegistered } from './players';
 
 // ---------- controles básicos ----------
@@ -80,6 +81,49 @@ export function StylePanel({ ctl, s, st, title, fillable }) {
   );
 }
 
+// Agrupar / desagrupar y guardar como preset (botones de cualquier selección)
+function GroupRow({ ctl }) {
+  const has = ctl.selHasGroup();
+  return (
+    <div className='tx-row'>
+      <Btn icon='link' onClick={() => ctl.groupSelection()} title='Se mueven, giran y borran como uno'>Agrupar</Btn>
+      {has && <Btn icon='unlink' onClick={() => ctl.ungroupSelection()}>Desagrupar</Btn>}
+      <Btn icon='copy' onClick={() => { const d = ctl.presetFromSelection(); if (d) { addPreset(d); ctl.toast('Preset guardado (en «Pizarra»)'); } }} title='Guarda esta selección para aplicarla en cualquier pizarra'>Guardar preset</Btn>
+    </div>
+  );
+}
+
+// Presets guardados y conexiones con nombre (panel de la pizarra, sin selección)
+function PresetsSection({ ctl }) {
+  const [list, setList] = useState(loadPresets);
+  return (
+    <Section title='Presets'>
+      {!list.length ? <p className='tx-note'>Selecciona fichas o figuras y toca «Guardar preset». Aquí podrás aplicarlo con un toque en cualquier pizarra.</p> : list.map((p) => (
+        <div className='tx-row' key={p.id}>
+          <input className='tx-input' style={{ flex: '1 1 auto', minWidth: 0 }} defaultValue={p.name} maxLength={30} onBlur={(e) => setList(renamePreset(p.id, e.target.value.trim() || p.name))} aria-label='Nombre del preset' />
+          <Btn primary onClick={() => ctl.applyPreset(p.data)}>Aplicar</Btn>
+          <Btn icon='trash' danger onClick={() => setList(removePreset(p.id))} title='Borrar preset' />
+        </div>
+      ))}
+    </Section>
+  );
+}
+function ConnectionsSection({ ctl, doc }) {
+  const links = doc.shapes.filter((x) => x.attach);
+  if (!links.length) return null;
+  return (
+    <Section title='Conexiones'>
+      {links.map((x) => (
+        <div className='tx-row' key={x.id}>
+          <input className='tx-input' style={{ flex: '1 1 auto', minWidth: 0 }} defaultValue={x.label || ''} placeholder={describe(x)} maxLength={40} onBlur={(e) => ctl.renameShape(x.id, e.target.value)} aria-label='Nombre de la conexión' />
+          <Btn icon='link' onClick={() => ctl.selectShape(x.id)} title='Seleccionar' />
+          <Btn icon='trash' danger onClick={() => ctl.removeShape(x.id)} title='Borrar conexión' />
+        </div>
+      ))}
+    </Section>
+  );
+}
+
 // ---------- panel de figura seleccionada ----------
 export function ShapePanel({ ctl, s }) {
   const doc = s.doc, pos = resolvedPos(doc, s.fi);
@@ -115,6 +159,7 @@ export function ShapePanel({ ctl, s }) {
           <Btn icon='copy' onClick={() => ctl.duplicateSelection()}>Duplicar</Btn>
           <Btn icon='trash' danger onClick={() => ctl.deleteSelection()}>Eliminar</Btn>
         </div>
+        <GroupRow ctl={ctl} />
       </Section>
     </>
   );
@@ -155,6 +200,7 @@ export function MultiPanel({ ctl, s }) {
           <Btn icon='copy' onClick={() => ctl.duplicateSelection()}>Duplicar</Btn>
           <Btn icon='trash' danger onClick={() => ctl.deleteSelection()}>Eliminar</Btn>
         </div>
+        <GroupRow ctl={ctl} />
       </Section>
     </>
   );
@@ -265,6 +311,8 @@ export function DocPanel({ ctl, s, folders, registry, onAddRegistered }) {
   const onField = doc.players.map((p) => p.regKey).filter(Boolean);
   return (
     <>
+      <PresetsSection ctl={ctl} />
+      <ConnectionsSection ctl={ctl} doc={doc} />
       <Section title='Pizarra'>
         <TextField label='Nombre' value={doc.name} onChange={(v) => ctl.setMeta({ name: v || 'Sin nombre' })} maxLength={60} />
         <TextField label='Descripción' multiline value={doc.description} onChange={(v) => ctl.setMeta({ description: v })} placeholder='Objetivo de la jugada, cómo se ejecuta…' />

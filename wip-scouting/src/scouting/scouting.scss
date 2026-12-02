@@ -386,3 +386,13 @@ svg .dn-big { fill: var(--sc-txt); font: 600 20px 'Oswald', sans-serif; } svg .d
 .sc-root .sc-selbar { flex-wrap: nowrap; }
 .sc-root .sc-selbar .sc-btn.small { flex: 1 1 0; min-width: 0; width: auto; padding: 0 8px; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sc-root .sc-selbar .sc-btn.small { font-size: 12px; gap: 4px; padding: 0 6px; }
+.sc-note-item { display: grid; gap: 6px; margin: 8px 0 12px; padding: 10px; border: 1px solid var(--sc-line, rgba(255,255,255,.12)); border-radius: 12px; }
+.sc-note-item .sc-row { gap: 8px; align-items: center; }
+.sc-note-item .sc-input { flex: 1 1 auto; min-width: 0; }
+.sc-note-item textarea { width: 100%; }
+.sc-tag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; font-size: 10px; font-weight: 800; letter-spacing: .5px; color: #111; vertical-align: middle; }
+.sc-focus { display: grid; gap: 6px; margin: 0 0 12px; }
+.sc-focus .sc-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+.sc-focus .sc-chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--sc-line, rgba(255,255,255,.14)); background: transparent; color: inherit; font-size: 12px; font-weight: 700; }
+.sc-focus .sc-chip.on { background: var(--sc-acc, #C89A3D); color: #111; border-color: transparent; }
+.sc-focus .sc-chip .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }

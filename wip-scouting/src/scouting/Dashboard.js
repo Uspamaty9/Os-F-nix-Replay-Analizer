@@ -1,3 +1,4 @@
+import { useLocal } from './ui';
 import React, { useEffect, useState } from 'react';
 import { Card, Kpi, Empty, Avatar, Fold } from './ui';
 import { LineChart, StackBar, Donut, VBars } from './charts';
@@ -6,8 +7,9 @@ import { PairsCard } from './insights';
 import { pendingReplays } from './ingest';
 
 export default function Dashboard({ model, view: baseView, nav, openReplay }) {
-  const [allTeams, setAllTeams] = useState(false);
-  const own = ownTeamId(model);
+  const [focus, setFocus] = useLocal('sc.focusTeam', '');
+  const own = (focus && focus !== 'all' && model.teamById.get(focus) ? focus : '') || (focus === 'all' ? '' : ownTeamId(model));
+  const allTeams = focus === 'all'; const setAllTeams = (v) => setFocus(v ? 'all' : '');
   // Ámbito único: todas las cifras del panel se refieren al mismo equipo (el filtro, o «Mi equipo» por defecto).
   const useOwn = !baseView.filters.teamId && !!own && !allTeams;
   const view = useOwn ? applyFilters(model, { ...baseView.filters, teamId: own }) : baseView;
@@ -22,8 +24,15 @@ export default function Dashboard({ model, view: baseView, nav, openReplay }) {
         <Card title="Bienvenido al centro de análisis"><Empty>Aún no hay partidos analizados. Abre una repetición desde el historial: al terminar de analizarla, sus estadísticas se guardan aquí automáticamente. {pending.length > 0 ? 'Tienes ' + pending.length + ' repeticiones en el historial listas para analizar (abajo).' : ''}</Empty></Card>
       )}
       {!view.matches.length && model.matches.length > 0 && <Card><Empty small>Ningún partido coincide con los filtros actuales.</Empty></Card>}
-      {!baseView.filters.teamId && own && (
-        <p className="sc-note scope">{useOwn ? 'Datos de ' + teamName(model, own) + ' (Mi equipo).' : 'Datos de todos los equipos.'} <button className="sc-link" onClick={() => setAllTeams(!allTeams)}>{useOwn ? 'Ver todos los equipos' : 'Solo mi equipo'}</button>{unassigned > 0 && useOwn ? ' · ' + unassigned + ' partido(s) sin equipo asignado no se incluyen.' : ''}</p>
+      {!baseView.filters.teamId && model.teams.length > 0 && (
+        <div className="sc-focus" role="group" aria-label="Equipo analizado">
+          <span className="sc-sub">Analizando</span>
+          <div className="sc-chips">
+            <button className={'sc-chip' + (allTeams ? ' on' : '')} onClick={() => setFocus('all')}>Todos</button>
+            {model.teams.map((t) => <button key={t.id} className={'sc-chip' + (!allTeams && own === t.id ? ' on' : '')} onClick={() => setFocus(t.id)}><i className="dot" style={{ background: t.color }} />{t.tag || t.name}</button>)}
+          </div>
+          {unassigned > 0 && useOwn ? <small className="sc-note">{unassigned} partido(s) sin equipo asignado no se incluyen.</small> : null}
+        </div>
       )}
       <div className="sc-kpis">
         <Kpi label="Partidos analizados" value={d.matchCount} prov="auto" />

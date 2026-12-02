@@ -147,3 +147,7 @@ El balón es un foco de luz y cada jugador un objeto opaco: lo que queda en somb
 - FYI: DEFINITIONS ampliadas con umbrales, pesos y ejemplo de contraataque (pizarra35).
 - FYI: quitado el selector manual de puestos (siempre automático); Red de pases, Evaluar y Ranking solo de mi equipo si hay equipo propio (pizarra36).
 - FYI: parche game2-muestras (posiciones 10/s, tick de cada toque, x de porterías); puestos con posiciones reales; nota rápida tipo Spike, MVP solo de mi equipo, G+A/partido, vallas invictas; Highlights (highlights.js + tarjeta en detalle de partido). pizarra37.
+
+## Grupos, presets y conexiones con nombre (Claude B, a petición de Uspa)
+- `controller.js`: `groupSelection/ungroupSelection/selHasGroup/_expandGroup` (campo `gid` en fichas y figuras; al tocar un miembro se selecciona el grupo y se mueve como uno), `renameShape/removeShape/selectShape`, `presetFromSelection/applyPreset`.
+- `presets.js` (nuevo): presets en localStorage `tactics.presets.v1`. `panels.js`: `GroupRow` (Agrupar/Desagrupar/Guardar preset) en paneles de figura y de varios jugadores; `PresetsSection` (aplicar/renombrar/borrar) y `ConnectionsSection` (lista de conexiones con nombre, seleccionar y borrar) arriba del panel «Pizarra».

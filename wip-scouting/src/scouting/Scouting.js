@@ -35,9 +35,9 @@ function Evaluate({ model, view, params, nav }) {
   const cur = players.find((r) => r.playerId === playerId) || null;
   useEffect(() => { if (m && !cur && players[0]) setPlayerId(players[0].playerId); }, [m, cur, players]);
   const rt = m && cur ? getRating(model, m.id, cur.playerId) : null;
-  const [draft, setDraft] = useState({ manual: {}, notes: '' }); const [dirty, setDirty] = useState(false);
+  const [draft, setDraft] = useState({ manual: {}, list: [] }); const [dirty, setDirty] = useState(false);
   const key = m && cur ? ratingKey(m.id, cur.playerId) : '';
-  useEffect(() => { const r = key ? model.ratingMap.get(key) : null; setDraft({ manual: { ...((r && r.manual) || {}) }, notes: (r && r.notes) || '' }); setDirty(false); }, [key, model.ratingMap]);
+  useEffect(() => { const r = key ? model.ratingMap.get(key) : null; setDraft({ manual: { ...((r && r.manual) || {}) }, list: (r && r.noteList) ? r.noteList.map((n) => ({ ...n })) : (r && r.notes ? [{ id: 'n0', title: 'Nota', text: r.notes }] : []) }); setDirty(false); }, [key, model.ratingMap]);
   if (!model.matches.length) return <Card><Empty>Sin partidos analizados. Las calificaciones se vinculan siempre a un partido y a un jugador.</Empty></Card>;
   if (!m) return null;
     const fin = rt ? rt.final : null; const auto = rt ? rt.auto : null;
@@ -45,7 +45,7 @@ function Evaluate({ model, view, params, nav }) {
   const preview = cur ? finalRatings(null, auto) : null;
   async function save() {
     const manual = {}; // las calificaciones son automáticas: solo se guardan las notas
-    await db.put('ratings', { id: key, matchId: m.id, playerId: cur.playerId, manual, notes: draft.notes.trim(), updatedAt: Date.now() }); setDirty(false); toast('Notas guardadas');
+    await db.put('ratings', { id: key, matchId: m.id, playerId: cur.playerId, manual, noteList: draft.list.filter((n) => n.title.trim() || n.text.trim()), notes: draft.list.filter((n) => n.text.trim()).map((n) => (n.title.trim() ? n.title.trim() + ': ' : '') + n.text.trim()).join('\n'), updatedAt: Date.now() }); setDirty(false); toast('Notas guardadas');
   }
   async function clearAll() { await db.del('ratings', key); toast('Notas borradas'); }
   const mates = cur ? players.filter((r) => r.side === cur.side && r.playerId !== cur.playerId).map((r) => { const g = getRating(model, m.id, r.playerId); return g && g.final && g.final.values.overall != null ? g.final.values.overall : null; }).filter((v) => v != null) : [];
@@ -76,7 +76,10 @@ function Evaluate({ model, view, params, nav }) {
           <div className="sc-crit"><div className="top"><b>Rendimiento general<Hint>75 % la media de los criterios{auto && auto.criteria === 'GK' ? ' de portero (paradas y goles encajados pesan más)' : ''} + 25 % el resultado del partido{auto && auto.result != null ? ' (' + fmtNum(auto.result, 1) + ': ' + m.score[cur.side === 'R' ? 0 : 1] + '–' + m.score[cur.side === 'R' ? 1 : 0] + ' para su equipo)' : ''}.</Hint></b><span className="val">{fin && fin.values.overall != null ? fmtNum(fin.values.overall, 1) : '—'}<Prov k="calc" /></span></div>
             <div className="sc-bar" style={{ height: 8, borderRadius: 6, background: 'var(--sc-line, rgba(255,255,255,.12))', overflow: 'hidden' }}><i style={{ display: 'block', height: '100%', width: (fin && fin.values.overall != null ? fin.values.overall * 10 : 0) + '%', background: 'var(--sc-acc, #C89A3D)' }} /></div>
             </div>
-          <label className="sc-field"><span>Notas del partido <Prov k="manual" /></span><textarea rows={4} placeholder="Observaciones, puntos fuertes, a mejorar…" value={draft.notes} onChange={(e) => { setDraft((d) => ({ ...d, notes: e.target.value })); setDirty(true); }} /></label>
+          <div className="sc-field"><span>Notas del partido <Prov k="manual" /></span>
+            {draft.list.map((n, i) => <div key={n.id} className="sc-note-item"><div className="sc-row"><input className="sc-input" placeholder="Título de la nota" value={n.title} onChange={(e) => { const v = e.target.value; setDraft((d) => ({ ...d, list: d.list.map((x, j) => (j === i ? { ...x, title: v } : x)) })); setDirty(true); }} /><button className="sc-btn small ghost danger" aria-label="Borrar nota" onClick={() => { setDraft((d) => ({ ...d, list: d.list.filter((_, j) => j !== i) })); setDirty(true); }}>✕</button></div><textarea rows={3} placeholder="Observaciones, puntos fuertes, a mejorar…" value={n.text} onChange={(e) => { const v = e.target.value; setDraft((d) => ({ ...d, list: d.list.map((x, j) => (j === i ? { ...x, text: v } : x)) })); setDirty(true); }} /></div>)}
+            <button className="sc-btn small ghost" onClick={() => { setDraft((d) => ({ ...d, list: d.list.concat([{ id: 'n' + Date.now(), title: '', text: '' }]) })); setDirty(true); }}>+ Nueva nota</button>
+          </div>
           <div className="sc-row end"><button className="sc-btn ghost" onClick={() => nav('players', { playerId: cur.playerId })}>Ver perfil</button>{rt && rt.record && rt.record.notes && <button className="sc-btn ghost danger" onClick={clearAll}>Borrar notas</button>}<button className="sc-btn" disabled={!dirty} onClick={save}>{dirty ? 'Guardar notas' : 'Notas guardadas'}</button></div>
         </Card>
         {preview && preview.mix && preview.mix.filter((m) => m.role !== preview.criteria && ROLE_SETS[m.role]).map((m) => <Card key={m.role} title={'Perfil del partido (' + ROLE_LABEL[m.role].toLowerCase() + ' · ' + Math.round(m.share * 100) + ' %)'}><div className="sc-center"><Radar axes={ROLE_SETS[m.role].map((c) => ({ id: c.id, label: c.label }))} series={[{ name: cur.nick, values: m.values }]} /></div></Card>)}

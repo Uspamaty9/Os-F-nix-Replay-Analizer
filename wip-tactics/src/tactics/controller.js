@@ -319,6 +319,56 @@ export class TacticsController {
     this._apply(d); this.emit();
   }
 
+  // ---- grupos: se mueven, giran y borran como uno (la selección de un miembro selecciona todo el grupo)
+  _expandGroup() {
+    const gids = new Set();
+    for (const p of this.doc.players) if (p.gid && this.sel.players.has(p.id)) gids.add(p.gid);
+    for (const s of this.doc.shapes) if (s.gid && this.sel.shapes.has(s.id)) gids.add(s.gid);
+    if (!gids.size) return;
+    for (const p of this.doc.players) if (p.gid && gids.has(p.gid)) this.sel.players.add(p.id);
+    for (const s of this.doc.shapes) if (s.gid && gids.has(s.gid)) this.sel.shapes.add(s.id);
+  }
+  selHasGroup() { return this.doc.players.some((p) => p.gid && this.sel.players.has(p.id)) || this.doc.shapes.some((s) => s.gid && this.sel.shapes.has(s.id)); }
+  groupSelection() {
+    if (this._locked()) return;
+    const pl = [...this.sel.players].filter((i) => i !== 'ball'), sh = [...this.sel.shapes];
+    if (pl.length + sh.length < 2) { this.toast('Selecciona al menos 2 elementos'); return; }
+    const gid = 'g' + Date.now().toString(36);
+    let d = this.doc; if (pl.length) d = M.updatePlayers(d, pl, { gid }); if (sh.length) d = M.updateShapes(d, sh, { gid });
+    this._apply(d); this.toast('Agrupados: se mueven como uno'); this.emit();
+  }
+  ungroupSelection() {
+    if (this._locked()) return;
+    const pl = [...this.sel.players].filter((i) => i !== 'ball'), sh = [...this.sel.shapes];
+    let d = this.doc; if (pl.length) d = M.updatePlayers(d, pl, { gid: null }); if (sh.length) d = M.updateShapes(d, sh, { gid: null });
+    this._apply(d); this.toast('Grupo deshecho'); this.emit();
+  }
+  // ---- conexiones con nombre: renombrar, seleccionar y borrar desde una lista
+  renameShape(id, label) { if (this._locked()) return; this._apply(M.updateShapes(this.doc, [id], { label }), 'shl:' + id); }
+  removeShape(id) { if (this._locked()) return; this.sel = { players: new Set(), shapes: new Set() }; this._apply(M.removeShapes(this.doc, [id])); this.draw(); this.emit(); }
+  selectShape(id) { this.sel = { players: new Set(), shapes: new Set([id]) }; this.draw(); this.emit(); }
+  // ---- presets: la selección actual se guarda y se aplica en otra pizarra o paso
+  presetFromSelection() {
+    const pos = M.resolvedPos(this.doc, this.fi); const ids = [...this.sel.players].filter((i) => i !== 'ball');
+    const players = ids.map((id) => { const p = this.doc.players.find((q) => q.id === id), q = pos[id]; return p && q ? { id, team: p.team, color: p.color, role: p.role, nick: p.nick, num: p.num, x: q.x, y: q.y } : null; }).filter(Boolean);
+    const have = new Set(players.map((p) => p.id));
+    const shapes = this.doc.shapes.filter((s) => this.sel.shapes.has(s.id) && (!s.attach || s.attach.every((a) => have.has(a)))).map((s) => ({ ...s, pts: s.pts.map((p) => ({ x: p.x, y: p.y })), attach: s.attach ? s.attach.slice() : undefined }));
+    return players.length || shapes.length ? { players, shapes } : null;
+  }
+  applyPreset(pr) {
+    if (this._locked() || !pr) return;
+    let d = this.doc; const map = {}; const newPl = [], newSh = []; let limit = false;
+    for (const p of pr.players || []) { const r = M.addPlayer(d, this.fi, { x: p.x, y: p.y, team: p.team, color: p.color, role: p.role, nick: p.nick, num: p.num, regKey: null }); if (!r.id) { limit = true; continue; } d = r.doc; map[p.id] = r.id; newPl.push(r.id); }
+    for (const s of pr.shapes || []) {
+      if (s.attach && !s.attach.every((a) => map[a])) continue;
+      const r = M.addShape(d, { ...s, id: undefined, gid: null, attach: s.attach ? s.attach.map((a) => map[a]) : undefined, pts: s.pts.map((p) => ({ ...p })) }); d = r.doc; newSh.push(r.id);
+    }
+    if (limit) this.toast('Máximo ' + M.MAX_PER_TEAM + ' jugadores por equipo');
+    if (!newPl.length && !newSh.length) return;
+    this.sel = { players: new Set(newPl), shapes: new Set(newSh) };
+    this._apply(d); this.toast('Preset aplicado'); this.emit();
+  }
+
   // Coloca n jugadores por equipo en una formación base (rojo a la izquierda, azul a la derecha) en una sola acción
   addFormation(n, teams = ['red', 'blue']) {
     if (this._locked()) return;
@@ -566,12 +616,14 @@ export class TacticsController {
     if (pid) {
       let collapse = null;
       if (mod) { if (this.sel.players.has(pid)) { this.sel.players.delete(pid); this.draw(); this.emit(); return; } this.sel.players.add(pid); } else if (!this.sel.players.has(pid)) { this.sel = { players: new Set([pid]), shapes: new Set() }; } else if (this.sel.players.size > 1 || this.sel.shapes.size) collapse = pid;
+      if (!mod) this._expandGroup();
       this._startDrag(wp, s, collapse); return;
     }
     // 3) figuras
     const sh = pickShape(this.doc.shapes, (x) => this._ptsOf(x, pos), wp, this._tol(9));
     if (sh) {
       if (mod) { if (this.sel.shapes.has(sh.id)) { this.sel.shapes.delete(sh.id); this.draw(); this.emit(); return; } this.sel.shapes.add(sh.id); } else if (!this.sel.shapes.has(sh.id)) { this.sel = { players: new Set(), shapes: new Set([sh.id]) }; }
+      if (!mod) this._expandGroup();
       this._startDrag(wp, s, null); return;
     }
     // 4) recuadro de selección

@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import * as db from './db';
 import { BtnIc, Card, Kpi, Empty, Avatar, Seg, Select, Input, Sheet, Prov, useConfirm, toast, POSITIONS, pickFile, resizeImage, saveFile, askExport, slug, stamp } from './ui';
 import { LineChart, Radar, HBars } from './charts';
-import { ownTeamId, playerProfile, ratingAverage, criteriaAverage, rowHasRole, teamName, fmtPct, fmtNum, fmtDate, EMPTY_FILTERS } from './model';
+import { ownTeamId, playerProfile, ratingAverage, criteriaAverage, rowHasRole, teamName, teamTag, fmtPct, fmtNum, fmtDate, EMPTY_FILTERS } from './model';
 import { aggregateRows, CRITERIA, ROLE_SETS, ROLE_LABEL } from './analysis';
 import { buildPlayerReport } from './report';
 import { normNick } from './ingest';
@@ -102,7 +102,7 @@ export default function Players({ model, view, filters, nav, params }) {
           <ul className="sc-list">{list.map(({ p, agg }) => { const ra = ratingAverage(model, p.id, ids); const on = selMode ? chk.has(p.id) : cmp.includes(p.id); return (
             <li key={p.id} className={on ? 'sel' : ''} onClick={() => { if (selMode) setChk((c) => { const n = new Set(c); n.has(p.id) ? n.delete(p.id) : n.add(p.id); return n; }); else if (cmpMode) setCmp((c) => (on ? c.filter((x) => x !== p.id) : c.length < 4 ? [...c, p.id] : c)); else setSel(p.id); }}>
               {(cmpMode || selMode) && <span className={'sc-check' + (on ? ' on' : '')}>{on ? '✓' : ''}</span>}
-              <Avatar player={p} size={40} /><div className="mid"><b>{p.nick}</b><small>{teamName(model, p.teamId, 'Sin equipo')}{p.position ? ' · ' + p.position : ''}</small></div>
+              <Avatar player={p} size={40} /><div className="mid"><b>{p.nick}{teamTag(model, p.teamId) && <span className="sc-tag" style={{ background: (model.teamById.get(p.teamId) || {}).color }}>{teamTag(model, p.teamId)}</span>}</b><small>{teamName(model, p.teamId, 'Sin equipo')}{p.position ? ' · ' + p.position : ''}</small></div>
               
               <div className="nums"><span><b>{agg.matches}</b> PJ</span><span><b>{agg.goals}</b> G</span><span><b>{agg.assists}</b> A</span>{ra && <span className="rt"><b>{fmtNum(ra.avg, 1)}</b></span>}</div>
               {!selMode && !cmpMode && <button className={'sc-star' + (p.fav ? ' on' : '')} aria-label="Favorito" onClick={(e) => { e.stopPropagation(); db.put('players', { ...p, fav: !p.fav, updatedAt: Date.now() }); }}>{p.fav ? '★' : '☆'}</button>}

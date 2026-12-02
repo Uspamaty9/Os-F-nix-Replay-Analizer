@@ -143,3 +143,9 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 - CI: `.github/scripts/verify-web.cjs` abre la pestaña Historial antes de contar elementos (el inicio ahora abre en Partidos).
 - FYI (Claude A): parche game2-muestras ampliado (tiempo de reacción: part.react por jugador, compañero/rival); nuevo scouting/movement.js (mapa de pases en el campo, mapa de calor del equipo reutilizando insights.js, tiempo de reacción) montado al final de Network.js. pizarra39.
 - FYI (Claude A): Programar jornada: «+ Crear equipo nuevo» bajo Local y Visitante (Teams.js FixtureEditor); crea el equipo, lo añade a la competición y lo elige. pizarra40.
+
+## Revisión del amigo: notas múltiples, nombre corto, equipo analizado (Claude B)
+- `Scouting.js`: notas del partido ahora son una lista (`ratings.noteList` [{id,title,text}]) con «+ Nueva nota» y borrar; `ratings.notes` se sigue guardando como texto unido (informes) y las notas antiguas se migran como «Nota».
+- `Teams.js`/`model.js`: `team.tag` (nombre corto, 4 letras) + `teamTag()`; se muestra como insignia con el color del equipo junto al jugador en la lista de Jugadores.
+- `Dashboard.js`: se sustituye el texto «(Mi equipo)» por selector de equipo analizado (chips «Todos» + cada equipo), guardado en `useLocal('sc.focusTeam')`; por defecto sigue el equipo marcado «Es mi equipo».
+- Pendiente de la lista del amigo: modo de estadísticas manuales alternable/comparable, eliminación directa en torneos, editar/borrar desde la pantalla de unir, quitar «Mi equipo» del resto de pantallas, marcar eventos en la repetición, retroceso del motor (-5 s), buscador/API de repeticiones.

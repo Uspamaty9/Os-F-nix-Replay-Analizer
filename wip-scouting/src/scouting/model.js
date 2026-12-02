@@ -66,6 +66,7 @@ export function buildModel(store) {
 }
 
 export function teamName(model, id, fallback) { const t = id && model.teamById.get(id); return t ? t.name : (fallback || 'Sin equipo'); }
+export function teamTag(model, id) { const t = id && model.teamById.get(id); return t ? (t.tag || '').trim() : ''; }
 export function playerLabel(model, id) { const p = id && model.playerById.get(id); return p ? p.nick : '—'; }
 
 // ---- Filtros globales (temporada, competición, equipo, jugador)
