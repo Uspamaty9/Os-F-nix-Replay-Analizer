@@ -1,3 +1,4 @@
+import FocusBar from './FocusBar';
 import { PlayerHeat, playerXg } from './insights';
 import React, { useEffect, useMemo, useState } from 'react';
 import * as db from './db';
@@ -83,6 +84,7 @@ export default function Players({ model, view, filters, nav, params }) {
 
   return (
     <div className="sc-view">
+      <FocusBar model={model} />
       <Card title="Jugadores"><div className="sc-selbar">{!selMode && <button aria-label={cmpMode ? 'Cancelar comparar' : 'Comparar'} title={cmpMode ? 'Cancelar' : 'Comparar'} className={'sc-btn small' + (cmpMode ? '' : ' ghost')} onClick={() => { setCmpMode(!cmpMode); setCmp([]); }}><BtnIc n={cmpMode ? 'x' : 'cmp'} />{cmpMode ? 'Cancelar' : 'Comparar'}</button>}{!cmpMode && <button aria-label={selMode ? 'Listo' : 'Seleccionar'} title={selMode ? 'Listo' : 'Seleccionar'} className={'sc-btn small' + (selMode ? '' : ' ghost')} onClick={() => { setSelMode(!selMode); setChk(new Set()); }}><BtnIc n={selMode ? 'x' : 'sel'} />{selMode ? 'Listo' : 'Seleccionar'}</button>}<button aria-label="Nuevo jugador" title="Nuevo jugador" className="sc-btn small" style={{ whiteSpace: 'nowrap' }} onClick={() => setPick(true)}><BtnIc n="add" />Nuevo</button></div>
         <input className="sc-search" placeholder="Buscar por nickname…" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="sc-grid2" style={{ marginBottom: 8 }}>

@@ -1,0 +1,21 @@
+--- a/src/game2.js
++++ b/src/game2.js
+@@ -5738,8 +5738,9 @@
+     var a = window.performance.now(),
+       b = a - this.Wh;
+     this.Wh = a;
++    this.fenixT0 = a; this.fenixSeek = 0 < this.Fd;  // al retroceder, el salto se adapta a lo que aguanta el dispositivo (nunca menos que antes)
+     0 < this.Fd ? (this.Qb +=
+-      10000, this.Qb > this.Fd && (this.Qb = this.Fd, this.Fd = - 1)) : this.Qb += b * this.pl;
++      (this.fenixStep || 10000), this.Qb > this.Fd && (this.Qb = this.Fd, this.Fd = - 1)) : this.Qb += b * this.pl;
+     a = this.mf * this.mh;
+     this.Qb > a && (this.Qb = a);
+     try { if (this.Qb >= a - 1 && a > 0) { if (!this.fenixEndSent) { this.fenixEndSent = 1; window.dispatchEvent(new Event('fenix-replay-end')); } } else this.fenixEndSent = 0; } catch (e) { }  // aviso de fin de repetición (para encadenar partidos unidos)
+@@ -5754,6 +5755,7 @@
+       this.Y++;
+       this.T.C(1)
+     }
++    try { if (this.fenixSeek) { var fc = window.performance.now() - this.fenixT0; this.fenixStep = Math.max(10000, Math.min(150000, (this.fenixStep || 10000) * 14 / Math.max(fc, 1))); } else this.fenixStep = 0; } catch (e) { this.fenixStep = 0; }
+   },
+   er: function (a) {
+     this.Fd = a;

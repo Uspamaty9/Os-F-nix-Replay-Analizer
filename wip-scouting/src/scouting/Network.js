@@ -1,3 +1,4 @@
+import FocusBar from './FocusBar';
 import React, { useMemo, useState } from 'react';
 import { Card, Kpi, Empty, Seg, Select, Hint } from './ui';
 import { NetworkGraph, PassMatrix, HBars } from './charts';
@@ -20,6 +21,7 @@ export default function Network({ model, view, filters, params, nav }) {
   const attempts = net.totalPasses + net.failedTotal;
   return (
     <div className="sc-view">
+      <FocusBar model={model} />
       <Card title="Red de pases">
         <div className="sc-filters2">
           <Select label="Partido" value={matchId} onChange={(v) => { setMatchId(v); setSelNode(null); }} placeholder={'Todos los filtrados (' + matches.length + ')'} options={matches.map((m) => [m.id, fmtDate(m.date) + ' · ' + m.score[0] + '–' + m.score[1] + ' ' + m.rec.name])} />

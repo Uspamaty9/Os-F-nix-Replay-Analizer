@@ -1,3 +1,4 @@
+import FocusBar from './FocusBar';
 import React, { useEffect, useMemo, useState } from 'react';
 import * as db from './db';
 import { Card, Kpi, Empty, Avatar, Seg, Select, Prov, Hint, toast } from './ui';
@@ -54,6 +55,7 @@ function Evaluate({ model, view, params, nav }) {
   const sides = { R: teamName(model, m.redTeamId, 'Rojo'), B: teamName(model, m.blueTeamId, 'Azul') };
   return (
     <>
+      <FocusBar model={model} />
       <Card title="Tipo de calificación"><Seg value={getRatingMode()} onChange={(v) => setRatingMode(v)} options={[['auto', 'Automática'], ['manual', 'Manual']]} /><p className="sc-note">{getRatingMode() === 'manual' ? 'Todo el centro usa TUS valoraciones. Si un jugador no tiene valoración manual, aparece «—».' : 'Todo el centro usa las calificaciones calculadas por la app. Puedes poner tu valoración manual abajo y compararla.'}</p></Card>
       <Card title="Partido y jugador">
         <Select label="Partido" value={m.id} onChange={(v) => { setMatchId(v); setPlayerId(''); }} options={matches.map((x) => [x.id, fmtDate(x.date) + ' · ' + sides_label(model, x)])} />
@@ -112,7 +114,7 @@ function Ranking({ model, view, nav }) {
   }).filter(Boolean).sort((a, b) => (sort === 'overall' || !list ? b.ra.avg - a.ra.avg : (b.ca[sort] == null ? -1 : b.ca[sort]) - (a.ca[sort] == null ? -1 : a.ca[sort]))), [model, ids, sort, role, list]);
   const seg = <Seg value={role} onChange={(v) => { setRole(v); setSort('overall'); }} options={[['ALL', 'Todos'], ['GK', 'Portero'], ['DEF', 'Defensa'], ['MID', 'Medio'], ['FWD', 'Delantero']]} />;
   if (!rows.length) return <div>{seg}<Card><Empty>Todavía no hay jugadores con calificaciones en este filtro. Analiza más partidos para activar las valoraciones automáticas.</Empty></Card></div>;
-  return <div>{seg}<Card title="Ranking de scouting" right={<span className="sc-sub">{list ? 'criterios de ' + ROLE_LABEL[role].toLowerCase() : 'nota global'} · toca una columna para ordenar</span>}><div className="sc-scrollx"><table className="sc-table rank"><thead><tr><th>#</th><th>Jugador</th><th className={sort === 'overall' ? 'on' : ''} onClick={() => setSort('overall')}>Nota</th>{(list || []).map((c) => <th key={c.id} title={c.label} className={sort === c.id ? 'on' : ''} onClick={() => setSort(c.id)}>{c.label.split(' ')[0].slice(0, 6)}</th>)}<th>PJ</th></tr></thead>
+  return <div>{seg}<FocusBar model={model} /><Card title="Ranking de scouting" right={<span className="sc-sub">{list ? 'criterios de ' + ROLE_LABEL[role].toLowerCase() : 'nota global'} · toca una columna para ordenar</span>}><div className="sc-scrollx"><table className="sc-table rank"><thead><tr><th>#</th><th>Jugador</th><th className={sort === 'overall' ? 'on' : ''} onClick={() => setSort('overall')}>Nota</th>{(list || []).map((c) => <th key={c.id} title={c.label} className={sort === c.id ? 'on' : ''} onClick={() => setSort(c.id)}>{c.label.split(' ')[0].slice(0, 6)}</th>)}<th>PJ</th></tr></thead>
     <tbody>{rows.map((x, i) => <tr key={x.p.id} onClick={() => nav('players', { playerId: x.p.id })}><td>{i + 1}</td><td className="nm"><Avatar player={x.p} size={22} /> {x.p.nick}</td><td><b>{fmtNum(x.ra.avg, 1)}</b></td>{(list || []).map((c) => <td key={c.id}>{x.ca[c.id] == null ? '·' : fmtNum(x.ca[c.id], 1)}</td>)}<td>{x.ra.n}</td></tr>)}</tbody></table></div>
     <p className="sc-note">{list ? 'Cada columna es un criterio propio del puesto (media de los partidos jugados ahí).' : 'Elige un puesto para ver sus criterios específicos.'}</p></Card></div>;
 }

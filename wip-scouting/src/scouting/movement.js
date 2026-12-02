@@ -48,7 +48,7 @@ function PassMapCard({ model, scope }) {
   const col = (n) => PALETTE[Math.max(0, names.indexOf(n)) % PALETTE.length];
   return (
     <Card title="Mapa de pases en el campo" right={<span className="sc-sub">{agg.lines.length} pases · {list.length} {list.length === 1 ? 'partido' : 'partidos'}</span>}>
-      {!list.length ? <Empty small>Marca tu equipo como «Mi equipo» y asigna el bando en cada partido para ver sus pases.</Empty> : <>
+      {!list.length ? <Empty small>Elige un equipo en la barra «Analizando» y asigna el bando en cada partido para ver sus pases.</Empty> : <>
         <Select label="Jugador que pasa" value={nick} onChange={setNick} placeholder="Todos los jugadores" options={names.map((n) => [n, n])} />
         <Pitch half={agg.half}>{(X, Y) => agg.lines.slice(0, 600).map((l, i) => (<g key={i}><line x1={X(l.x1)} y1={Y(l.y1)} x2={X(l.x2)} y2={Y(l.y2)} stroke={nick ? '#C89A3D' : col(l.a)} strokeOpacity=".4" strokeWidth="1.4" /><circle cx={X(l.x2)} cy={Y(l.y2)} r="2" fill={nick ? '#C89A3D' : col(l.a)} fillOpacity=".7" /></g>))}</Pitch>
         {!nick && <div className="sc-chips" style={{ marginTop: 8 }}>{names.slice(0, 8).map((n) => <span key={n} className="sc-chip on" style={{ borderColor: col(n) }}>{n}</span>)}</div>}
@@ -105,7 +105,7 @@ function ReactionCard({ model, scope }) {
 }
 
 export default function Movement({ model, scope }) {
-  if (!ownTeamId(model)) return <Card title="Movimiento del equipo"><Empty small>Marca tu equipo como «Mi equipo» para ver el mapa de pases, el mapa de calor y el tiempo de reacción.</Empty></Card>;
+  if (!ownTeamId(model)) return <Card title="Movimiento del equipo"><Empty small>Elige un equipo en la barra «Analizando» para ver el mapa de pases, el mapa de calor y el tiempo de reacción.</Empty></Card>;
   return <><PassMapCard model={model} scope={scope} /><TeamHeatCard model={model} scope={scope} /><ReactionCard model={model} scope={scope} /></>;
 }
 void fmtNum;

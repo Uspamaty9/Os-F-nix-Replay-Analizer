@@ -16,6 +16,7 @@ export default function More({ model, nav }) {
       <Card>
         <div className="sc-menu">
           <button onClick={() => nav('reports')}>{ICON('M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h8')}<span>Informes en PDF<small>Equipo, jugador y partido · cómo se calcula cada dato</small></span><span className="chev">›</span></button>
+          <button onClick={() => nav('explore')}>{ICON('M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-5-5')}<span>Buscar en la web<small>Equipos, jugadores, salas y mapas rivales</small></span><span className="chev">›</span></button>
           <button onClick={() => nav('pending')}>{ICON('M12 8v5l3 2M21 12a9 9 0 11-3-6.7M21 4v5h-5')}<span>Repeticiones no analizadas{pendN ? ' (' + pendN + ')' : ''}<small>Abre una vez cada repetición para guardar sus estadísticas</small></span><span className="chev">›</span></button>
           <button onClick={() => nav('trash')}>{ICON('M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15')}<span>Papelera{trashN ? ' (' + trashN + ')' : ''}<small>Restaura partidos, equipos y jugadores borrados</small></span><span className="chev">›</span></button>
           <button onClick={() => nav('backup')}>{ICON('M12 3v12M7 10l5 5 5-5M4 21h16')}<span>Copia de seguridad<small>Guardar o restaurar todos los datos del Centro de análisis</small></span><span className="chev">›</span></button>

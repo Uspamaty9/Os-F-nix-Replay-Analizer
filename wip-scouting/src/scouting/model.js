@@ -84,7 +84,11 @@ export function applyFilters(model, f) {
   return { filters: f, matches, rows, rowsScope, results };
 }
 
-export function ownTeamId(model) { const t = model.teams.find((x) => x.own); return t ? t.id : ''; }
+// Equipo analizado: el que eliges en la barra «Analizando» (vale para todo el centro). 'all' = todos. Sin elección, el marcado como principal.
+let FOCUS = ''; try { FOCUS = localStorage.getItem('sc.focus') || ''; } catch (e) { FOCUS = ''; }
+export const getFocusTeam = () => FOCUS;
+export function setFocusTeam(id) { FOCUS = id || ''; try { localStorage.setItem('sc.focus', FOCUS); } catch (e) { /* sin almacenamiento */ } try { window.dispatchEvent(new Event('sc-rmode')); } catch (e) { /* sin ventana */ } }
+export function ownTeamId(model) { if (FOCUS === 'all') return ''; const f = FOCUS && model.teams.find((x) => x.id === FOCUS); if (f) return f.id; const t = model.teams.find((x) => x.own); return t ? t.id : ''; }
 
 // ---- Panel general
 export function dashboardData(model, view, opts) {

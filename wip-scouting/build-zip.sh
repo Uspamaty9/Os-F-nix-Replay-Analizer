@@ -18,4 +18,5 @@ python3 "$R/wip-tactics/integrate.py" "$P/index.js"               # pizarra sobr
 ( cd "$PRJ" && patch -p1 < "$R/wip-scouting/patches/game2-avatares.patch" )   # el motor publica el avatar de HaxBall de cada jugador (para la bandeja de la pizarra)
 ( cd "$PRJ" && patch -p1 < "$R/wip-scouting/patches/game2-muestras.patch" )   # posiciones por segundo, tick de cada toque y x de las porterías
 ( cd "$PRJ" && patch -p1 < "$R/wip-scouting/patches/game2-posicion.patch" )   # el motor publica la posición de la repetición (marcas de eventos)
+( cd "$PRJ" && patch -p1 < "$R/wip-scouting/patches/game2-retroceso.patch" )   # retroceder en la repetición adapta el salto a la velocidad del dispositivo
 rm -f "$OUT"; zip -qr "$OUT" haxball-replay-analyzer.github.io-react; echo "OK $OUT"; echo "$T" > /tmp/build-zip-last
