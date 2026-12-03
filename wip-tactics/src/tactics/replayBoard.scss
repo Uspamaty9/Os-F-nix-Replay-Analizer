@@ -160,3 +160,11 @@ body.fenix-despejado .rb-pickbar, body.fenix-panel-open .rb-pickbar { display: n
 .rb-marks li { display: flex; gap: 6px; align-items: center; }
 .rb-marks input { flex: 1 1 auto; min-width: 0; padding: 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.3); color: inherit; font: inherit; }
 .rb-marks p, .rb-marks small { margin: 0; opacity: .65; font-size: 11px; }
+
+.rb-marks .mk-f { flex: 1 1 auto; min-width: 0; display: grid; gap: 4px; }
+.rb-marks select { padding: 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.3); color: inherit; font: inherit; }
+body div.rb-part { position: absolute; inset: auto; right: auto; bottom: auto; height: auto; width: max-content; white-space: nowrap; top: calc(8px + var(--inr, 0px)); left: 50%; transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 999px; background: rgba(17,17,17,.82); border: 1px solid var(--acc, #C89A3D); color: #fff; font: 700 12px 'Poppins', sans-serif; }
+body div.rb-part[hidden] { display: none !important; }
+.rb-part button { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--acc, #C89A3D); color: #111; font-size: 18px; font-weight: 800; line-height: 1; }
+.rb-part button:disabled { opacity: .35; }
+body.fenix-despejado .rb-part, body.fenix-panel-open .rb-part { display: none !important; }

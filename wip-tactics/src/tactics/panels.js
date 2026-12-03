@@ -88,6 +88,7 @@ function GroupRow({ ctl }) {
     <div className='tx-row'>
       <Btn icon='link' onClick={() => ctl.groupSelection()} title='Se mueven, giran y borran como uno'>Agrupar</Btn>
       {has && <Btn icon='unlink' onClick={() => ctl.ungroupSelection()}>Desagrupar</Btn>}
+      {ctl.selHasLocked() ? <Btn icon='unlink' onClick={() => ctl.lockSelection(false)}>Desbloquear</Btn> : <Btn icon='link' onClick={() => ctl.lockSelection(true)} title='No se mueve ni se borra por error'>Bloquear</Btn>}
       <Btn icon='copy' onClick={() => { const d = ctl.presetFromSelection(); if (d) { addPreset(d); ctl.toast('Preset guardado (en «Pizarra»)'); } }} title='Guarda esta selección para aplicarla en cualquier pizarra'>Guardar preset</Btn>
     </div>
   );

@@ -420,14 +420,15 @@ function Home() {
   }
 
   // Partidos unidos: al llegar al final de una repetición se pasa sola a la siguiente de la lista
-  async function playNext() {
+  async function playNext(d) {
+    d = typeof d === 'number' ? d : 1; // +1 siguiente (también al terminar), −1 anterior
     const pl = window.__fenixPlaylist;
-    if (!pl || pl.busy || pl.i + 1 >= pl.ids.length) return;
+    if (!pl || pl.busy || pl.i + d < 0 || pl.i + d >= pl.ids.length) return;
     pl.busy = true;
     try {
-      const nid = pl.ids[pl.i + 1]; const data = await getReplayData(nid);
+      const nid = pl.ids[pl.i + d]; const data = await getReplayData(nid);
       if (!data) { pl.busy = false; return; }
-      pl.i++;
+      pl.i += d;
       try { toast('Parte ' + (pl.i + 1) + ' de ' + pl.ids.length); } catch (e) { /* nada */ }
       // se sale de la repetición por el camino normal (reinicia el motor) y se entra en la siguiente
       window.__fenixLeaveOk = true;
@@ -440,7 +441,7 @@ function Home() {
       }, 800);
     } catch (e) { pl.busy = false; }
   }
-  useEffect(() => { const h = () => { playNext(); }; window.addEventListener('fenix-replay-end', h); return () => window.removeEventListener('fenix-replay-end', h); }, []); // eslint-disable-line
+  useEffect(() => { const h = () => { playNext(1); }; const st = (e) => { playNext(e && e.detail && e.detail.d < 0 ? -1 : 1); }; window.addEventListener('fenix-replay-end', h); window.addEventListener('fenix-replay-step', st); return () => { window.removeEventListener('fenix-replay-end', h); window.removeEventListener('fenix-replay-step', st); }; }, []); // eslint-disable-line
 
   async function openSaved(id, chain) {
     window.__fenixOpenReplay = openSaved; installHlRunner();

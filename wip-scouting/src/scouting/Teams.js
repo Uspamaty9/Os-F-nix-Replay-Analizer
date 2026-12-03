@@ -14,7 +14,7 @@ export default function Teams({ model, nav, view, params, openReplay, initial = 
   if (tab === 'matches' && params && params.matchId) return <Matches model={model} view={view} nav={nav} params={params} openReplay={openReplay} />;
   return (
     <div className="sc-view">
-      <div className="sc-scrollx"><Seg value={tab} onChange={setTab} options={[['matches', 'Partidos'], ['roster', 'Integrantes'], ['comps', 'Ligas/Torneos'], ['fix', 'Jornadas'], ['h2h', 'Amistosos']]} /></div>
+      <div className="sc-scrollx"><Seg value={tab} onChange={setTab} options={[['matches', 'Partidos'], ['roster', 'Integrantes'], ['seasons', 'Temporadas'], ['comps', 'Ligas/Torneos'], ['fix', 'Jornadas'], ['h2h', 'Amistosos']]} /></div>
       {tab === 'matches' && <Matches model={model} view={view} nav={nav} params={params} openReplay={openReplay} />}
       {tab === 'roster' && <RosterTab model={model} nav={nav} />}
       {tab === 'teams' && <TeamsTab model={model} nav={nav} />}
@@ -125,11 +125,20 @@ function fxGoals(model, f) {
   if (m) return m.redTeamId === f.homeId ? [m.score[0], m.score[1]] : [m.score[1], m.score[0]];
   const h = parseInt(f.homeGoals, 10), a = parseInt(f.awayGoals, 10); return isNaN(h) || isNaN(a) ? null : [h, a];
 }
+// Crea los cruces de una ronda emparejando los equipos en orden (un equipo sobrante pasa directo a la ronda siguiente)
+async function makeRound(pairs, compId, round) {
+  await db.putMany('fixtures', pairs.map((p) => ({ id: db.uid('f'), competitionId: compId, round: String(round), homeId: p[0], awayId: p[1], date: null, homeGoals: '', awayGoals: '', createdAt: Date.now(), updatedAt: Date.now() })));
+}
+const pairUp = (ids) => { const out = []; for (let i = 0; i + 1 < ids.length; i += 2) out.push([ids[i], ids[i + 1]]); return out; };
 function Bracket({ model, compId }) {
-  const fx = model.fixtures.filter((f) => f.competitionId === compId); const rounds = {};
+  const fx = model.fixtures.filter((f) => f.competitionId === compId); const rounds = {}; const comp = model.competitions.find((c) => c.id === compId) || {};
   fx.forEach((f) => { const r = String(f.round || '—'); (rounds[r] = rounds[r] || []).push(f); });
   const keys = Object.keys(rounds).sort((a, b) => (parseFloat(a) || 0) - (parseFloat(b) || 0) || a.localeCompare(b));
-  if (!keys.length) return <Empty small>Programa cruces en «Jornadas» (ronda 1, 2, 3…) y aquí se arma el cuadro.</Empty>;
+  if (!keys.length) { const ids = (comp.teamIds || []).filter((i) => model.teamById.get(i)); return <><Empty small>Programa cruces en «Jornadas» (ronda 1, 2, 3…) o genera la primera ronda con los equipos de la competición.</Empty>{ids.length >= 2 && <button className="sc-btn small" onClick={async () => { await makeRound(pairUp(ids), compId, 1); toast('Ronda 1 creada'); }}>Generar ronda 1 ({Math.floor(ids.length / 2)} cruces)</button>}</>; }
+  const lastKey = keys[keys.length - 1]; const lastFx = rounds[lastKey];
+  const winners = lastFx.map((f) => { const g = fxGoals(model, f); return g && g[0] !== g[1] ? (g[0] > g[1] ? f.homeId : f.awayId) : null; });
+  const canNext = lastFx.length > 1 && lastFx.length % 2 === 0 && winners.every(Boolean);
+  const nextRound = (parseFloat(lastKey) || keys.length) + 1;
   const last = keys[keys.length - 1]; let champ = null; if (rounds[last].length === 1) { const g = fxGoals(model, rounds[last][0]); if (g && g[0] !== g[1]) champ = g[0] > g[1] ? rounds[last][0].homeId : rounds[last][0].awayId; }
   return (
     <div className="sc-bracket sc-scrollx">
@@ -137,6 +146,7 @@ function Bracket({ model, compId }) {
         {rounds[k].map((f) => { const g = fxGoals(model, f); const hw = g && g[0] > g[1], aw = g && g[1] > g[0]; return <div className="tie" key={f.id}><div className={hw ? 'win' : ''}><span>{teamName(model, f.homeId)}</span><b>{g ? g[0] : '–'}</b></div><div className={aw ? 'win' : ''}><span>{teamName(model, f.awayId)}</span><b>{g ? g[1] : '–'}</b></div></div>; })}
       </div>)}
       {champ && <div className="col"><h5>Campeón</h5><div className="tie champ"><div className="win"><span>🏆 {teamName(model, champ)}</span></div></div></div>}
+      {canNext && <div className="col"><h5>Siguiente</h5><button className="sc-btn small" onClick={async () => { await makeRound(pairUp(winners), compId, nextRound); toast('Ronda ' + nextRound + ' creada con los ganadores'); }}>Avanzar ganadores</button></div>}
     </div>
   );
 }

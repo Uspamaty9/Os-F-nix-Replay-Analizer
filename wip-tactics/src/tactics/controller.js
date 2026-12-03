@@ -282,10 +282,11 @@ export class TacticsController {
   deleteSelection() {
     if (this._locked()) return;
     let d = this.doc;
-    const pl = [...this.sel.players].filter((i) => i !== 'ball');
+    const pl = [...this.sel.players].filter((i) => i !== 'ball' && !this._plLocked(i));
     if (this.sel.players.has('ball')) d = M.setBall(d, this.fi, null);
     if (pl.length) d = M.removePlayers(d, pl);
-    const sh = [...this.sel.shapes].filter((id) => d.shapes.some((s) => s.id === id));
+    const sh = [...this.sel.shapes].filter((id) => d.shapes.some((s) => s.id === id && !s.locked));
+    if (this.sel.players.size + this.sel.shapes.size > pl.length + sh.length + (this.sel.players.has('ball') ? 1 : 0)) this.toast('Los elementos bloqueados no se borran');
     if (sh.length) d = M.removeShapes(d, sh);
     this.sel = { players: new Set(), shapes: new Set() };
     this._apply(d); this.draw(); this.emit();
@@ -342,6 +343,20 @@ export class TacticsController {
     const pl = [...this.sel.players].filter((i) => i !== 'ball'), sh = [...this.sel.shapes];
     let d = this.doc; if (pl.length) d = M.updatePlayers(d, pl, { gid: null }); if (sh.length) d = M.updateShapes(d, sh, { gid: null });
     this._apply(d); this.toast('Grupo deshecho'); this.emit();
+  }
+  // ---- bloqueo: un elemento bloqueado no se mueve ni se borra hasta desbloquearlo
+  _plLocked(id) { const p = this.doc.players.find((q) => q.id === id); return !!(p && p.locked); }
+  _allLocked() {
+    const pl = [...this.sel.players].filter((i) => i !== 'ball'); const sh = [...this.sel.shapes];
+    return pl.length + sh.length > 0 && pl.every((i) => this._plLocked(i)) && sh.every((id) => { const x = this.doc.shapes.find((q) => q.id === id); return !x || x.locked; }) && !this.sel.players.has('ball');
+  }
+  selHasLocked() { return this.doc.players.some((p) => p.locked && this.sel.players.has(p.id)) || this.doc.shapes.some((x) => x.locked && this.sel.shapes.has(x.id)); }
+  lockSelection(on) {
+    if (this._locked()) return;
+    const pl = [...this.sel.players].filter((i) => i !== 'ball'), sh = [...this.sel.shapes];
+    if (!pl.length && !sh.length) return;
+    let d = this.doc; if (pl.length) d = M.updatePlayers(d, pl, { locked: !!on }); if (sh.length) d = M.updateShapes(d, sh, { locked: !!on });
+    this._apply(d); this.toast(on ? 'Bloqueado: no se mueve ni se borra' : 'Desbloqueado'); this.emit();
   }
   // ---- conexiones con nombre: renombrar, seleccionar y borrar desde una lista
   renameShape(id, label) { if (this._locked()) return; this._apply(M.updateShapes(this.doc, [id], { label }), 'shl:' + id); }
@@ -592,13 +607,14 @@ export class TacticsController {
   _eraseAt(wp) {
     if (this._locked()) return;
     const pid = this._hitPlayer(wp);
+    if (pid && pid !== 'ball' && this._plLocked(pid)) { this.toast('Bloqueado'); return; }
     let d = this.doc;
     if (pid === 'ball') d = M.setBall(d, this.fi, null);
     else if (pid) d = M.removePlayers(d, [pid]);
     else {
       const pos = M.resolvedPos(this.doc, this.fi);
       const sh = pickShape(this.doc.shapes, (x) => this._ptsOf(x, pos), wp, this._tol(10));
-      if (!sh) return;
+      if (!sh) return; if (sh.locked) { this.toast("Bloqueado"); return; }
       d = M.removeShapes(d, [sh.id]);
     }
     this.sel = { players: new Set(), shapes: new Set() };
@@ -645,9 +661,10 @@ export class TacticsController {
 
   _startDrag(wp, s, collapse) {
     const pos = M.resolvedPos(this.doc, this.fi);
-    const base = {}; for (const id of this.sel.players) if (pos[id]) base[id] = { ...pos[id] };
-    for (const sh of this.doc.shapes) if (this.sel.shapes.has(sh.id) && sh.attach) for (const id of sh.attach) if (pos[id]) base[id] = { ...pos[id] };
-    const sbase = {}; for (const sh of this.doc.shapes) if (this.sel.shapes.has(sh.id) && !sh.attach) sbase[sh.id] = sh.pts.map((p) => ({ ...p }));
+    if (this._allLocked()) { this.toast('Bloqueado: toca «Desbloquear» para moverlo'); this.g = { type: 'pan', sx: s.x, sy: s.y, ox: this.view.ox, oy: this.view.oy, moved: false, soft: true }; return; }
+    const base = {}; for (const id of this.sel.players) if (pos[id] && !this._plLocked(id)) base[id] = { ...pos[id] };
+    for (const sh of this.doc.shapes) if (this.sel.shapes.has(sh.id) && sh.attach && !sh.locked) for (const id of sh.attach) if (pos[id] && !this._plLocked(id)) base[id] = { ...pos[id] };
+    const sbase = {}; for (const sh of this.doc.shapes) if (this.sel.shapes.has(sh.id) && !sh.attach && !sh.locked) sbase[sh.id] = sh.pts.map((p) => ({ ...p }));
     this.g = { type: 'drag', a: wp, sx: s.x, sy: s.y, base, sbase, collapse, moved: false, cp: false };
     this.draw(); this.emit();
   }
