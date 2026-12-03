@@ -57,7 +57,7 @@ export default function Matches({ model, view, nav, params, openReplay }) {
 // Highlights del partido (solo jugadas de tu equipo si hay equipo propio)
 function Highlights({ model, m, rn, bn, openReplay }) {
   const { rec, an } = m; const part = rec.parts[rec.partIdx];
-  const own = ownTeamId(model); const ownSide = own ? (m.redTeamId === own ? 'R' : m.blueTeamId === own ? 'B' : null) : null;
+  const ownSide = null; // los highlights incluyen a los dos equipos
   const [mode, setMode] = useState('all'); const [nick, setNick] = useState(''); const [prog, setProg] = useState(null); const cancel = useRef(false);
   const nicks = an.players.filter((p) => (p.team === 'R' || p.team === 'B') && (!ownSide || p.team === ownSide)).map((p) => p.nick);
   const who = nick || nicks[0] || '';

@@ -1,19 +1,21 @@
 // Highlights: selecciona las mejores jugadas de un partido y las graba en un video desde los datos guardados (sin la repetición).
 // Reglas tomadas de la guía pública de Spike: todos los goles + hasta 14 jugadas extra (paradas > bloqueos > tiros), con margen antes y después.
-// Aquí SOLO entran jugadas de tu equipo cuando hay un equipo propio en ese partido.
+// Entran jugadas de AMBOS equipos: goles, ocasiones claras (xG estimado alto), paradas, bloqueos y tiros.
 
-const PRE_POST = { goal: [5, 4], save: [3.5, 3], block: [3.5, 3], shot: [3.5, 3] };
-const PRIO = { goal: 4, save: 3, block: 2, shot: 1 };
-const LABEL = { goal: 'GOL', save: 'Parada', block: 'Bloqueo', shot: 'Tiro a puerta' };
+import { partXg } from './xg';
+const PRE_POST = { goal: [5, 4], save: [3.5, 3], chance: [4, 3], block: [3.5, 3], shot: [3.5, 3] };
+const PRIO = { goal: 5, save: 4, chance: 3, block: 2, shot: 1 };
+const LABEL = { goal: 'GOL', save: 'Parada', chance: 'Ocasión clara', block: 'Bloqueo', shot: 'Tiro a puerta' };
+const CHANCE_XG = 0.3; // desde este xG estimado un tiro se considera ocasión clara
 const sideOf = (t) => (t === 'B' ? 'B' : 'R');
 
 // Devuelve los eventos candidatos del partido (con tick), ya filtrados por equipo propio y modo.
 export function pickClips(part, an, opts) {
-  const o = Object.assign({ ownSide: null, mode: 'all', nick: '', extras: 14 }, opts || {});
+  const o = Object.assign({ ownSide: null, mode: 'all', nick: '', extras: 20 }, opts || {});
   const hl = part && part.hl; if (!hl || !hl.t || !hl.t.length) return [];
   const P = part.players || [], K = part.kicks || [];
   const roleOf = (nick) => { const r = (an && an.players || []).find((p) => p.nick === nick); return r ? (r.roleMix && r.roleMix.some((q) => q.role === 'GK') ? 'GK' : r.role) : null; };
-  const ev = []; const goalKi = new Set();
+  const ev = []; const goalKi = new Set(); const xgBy = new Map(); try { const x = partXg(part); if (x) x.shots.forEach((s) => xgBy.set(s.ki, s.xg)); } catch (e) { /* sin posiciones */ }
   (part.goals || []).forEach((g) => {
     if (g.ki < 0 || !K[g.ki] || K[g.ki][3] == null) return; goalKi.add(g.ki);
     ev.push({ type: 'goal', own: !!g.own, t: K[g.ki][3], side: g.f, who: P[g.s] && P[g.s].nick, assist: g.a >= 0 && P[g.a] ? P[g.a].nick : '', sc: g.sc, actors: [P[g.s] && P[g.s].nick, g.a >= 0 && P[g.a] ? P[g.a].nick : null] });
@@ -23,7 +25,8 @@ export function pickClips(part, an, opts) {
     const shooter = P[sh[0]]; if (!shooter) return; const side = sideOf(shooter.team); const k2 = K[ki + 1]; const p2 = k2 ? P[k2[0]] : null;
     let type = 'shot', stopper = null, stopSide = null;
     if (p2 && (p2.team === 'R' || p2.team === 'B') && sideOf(p2.team) !== side) { type = roleOf(p2.nick) === 'GK' ? 'save' : 'block'; stopper = p2.nick; stopSide = sideOf(p2.team); }
-    ev.push({ type, t: K[ki][3], side, who: shooter.nick, stopper, stopSide, x: K[ki][1], actors: [shooter.nick, stopper] });
+    const xg = xgBy.get(ki) || 0; if (type === 'shot' && xg >= CHANCE_XG) type = 'chance';
+    ev.push({ type, t: K[ki][3], side, who: shooter.nick, stopper, stopSide, x: K[ki][1], xg, actors: [shooter.nick, stopper] });
   });
   let list = ev.filter((e) => {
     if (o.ownSide && !(e.side === o.ownSide || e.stopSide === o.ownSide)) return false; // solo jugadas de mi equipo
@@ -34,7 +37,11 @@ export function pickClips(part, an, opts) {
   });
   // goles siempre; extras por prioridad (y por cercanía a la portería)
   const goals = list.filter((e) => e.type === 'goal');
-  const extras = o.mode === 'goals' ? [] : list.filter((e) => e.type !== 'goal').sort((a, b) => (PRIO[b.type] - PRIO[a.type]) || (Math.abs(b.x || 0) - Math.abs(a.x || 0))).slice(0, o.mode === 'player' ? 30 : o.extras);
+  const rank = (a, b) => (PRIO[b.type] - PRIO[a.type]) || ((b.xg || 0) - (a.xg || 0)) || (Math.abs(b.x || 0) - Math.abs(a.x || 0));
+  const rest = list.filter((e) => e.type !== 'goal').sort(rank);
+  const cap = o.mode === 'player' ? 30 : o.extras;
+  let extras = [];
+  if (o.mode !== 'goals') { if (o.mode === 'player' || o.ownSide) extras = rest.slice(0, cap); else { const half = Math.ceil(cap / 2); const by = { R: [], B: [] }; rest.forEach((e) => { const s = e.type === 'save' || e.type === 'block' ? e.stopSide || e.side : e.side; if (by[s] && by[s].length < half) by[s].push(e); }); extras = by.R.concat(by.B); } }
   const chosen = goals.concat(extras).sort((a, b) => a.t - b.t);
   // ventanas, fusionando las que se pisan
   const clips = [];

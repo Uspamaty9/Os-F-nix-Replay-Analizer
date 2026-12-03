@@ -119,7 +119,7 @@ export async function autoHighlights(rec) {
     const part = rec.parts && rec.parts[rec.partIdx]; if (!part || !part.hl) return;
     const teams = await db.all('teams'); const own = ownTeamId({ teams }); const tn = (id, d) => { const t = teams.find((x) => x.id === id); return t ? t.name : d; };
     const ownSide = own ? (rec.redTeamId === own ? 'R' : rec.blueTeamId === own ? 'B' : null) : null;
-    const clips = pickClips(part, analyzePart(part), { ownSide, mode: 'all' }); if (!clips.length) return;
+    const clips = pickClips(part, analyzePart(part), { ownSide: null, mode: 'all' }); if (!clips.length) return;
     const r = startHighlights({ clips, rec: { replayId: rec.replayId, replayIds: null, parts: [part], partIdx: 0 }, name: String(rec.name || 'partido').replace(/[^\w-]+/g, '-').slice(0, 30), openReplay: () => {}, names: { R: tn(rec.redTeamId, 'Rojo'), B: tn(rec.blueTeamId, 'Azul') } });
     if (r && r.ok && window.__fenixHL) window.__fenixHL.auto = true;
   } catch (e) { /* nunca debe afectar al análisis */ }
