@@ -3,6 +3,7 @@
 import * as db from './db';
 import { avatarTexts, avatarTextOf } from './ui';
 import { compactPart, mainPartIndex, mergeParts } from './analysis';
+import { autoHighlights } from './hlRunner';
 import { getMeta, listReplays } from '../storage/history';
 
 export const normNick = (s) => String(s == null ? '' : s).trim().toLowerCase();
@@ -106,7 +107,7 @@ export async function ingestStats(replayId, stats) {
 
 // Llamada desde el analizador (Home.js). Tolerante a errores: nunca debe afectar a la reproducción.
 export function ingestFromEngine(stats) {
-  try { const id = window.__fenixCurrentId; if (id) ingestStats(id, stats).catch(() => { }); } catch (e) { }
+  try { const id = window.__fenixCurrentId; if (id) ingestStats(id, stats).then((rec) => { if (rec) autoHighlights(rec); }).catch(() => { }); } catch (e) { }
 }
 
 // Repeticiones del historial que todavía no tienen estadísticas guardadas

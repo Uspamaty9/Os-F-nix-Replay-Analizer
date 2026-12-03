@@ -2,6 +2,10 @@
 // Usa window.__fenixRep (parche game2-posicion): t (ms), len (ms), seek(t), me (motor: Fd = destino de salto, pl = velocidad).
 // El video se graba de corrido: entre jugadas el grabador se PAUSA mientras el motor salta, así el archivo solo trae las jugadas.
 import { saveFile, toast } from './ui';
+import * as db from './db';
+import { analyzePart } from './analysis';
+import { pickClips } from './highlights';
+import { ownTeamId } from './model';
 
 const MIMES = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -73,13 +77,13 @@ export function installHlRunner() {
     const rep = window.__fenixRep; const host = document.querySelector('.fenix-fit');
     if (window.__fenixCurrentId !== item.replayId || !rep || !host || !rep.len || rep.t == null) return;
     if (!(rep.me.Qb > 200)) return; // espera a que la repetición empiece a avanzar
-    busy = true; const ui = overlay(); ui.set('Preparando highlights…');
+    busy = true; const ui = overlay(); ui.set(job.auto ? 'Highlights automáticos: preparando…' : 'Preparando highlights…');
     try {
       const ok = await runOne(job, item, ui);
       job.queue.shift();
       if (!ok) { window.__fenixHL = null; toast('Cancelado'); }
       else if (job.queue.length && window.__fenixOpenReplay) { ui.set('Abriendo la siguiente repetición…'); await wait(600); window.__fenixOpenReplay(job.queue[0].replayId); }
-      else { window.__fenixHL = null; toast('Video de highlights listo'); }
+      else { window.__fenixHL = null; toast(job.auto ? 'Highlights automáticos guardados' : 'Video de highlights listo'); }
     } catch (e) { window.__fenixHL = null; toast('No se pudo grabar: ' + (e && e.message ? e.message : 'error')); }
     ui.remove(); busy = false;
   }, 700);
@@ -100,4 +104,21 @@ export function startHighlights({ clips, rec, name, openReplay, names }) {
   window.__fenixHL = { name, queue, names };
   openReplay(queue[0].replayId, ids.length > 1 ? ids : undefined);
   return { ok: true };
+}
+
+export const autoHlEnabled = () => { try { return localStorage.getItem('sc.autoHl') !== '0'; } catch (e) { return true; } };
+export function setAutoHl(on) { try { localStorage.setItem('sc.autoHl', on ? '1' : '0'); } catch (e) { /* sin almacenamiento */ } }
+
+// Al terminar de analizar una repetición abierta: arma los highlights (todos los goles + mejores jugadas del equipo analizado) y los graba solos.
+export async function autoHighlights(rec) {
+  try {
+    if (!autoHlEnabled() || !rec || window.__fenixHL || busy || (typeof navigator !== 'undefined' && navigator.webdriver)) return; // en pruebas automáticas no graba solo
+    if (window.__fenixCurrentId !== rec.replayId || (rec.replayIds && rec.replayIds.length > 1)) return;
+    const part = rec.parts && rec.parts[rec.partIdx]; if (!part || !part.hl) return;
+    const teams = await db.all('teams'); const own = ownTeamId({ teams }); const tn = (id, d) => { const t = teams.find((x) => x.id === id); return t ? t.name : d; };
+    const ownSide = own ? (rec.redTeamId === own ? 'R' : rec.blueTeamId === own ? 'B' : null) : null;
+    const clips = pickClips(part, analyzePart(part), { ownSide, mode: 'all' }); if (!clips.length) return;
+    const r = startHighlights({ clips, rec: { replayId: rec.replayId, replayIds: null, parts: [part], partIdx: 0 }, name: String(rec.name || 'partido').replace(/[^\w-]+/g, '-').slice(0, 30), openReplay: () => {}, names: { R: tn(rec.redTeamId, 'Rojo'), B: tn(rec.blueTeamId, 'Azul') } });
+    if (r && r.ok && window.__fenixHL) window.__fenixHL.auto = true;
+  } catch (e) { /* nunca debe afectar al análisis */ }
 }

@@ -171,3 +171,7 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 ## Highlights: lista de jugadas y video HD (Claude B)
 - `Matches.js` (`Highlights`): lista de jugadas con minuto, tipo, autor/asistente/quien paró, y casilla para quitar las que no quieras; solo se graban las marcadas.
 - `hlRunner.js`: el video se compone en un lienzo 1280×720 (cancha real centrada, rótulo con tipo + minuto + jugador y, en goles, el marcador) a 30 fps y ~10 Mb/s. Probado con motor simulado: 1280×720, 13,9 s para 14 s de jugadas.
+
+## Highlights automáticos al analizar (Claude B)
+- `hlRunner.js`: `autoHighlights(rec)` se llama desde `ingestFromEngine` (ingest.js) cuando termina el análisis de la repetición abierta: arma los clips (`pickClips`, modo «todo», solo equipo analizado si lo hay) y lanza el mismo grabador real. Interruptor en Más («Highlights automáticos», localStorage `sc.autoHl`, activado por defecto). No corre en navegadores automatizados (`navigator.webdriver`) ni en partidos unidos.
+- Limitación real: el motor solo dibuja la repetición si está en pantalla, así que NO puede ser invisible ni con la app minimizada; se ve el aviso de progreso arriba y se puede cancelar.

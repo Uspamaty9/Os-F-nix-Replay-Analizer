@@ -2,12 +2,14 @@
 import React, { useEffect, useState } from 'react';
 import * as db from './db';
 import { Card, Empty, Hint, Sheet, Avatar, useConfirm, toast, saveFile, askExport, textBytes, pickFile, stamp } from './ui';
+import { autoHlEnabled, setAutoHl } from './hlRunner';
 import { fmtDate, teamName, ownTeamId } from './model';
 import { pendingReplays } from './ingest';
 
 const ICON = (d) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 
 export default function More({ model, nav }) {
+  const [, setHlv] = useState(0);
   const [pendN, setPendN] = useState(0);
   useEffect(() => { let alive = true; pendingReplays().then((p) => { if (alive) setPendN(p.length); }).catch(() => { }); return () => { alive = false; }; }, [model.matches.length]);
   const trashN = model.trash.length + model.allPlayers.filter((p) => p.hidden).length;
@@ -16,6 +18,7 @@ export default function More({ model, nav }) {
       <Card>
         <div className="sc-menu">
           <button onClick={() => nav('reports')}>{ICON('M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h8')}<span>Informes en PDF<small>Equipo, jugador y partido · cómo se calcula cada dato</small></span><span className="chev">›</span></button>
+          <button onClick={() => { setAutoHl(!autoHlEnabled()); setHlv((v) => v + 1); }}>{ICON('M4 5h16v10H4zM8 19h8M12 15v4')}<span>Highlights automáticos: {autoHlEnabled() ? 'activados' : 'desactivados'}<small>Al terminar de analizar una repetición se graban solos sus goles y mejores jugadas (se ve el avance y puedes cancelar)</small></span><span className="chev">{autoHlEnabled() ? '✓' : ''}</span></button>
           <button onClick={() => nav('explore')}>{ICON('M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-5-5')}<span>Buscar en la web<small>Equipos, jugadores, salas y mapas rivales</small></span><span className="chev">›</span></button>
           <button onClick={() => nav('pending')}>{ICON('M12 8v5l3 2M21 12a9 9 0 11-3-6.7M21 4v5h-5')}<span>Repeticiones no analizadas{pendN ? ' (' + pendN + ')' : ''}<small>Abre una vez cada repetición para guardar sus estadísticas</small></span><span className="chev">›</span></button>
           <button onClick={() => nav('trash')}>{ICON('M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15')}<span>Papelera{trashN ? ' (' + trashN + ')' : ''}<small>Restaura partidos, equipos y jugadores borrados</small></span><span className="chev">›</span></button>
