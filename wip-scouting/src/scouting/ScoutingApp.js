@@ -72,7 +72,7 @@ export default function ScoutingApp({ onClose, openReplay, initial }) {
             {tab === 'pending' && <Pending model={model} openReplay={open} />}
             {tab === 'backup' && <Backup />}
             {tab === 'network' && <Network model={model} view={view} filters={f} nav={nav} params={params} />}
-            {tab === 'teams' && <Teams key="t" initial="teams" model={model} view={view} nav={nav} params={params} openReplay={open} />}
+            {tab === 'teams' && <Teams key="t" initial="roster" model={model} view={view} nav={nav} params={params} openReplay={open} />}
             {tab === 'reports' && <Reports model={model} view={view} filters={f} />}
           </Boundary>
         )}

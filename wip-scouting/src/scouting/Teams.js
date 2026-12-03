@@ -3,19 +3,20 @@ import * as db from './db';
 import { Card, Empty, Seg, Select, Input, Sheet, Avatar, useConfirm, useLocal, toast } from './ui';
 import { PlayerEditor } from './Players';
 import Matches from './Matches';
-import { toInputDate, standings, ownTeamId, teamName, fmtDate, fmtNum } from './model';
+import { toInputDate, standings, ownTeamId, teamName, fmtDate, fmtNum, ratingAverage } from './model';
 
 const TYPES = [['liga', 'Liga'], ['torneo', 'Torneo'], ['copa', 'Eliminación directa']];
 const TYPE_LABEL = { liga: 'Liga', torneo: 'Torneo', copa: 'Eliminación directa', amistoso: 'Amistoso' };
 
-export default function Teams({ model, nav, view, params, openReplay, initial = 'teams' }) {
+export default function Teams({ model, nav, view, params, openReplay, initial = 'roster' }) {
   // «Partidos» y «Equipos» comparten apartado: una sola pestaña con sub-secciones. Si se abre el detalle de un partido, se muestra solo.
   const [tab, setTab] = useState(initial);
   if (tab === 'matches' && params && params.matchId) return <Matches model={model} view={view} nav={nav} params={params} openReplay={openReplay} />;
   return (
     <div className="sc-view">
-      <div className="sc-scrollx"><Seg value={tab} onChange={setTab} options={[['matches', 'Partidos'], ['teams', 'Equipos'], ['comps', 'Ligas/Torneos'], ['fix', 'Jornadas'], ['h2h', 'Amistosos']]} /></div>
+      <div className="sc-scrollx"><Seg value={tab} onChange={setTab} options={[['matches', 'Partidos'], ['roster', 'Integrantes'], ['comps', 'Ligas/Torneos'], ['fix', 'Jornadas'], ['h2h', 'Amistosos']]} /></div>
       {tab === 'matches' && <Matches model={model} view={view} nav={nav} params={params} openReplay={openReplay} />}
+      {tab === 'roster' && <RosterTab model={model} nav={nav} />}
       {tab === 'teams' && <TeamsTab model={model} nav={nav} />}
       {tab === 'seasons' && <SeasonsTab model={model} />}
       {tab === 'comps' && <CompsTab model={model} />}
@@ -23,6 +24,31 @@ export default function Teams({ model, nav, view, params, openReplay, initial = 
       {tab === 'h2h' && <H2H model={model} />}
     </div>
   );
+}
+
+// Integrantes de tu equipo (solo Os Fênix: los rivales no se listan ni se analizan aquí)
+function RosterTab({ model, nav }) {
+  const own = ownTeamId(model); const team = own ? model.teams.find((t) => t.id === own) : null; const [name, setName] = useState('Os Fênix'); const [pe, setPe] = useState(false);
+  const list = useMemo(() => {
+    if (!own) return []; const by = new Map(); model.rows.forEach((r) => { if (!r.playerId) return; if (!by.has(r.playerId)) by.set(r.playerId, new Set()); by.get(r.playerId).add(r.matchId); });
+    return model.players.filter((p) => p.teamId === own).map((p) => { const ids = by.get(p.id) || new Set(); return { p, pj: ids.size, ra: ids.size ? ratingAverage(model, p.id, ids) : null }; }).sort((a, b) => b.pj - a.pj || a.p.nick.localeCompare(b.p.nick));
+  }, [model, own]);
+  async function create() {
+    const n = name.trim(); if (!n) { toast('Escribe el nombre de tu equipo'); return; }
+    const ex = model.teams.find((t) => t.name.trim().toLowerCase() === n.toLowerCase()); const t = ex ? { ...ex, own: true, updatedAt: Date.now() } : { id: db.uid('t'), name: n, color: '#C89A3D', own: true, createdAt: Date.now(), updatedAt: Date.now() };
+    await db.put('teams', t); toast('«' + n + '» es ahora tu equipo');
+  }
+  if (!team) return (
+    <Card title="Mi equipo"><p className="sc-note">Escribe el nombre de tu equipo. Aquí verás a tus integrantes; los rivales no se listan.</p>
+      <Input label="Nombre de tu equipo" value={name} onChange={setName} maxLength={30} /><button className="sc-btn" onClick={create}>Crear mi equipo</button></Card>);
+  return <>
+    <Card title={'Integrantes de ' + team.name} right={<button className="sc-btn small" onClick={() => setPe(true)}>+ Añadir</button>}>
+      {!list.length ? <Empty small>Aún no hay integrantes. Se añaden solos al analizar tus repeticiones, o puedes añadirlos a mano.</Empty> :
+        <ul className="sc-list">{list.map(({ p, pj, ra }) => <li key={p.id} onClick={() => nav('players', { playerId: p.id })}><Avatar player={p} size={44} /><div className="mid"><b>{p.nick}</b><small>{pj} {pj === 1 ? 'partido' : 'partidos'}{p.position ? ' · ' + p.position : ''}</small></div><div className="end"><b>{ra ? fmtNum(ra.avg, 1) : '—'}</b><small style={{ display: 'block' }}>nota</small></div></li>)}</ul>}
+      <p className="sc-note">{list.length} {list.length === 1 ? 'integrante' : 'integrantes'}. Toca uno para ver su perfil, criterios y mapas.</p>
+    </Card>
+    {pe && <PlayerEditor model={model} player={null} onClose={() => setPe(false)} onSaved={async (p) => { if (p) await db.put('players', { ...p, teamId: own, updatedAt: Date.now() }); }} />}
+  </>;
 }
 
 function TeamsTab({ model, nav }) {
