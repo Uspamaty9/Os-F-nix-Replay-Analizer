@@ -7,7 +7,8 @@ import { suggestTeams, mergeMatches, undoMerge } from './ingest';
 import { matchXg, mmss } from './insights';
 import MergeSheet from './Merge';
 import { buildMatchReport } from './report';
-import { pickClips, clipsSeconds, recordHighlights } from './highlights';
+import { pickClips, clipsSeconds } from './highlights';
+import { startHighlights } from './hlRunner';
 
 export default function Matches({ model, view, nav, params, openReplay }) {
   const sel = params && params.matchId && model.matchById.get(params.matchId);
@@ -54,7 +55,7 @@ export default function Matches({ model, view, nav, params, openReplay }) {
 }
 
 // Highlights del partido (solo jugadas de tu equipo si hay equipo propio)
-function Highlights({ model, m, rn, bn }) {
+function Highlights({ model, m, rn, bn, openReplay }) {
   const { rec, an } = m; const part = rec.parts[rec.partIdx];
   const own = ownTeamId(model); const ownSide = own ? (m.redTeamId === own ? 'R' : m.blueTeamId === own ? 'B' : null) : null;
   const [mode, setMode] = useState('all'); const [nick, setNick] = useState(''); const [prog, setProg] = useState(null); const cancel = useRef(false);
@@ -64,21 +65,16 @@ function Highlights({ model, m, rn, bn }) {
   if (!part || !part.hl) return <Card title="Highlights"><p className="sc-note">Esta repetición se analizó antes de que la app guardara las jugadas con detalle. Ábrela de nuevo para analizarla otra vez y podrás generar sus highlights.</p></Card>;
   async function go() {
     if (!clips.length) { toast('No hay jugadas para esa selección'); return; }
-    if (!(await askExport('Se grabará un video de ' + clips.length + ' jugadas (unos ' + Math.round(clipsSeconds(clips)) + ' s). Se graba en tiempo real: deja la app abierta hasta que termine.', 'Sí, crear video'))) return;
-    cancel.current = false; setProg('Preparando…');
-    try {
-      const geo = ((await db.getKv('stadiums', {})) || {})[part.stadium] || null;
-      const r = await recordHighlights(clips, { part, geo, names: { R: rn, B: bn } }, (i, n) => setProg('Grabando jugada ' + (i + 1) + ' de ' + n + '…'), () => cancel.current);
-      if (cancel.current) { toast('Cancelado'); } else await saveFile('Highlights-' + slug(rn + '-' + bn) + '-' + stamp() + '.' + r.ext, r.mime, r.bytes);
-    } catch (e) { toast('No se pudo crear el video: ' + (e && e.message ? e.message : 'error')); }
-    setProg(null);
+    if (!(await askExport('Se abrirá la repetición REAL y se grabará solo esas ' + clips.length + ' jugadas (unos ' + Math.round(clipsSeconds(clips)) + ' s de video). Se graba en tiempo real: deja la app abierta y en pantalla hasta que termine.', 'Sí, grabar'))) return;
+    const r = startHighlights({ clips, rec, name: slug(rn + '-' + bn), openReplay });
+    if (r && r.error) toast(r.error);
   }
   return (
     <Card title="Highlights" right={<span className="sc-sub">{clips.length} jugadas · ~{Math.round(clipsSeconds(clips))} s</span>}>
       <Seg value={mode} onChange={setMode} options={[['all', 'Todo'], ['goals', 'Solo goles'], ['player', 'Un jugador']]} />
       {mode === 'player' && <Select label="Jugador" value={who} onChange={setNick} options={nicks.map((n) => [n, n])} />}
       <p className="sc-note">{ownSide ? 'Solo jugadas de ' + (ownSide === 'R' ? rn : bn) + ': sus goles, tiros, y las paradas o bloqueos que hizo.' : 'Goles y mejores jugadas de ambos equipos.'} Cada jugada incluye unos segundos antes y después.</p>
-      {prog ? <><p className="sc-note"><b>{prog}</b></p><button className="sc-btn small ghost" onClick={() => { cancel.current = true; }}>Cancelar</button></> : <button className="sc-btn" disabled={!clips.length} onClick={go}>Crear video de highlights</button>}
+      {<button className="sc-btn" disabled={!clips.length} onClick={go}>Grabar highlights de la repetición</button>}
     </Card>
   );
 }
@@ -129,7 +125,7 @@ function Detail({ model, m, nav, openReplay }) {
         {rec.parts.length > 1 && <><hr /><p className="sc-note">La repetición contiene {rec.parts.length} tramos. Se usa uno para las estadísticas del partido:</p><Seg value={String(rec.partIdx)} onChange={(v) => upd({ partIdx: +v })} options={rec.parts.map((p, i) => [String(i), 'Tramo ' + (i + 1) + ' · ' + p.scoreRed + '–' + p.scoreBlue + ' · ' + fmtDur(p.ticks)])} /></>}
       </Card>
       </Fold>
-      <Highlights model={model} m={m} rn={rn} bn={bn} />
+      <Highlights model={model} m={m} rn={rn} bn={bn} openReplay={openReplay} />
       <Card title="Comparativa de equipos"><div className="sc-vs">{cmpRows.map(([l, a, b, pv, fm]) => { const f = fm || ((v) => v); const na = typeof a === 'number' ? a : null, nb = typeof b === 'number' ? b : null; return <div key={l} className="row"><b className={na != null && nb != null && na > nb ? 'win' : ''}>{a == null ? '—' : f(a)}</b><span>{l}<Prov k={pv} /></span><b className={na != null && nb != null && nb > na ? 'win' : ''}>{b == null ? '—' : f(b)}</b></div>; })}</div>
         <div className="sc-legend"><span><i style={{ background: '#B23A48' }} />{rn}</span><span><i style={{ background: '#3A78B5' }} />{bn}</span></div>
         {R.possession != null && <StackBar parts={[{ label: rn, value: Math.round(R.possession * 100), color: '#B23A48' }, { label: bn, value: Math.round(B.possession * 100), color: '#3A78B5' }]} />}</Card>

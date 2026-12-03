@@ -156,6 +156,7 @@ export function mergeParts(parts, swaps) {
     const scR = flip ? pt.scoreBlue : pt.scoreRed, scB = flip ? pt.scoreRed : pt.scoreBlue;
     pt.goals.forEach((g) => out.goals.push({ ki: g.ki >= 0 ? g.ki + off : -1, s: map[g.s], a: g.a >= 0 ? map[g.a] : -1, f: flip ? sw(g.f) : g.f, own: g.own, sc: g.sc ? (flip ? [accR + g.sc[1], accB + g.sc[0]] : [accR + g.sc[0], accB + g.sc[1]]) : null }));
     Object.keys(pt.ep || {}).forEach((k) => { const i = map[k]; out.ep[i] = (out.ep[i] || 0) + pt.ep[k]; });
+    (out.offs = out.offs || []).push(offT);
     out.ticks += pt.ticks | 0; out.spaceMode = out.spaceMode || !!pt.spaceMode; if (!out.stadium) out.stadium = pt.stadium;
     out.scoreRed += scR; out.scoreBlue += scB; accR += scR; accB += scB;
     out.possRed += flip ? pt.possBlue : pt.possRed; out.possBlue += flip ? pt.possRed : pt.possBlue;

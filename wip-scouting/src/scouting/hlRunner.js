@@ -1,0 +1,88 @@
+// Highlights REALES: abre la repetición verdadera en el motor, salta a cada jugada elegida y graba el propio canvas del juego.
+// Usa window.__fenixRep (parche game2-posicion): t (ms), len (ms), seek(t), me (motor: Fd = destino de salto, pl = velocidad).
+// El video se graba de corrido: entre jugadas el grabador se PAUSA mientras el motor salta, así el archivo solo trae las jugadas.
+import { saveFile, toast } from './ui';
+
+const MIMES = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+let busy = false, timer = null;
+const stamp = () => { const d = new Date(); const p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()); };
+
+function overlay() {
+  const el = document.createElement('div');
+  el.style.cssText = 'position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99999;display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:rgba(17,17,17,.92);border:1px solid #C89A3D;color:#fff;font:600 13px Poppins,sans-serif;max-width:92vw';
+  const txt = document.createElement('span'); const b = document.createElement('button'); b.textContent = 'Cancelar'; b.style.cssText = 'border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:8px;padding:6px 10px;font:inherit';
+  el.appendChild(txt); el.appendChild(b); document.body.appendChild(el);
+  return { set: (s) => { txt.textContent = s; }, onCancel: (f) => { b.onclick = f; }, remove: () => el.remove() };
+}
+
+async function runOne(job, item, ui) {
+  const rep = window.__fenixRep; const canvas = (document.querySelector('.fenix-fit') || {}).parentElement && document.querySelector('.fenix-fit').parentElement.querySelector('canvas');
+  if (!rep || !canvas || !canvas.captureStream || typeof MediaRecorder === 'undefined') throw new Error('Este dispositivo no permite grabar video desde la app.');
+  const mime = MIMES.find((m) => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || '';
+  const rec = new MediaRecorder(canvas.captureStream(30), Object.assign({ videoBitsPerSecond: 4000000 }, mime ? { mimeType: mime } : {}));
+  const chunks = []; rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+  const stopped = new Promise((res) => { rec.onstop = res; });
+  const me = rep.me; const speed0 = me.pl; me.pl = 1; let cancelled = false; ui.onCancel(() => { cancelled = true; });
+  rec.start(); rec.pause();
+  try {
+    for (let i = 0; i < item.clips.length && !cancelled; i++) {
+      const c = item.clips[i]; const t0 = Math.max(0, c.t0), t1 = Math.min(rep.len - 800, c.t1);
+      ui.set('Jugada ' + (i + 1) + ' de ' + item.clips.length + ' · ' + c.label + ' · buscando el momento…');
+      if (t1 <= t0) continue;
+      rep.seek(t0); let guard = 0;
+      while (!cancelled && guard < 1200 && (me.Fd >= 0 || Math.abs(rep.t - t0) > 1500)) { await wait(100); guard++; if (me.Fd < 0 && rep.t < t0 - 1500) { rep.seek(t0); } }
+      if (cancelled) break;
+      ui.set('Jugada ' + (i + 1) + ' de ' + item.clips.length + ' · ' + c.label + ' · grabando');
+      rec.resume(); const w0 = performance.now(); const maxMs = (t1 - t0) * 2 + 8000;
+      while (!cancelled && rep.t < t1 && performance.now() - w0 < maxMs) await wait(100);
+      rec.pause();
+    }
+  } finally { me.pl = speed0; }
+  try { rec.resume(); } catch (e) { /* ya parado */ }
+  rec.stop(); await stopped;
+  if (cancelled) return false;
+  const type = rec.mimeType || mime || 'video/webm'; const blob = new Blob(chunks, { type });
+  if (blob.size < 20000) throw new Error('El video salió vacío. Inténtalo de nuevo.');
+  const ext = /mp4/.test(type) ? 'mp4' : 'webm';
+  await saveFile('Highlights-' + job.name + (job.queue.length > 1 ? '-parte' + (item.part + 1) : '') + '-' + stamp() + '.' + ext, type.split(';')[0], new Uint8Array(await blob.arrayBuffer()));
+  return true;
+}
+
+// Se llama una vez desde el inicio de la app: vigila si hay un trabajo pendiente y cuando la repetición está lista lo ejecuta.
+export function installHlRunner() {
+  if (timer) return;
+  timer = setInterval(async () => {
+    const job = window.__fenixHL; if (!job || busy) return;
+    const item = job.queue[0]; if (!item) { window.__fenixHL = null; return; }
+    const rep = window.__fenixRep; const host = document.querySelector('.fenix-fit');
+    if (window.__fenixCurrentId !== item.replayId || !rep || !host || !rep.len || rep.t == null) return;
+    if (!(rep.me.Qb > 200)) return; // espera a que la repetición empiece a avanzar
+    busy = true; const ui = overlay(); ui.set('Preparando highlights…');
+    try {
+      const ok = await runOne(job, item, ui);
+      job.queue.shift();
+      if (!ok) { window.__fenixHL = null; toast('Cancelado'); }
+      else if (job.queue.length && window.__fenixOpenReplay) { ui.set('Abriendo la siguiente repetición…'); await wait(600); window.__fenixOpenReplay(job.queue[0].replayId); }
+      else { window.__fenixHL = null; toast('Video de highlights listo'); }
+    } catch (e) { window.__fenixHL = null; toast('No se pudo grabar: ' + (e && e.message ? e.message : 'error')); }
+    ui.remove(); busy = false;
+  }, 700);
+}
+
+// Prepara el trabajo (agrupa las jugadas por repetición) y abre la primera.
+export function startHighlights({ clips, rec, name, openReplay }) {
+  const ids = rec.replayIds && rec.replayIds.length ? rec.replayIds : [rec.replayId];
+  const part = rec.parts[rec.partIdx]; const offs = part.offs || (ids.length === 1 ? [0] : null);
+  if (!offs) return { error: 'Este partido unido se creó antes de esta versión. Deshaz la unión y vuelve a unirlo para sacar highlights reales.' };
+  const by = ids.map((id, i) => ({ replayId: id, part: i, clips: [] }));
+  clips.forEach((c) => {
+    let i = 0; offs.forEach((o, k) => { if (o <= c.t0 + 1) i = k; }); const o = offs[i] || 0; const end = offs[i + 1] != null ? offs[i + 1] : Infinity;
+    by[i].clips.push({ t0: ((c.t0 - o) * 1000) / 60, t1: (Math.min(c.t1, end) - o) * 1000 / 60, label: c.label || '' });
+  });
+  const queue = by.filter((b) => b.clips.length);
+  if (!queue.length) return { error: 'No hay jugadas para esa selección.' };
+  window.__fenixHL = { name, queue };
+  openReplay(queue[0].replayId, ids.length > 1 ? ids : undefined);
+  return { ok: true };
+}

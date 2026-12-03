@@ -19,6 +19,7 @@ import { toast } from "../extras";
 import ReplayFav from './ReplayFav';
 import TacticsBoard from '../tactics/TacticsBoard';
 import { scoutingPlayers, scoutingStadiums } from '../tactics/scoutingProvider';
+import { installHlRunner } from '../scouting/hlRunner';
 import ScoutingApp from '../scouting/ScoutingApp';
 import AnalyzedList from './AnalyzedList';
 import { ingestFromEngine } from '../scouting/ingest';
@@ -442,6 +443,7 @@ function Home() {
   useEffect(() => { const h = () => { playNext(); }; window.addEventListener('fenix-replay-end', h); return () => window.removeEventListener('fenix-replay-end', h); }, []); // eslint-disable-line
 
   async function openSaved(id, chain) {
+    window.__fenixOpenReplay = openSaved; installHlRunner();
     const data = await getReplayData(id);
     if (!data) return;
     window.__fenixPlaylist = Array.isArray(chain) && chain.length > 1 && chain.indexOf(id) >= 0 ? { ids: chain.slice(), i: chain.indexOf(id), busy: false } : null;
