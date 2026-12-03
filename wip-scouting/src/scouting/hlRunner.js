@@ -43,21 +43,23 @@ async function runOne(job, item, ui) {
   const chunks = []; rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
   const stopped = new Promise((res) => { rec.onstop = res; });
   const me = rep.me; const speed0 = me.pl; me.pl = 1; let cancelled = false; ui.onCancel(() => { cancelled = true; });
+  let lock = null; try { if (navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); } catch (e) { lock = null; } // la pantalla no se apaga mientras graba
+  const away = async () => { if (!document.hidden) return 0; const a0 = performance.now(); ui.set('Vuelve a la app para seguir grabando…'); while (document.hidden && !cancelled) await wait(300); try { if (navigator.wakeLock && !lock) lock = await navigator.wakeLock.request('screen'); } catch (e) { /* sin bloqueo */ } return performance.now() - a0; };
   rec.start(); rec.pause();
   try {
     for (let i = 0; i < item.clips.length && !cancelled; i++) {
       const c = item.clips[i]; cur = c; const t0 = Math.max(0, c.t0), t1 = Math.min(rep.len - 800, c.t1);
       ui.set('Jugada ' + (i + 1) + ' de ' + item.clips.length + ' · ' + c.label + ' · buscando el momento…');
       if (t1 <= t0) continue;
-      rep.seek(t0); let guard = 0;
+      await away(); rep.seek(t0); let guard = 0;
       while (!cancelled && guard < 1200 && (me.Fd >= 0 || Math.abs(rep.t - t0) > 1500)) { await wait(100); guard++; if (me.Fd < 0 && rep.t < t0 - 1500) { rep.seek(t0); } }
       if (cancelled) break;
       ui.set('Jugada ' + (i + 1) + ' de ' + item.clips.length + ' · ' + c.label + ' · grabando');
-      rec.resume(); const w0 = performance.now(); const maxMs = (t1 - t0) * 2 + 8000;
-      while (!cancelled && rep.t < t1 && performance.now() - w0 < maxMs) await wait(100);
+      rec.resume(); let w0 = performance.now(); const maxMs = (t1 - t0) * 2 + 8000;
+      while (!cancelled && rep.t < t1 && performance.now() - w0 < maxMs) { await wait(100); if (document.hidden) { rec.pause(); w0 += await away(); if (!cancelled) rec.resume(); } }
       rec.pause();
     }
-  } finally { me.pl = speed0; drawing = false; cancelAnimationFrame(raf); }
+  } finally { me.pl = speed0; drawing = false; cancelAnimationFrame(raf); try { if (lock) lock.release(); } catch (e) { /* ya liberado */ } }
   try { rec.resume(); } catch (e) { /* ya parado */ }
   rec.stop(); await stopped;
   if (cancelled) return false;

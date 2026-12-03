@@ -175,3 +175,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 ## Highlights automáticos al analizar (Claude B)
 - `hlRunner.js`: `autoHighlights(rec)` se llama desde `ingestFromEngine` (ingest.js) cuando termina el análisis de la repetición abierta: arma los clips (`pickClips`, modo «todo», solo equipo analizado si lo hay) y lanza el mismo grabador real. Interruptor en Más («Highlights automáticos», localStorage `sc.autoHl`, activado por defecto). No corre en navegadores automatizados (`navigator.webdriver`) ni en partidos unidos.
 - Limitación real: el motor solo dibuja la repetición si está en pantalla, así que NO puede ser invisible ni con la app minimizada; se ve el aviso de progreso arriba y se puede cancelar.
+
+## Highlights y app en segundo plano (Claude B)
+- `hlRunner.js`: durante la grabación se pide `navigator.wakeLock` (pantalla encendida); si la app pasa a segundo plano (`document.hidden`) la grabación se PAUSA con el aviso «Vuelve a la app para seguir grabando…» y continúa al volver, sin perder ni duplicar tiempo. Grabar con la app minimizada de verdad no es posible desde la web: el WebView de Android detiene el dibujo del juego en segundo plano. Posible vía nativa (no hecha): modo imagen en imagen (PiP) en la actividad Android.
