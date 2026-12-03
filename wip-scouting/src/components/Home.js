@@ -419,7 +419,26 @@ function Home() {
     } catch (e) { /* sin acceso al historial */ }
   }
 
-  // Partidos unidos: al llegar al final de una repetición se pasa sola a la siguiente de la lista
+  // Entra en una repetición y comprueba que de verdad arrancó (la reproducción existe y tiene duración); si no, sale y reintenta.
+  function enterPart(nid, data, tries, done) {
+    const prev = window.__fenixRep && window.__fenixRep.me;
+    window.__fenixCurrentId = nid;
+    dispatch(setUserUploaded(true)); dispatch(setConnectHalves(false)); dispatch(setConnectedHalves(false));
+    setReplayId(null); waitingForSocket = true; waitingForStats = true;
+    fenixEnter(function () { replayFromSite(data); });
+    const t0 = Date.now();
+    const iv = setInterval(() => {
+      const r = window.__fenixRep;
+      if (r && r.me !== prev && r.len > 0) { clearInterval(iv); done(true); return; }
+      if (Date.now() - t0 < 7000) return;
+      clearInterval(iv);
+      if (tries <= 0) { try { toast('No se pudo cargar esta parte. Vuelve a tocar «Parte».'); } catch (e) { /* nada */ } done(false); return; }
+      window.__fenixLeaveOk = true; const lb = document.getElementById('button_leave'); if (lb) lb.click();
+      setTimeout(() => enterPart(nid, data, tries - 1, done), 900);
+    }, 300);
+  }
+
+  // Partidos unidos: al llegar al final de una repetición se pasa sola a la siguiente (o a la anterior / siguiente con los botones «Parte»)
   async function playNext(d) {
     d = typeof d === 'number' ? d : 1; // +1 siguiente (también al terminar), −1 anterior
     const pl = window.__fenixPlaylist;
@@ -427,18 +446,13 @@ function Home() {
     pl.busy = true;
     try {
       const nid = pl.ids[pl.i + d]; const data = await getReplayData(nid);
-      if (!data) { pl.busy = false; return; }
+      if (!data) { pl.busy = false; try { toast('No encuentro esa repetición en el historial'); } catch (e) { /* nada */ } return; }
       pl.i += d;
       try { toast('Parte ' + (pl.i + 1) + ' de ' + pl.ids.length); } catch (e) { /* nada */ }
       // se sale de la repetición por el camino normal (reinicia el motor) y se entra en la siguiente
       window.__fenixLeaveOk = true;
       const lb = document.getElementById('button_leave'); if (lb) lb.click();
-      setTimeout(() => {
-        window.__fenixCurrentId = nid;
-        dispatch(setUserUploaded(true)); dispatch(setConnectHalves(false)); dispatch(setConnectedHalves(false));
-        setReplayId(null); waitingForSocket = true; waitingForStats = true;
-        fenixEnter(function () { replayFromSite(data); pl.busy = false; });
-      }, 800);
+      setTimeout(() => enterPart(nid, data, 2, () => { pl.busy = false; }), 900);
     } catch (e) { pl.busy = false; }
   }
   useEffect(() => { const h = () => { playNext(1); }; const st = (e) => { playNext(e && e.detail && e.detail.d < 0 ? -1 : 1); }; window.addEventListener('fenix-replay-end', h); window.addEventListener('fenix-replay-step', st); return () => { window.removeEventListener('fenix-replay-end', h); window.removeEventListener('fenix-replay-step', st); }; }, []); // eslint-disable-line
@@ -448,6 +462,7 @@ function Home() {
     const data = await getReplayData(id);
     if (!data) return;
     window.__fenixPlaylist = Array.isArray(chain) && chain.length > 1 && chain.indexOf(id) >= 0 ? { ids: chain.slice(), i: chain.indexOf(id), busy: false } : null;
+    if (window.__fenixPlaylist) { const pl = window.__fenixPlaylist; pl.busy = true; enterPart(id, data, 2, () => { pl.busy = false; }); return; }
     window.__fenixCurrentId = id;
     dispatch(setUserUploaded(true));
     dispatch(setConnectHalves(false))
