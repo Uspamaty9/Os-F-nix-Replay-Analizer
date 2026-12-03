@@ -20,14 +20,29 @@ async function runOne(job, item, ui) {
   const rep = window.__fenixRep; const canvas = (document.querySelector('.fenix-fit') || {}).parentElement && document.querySelector('.fenix-fit').parentElement.querySelector('canvas');
   if (!rep || !canvas || !canvas.captureStream || typeof MediaRecorder === 'undefined') throw new Error('Este dispositivo no permite grabar video desde la app.');
   const mime = MIMES.find((m) => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || '';
-  const rec = new MediaRecorder(canvas.captureStream(30), Object.assign({ videoBitsPerSecond: 4000000 }, mime ? { mimeType: mime } : {}));
+  // Se compone en un lienzo HD 1280x720 (con la cancha real centrada y un rótulo de la jugada) y es ese lienzo el que se graba.
+  const W = 1280, H = 720; const out = document.createElement('canvas'); out.width = W; out.height = H; const g = out.getContext('2d'); let cur = null, raf = 0, drawing = true;
+  const draw = () => {
+    if (!drawing) return; g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+    const sw = canvas.width || 1, sh = canvas.height || 1; const k = Math.min(W / sw, H / sh); const dw = sw * k, dh = sh * k;
+    try { g.imageSmoothingQuality = 'high'; g.drawImage(canvas, (W - dw) / 2, (H - dh) / 2, dw, dh); } catch (e) { /* sin copia posible */ }
+    if (cur) {
+      const col = cur.type === 'goal' ? '#C89A3D' : cur.type === 'save' ? '#4CAF7A' : cur.type === 'block' ? '#5B8DEF' : '#9aa0a6';
+      g.fillStyle = 'rgba(10,10,10,.78)'; g.fillRect(24, 22, 340, 84); g.fillStyle = col; g.fillRect(24, 22, 8, 84);
+      g.fillStyle = '#fff'; g.font = '800 30px Poppins, Arial, sans-serif'; g.fillText(cur.label, 46, 58); g.font = '600 20px Poppins, Arial, sans-serif'; g.fillStyle = '#ddd'; g.fillText((cur.clock || '') + (cur.who ? ' · ' + cur.who : ''), 46, 86);
+      if (cur.sc && job.names) { const t = (job.names.R || 'Rojo') + '  ' + cur.sc[0] + ' – ' + cur.sc[1] + '  ' + (job.names.B || 'Azul'); g.font = '800 26px Poppins, Arial, sans-serif'; const w = g.measureText(t).width + 40; g.fillStyle = 'rgba(10,10,10,.78)'; g.fillRect((W - w) / 2, H - 70, w, 46); g.fillStyle = '#fff'; g.fillText(t, (W - w) / 2 + 20, H - 37); }
+    }
+    raf = requestAnimationFrame(draw);
+  };
+  draw();
+  const rec = new MediaRecorder(out.captureStream(30), Object.assign({ videoBitsPerSecond: 10000000 }, mime ? { mimeType: mime } : {}));
   const chunks = []; rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
   const stopped = new Promise((res) => { rec.onstop = res; });
   const me = rep.me; const speed0 = me.pl; me.pl = 1; let cancelled = false; ui.onCancel(() => { cancelled = true; });
   rec.start(); rec.pause();
   try {
     for (let i = 0; i < item.clips.length && !cancelled; i++) {
-      const c = item.clips[i]; const t0 = Math.max(0, c.t0), t1 = Math.min(rep.len - 800, c.t1);
+      const c = item.clips[i]; cur = c; const t0 = Math.max(0, c.t0), t1 = Math.min(rep.len - 800, c.t1);
       ui.set('Jugada ' + (i + 1) + ' de ' + item.clips.length + ' · ' + c.label + ' · buscando el momento…');
       if (t1 <= t0) continue;
       rep.seek(t0); let guard = 0;
@@ -38,7 +53,7 @@ async function runOne(job, item, ui) {
       while (!cancelled && rep.t < t1 && performance.now() - w0 < maxMs) await wait(100);
       rec.pause();
     }
-  } finally { me.pl = speed0; }
+  } finally { me.pl = speed0; drawing = false; cancelAnimationFrame(raf); }
   try { rec.resume(); } catch (e) { /* ya parado */ }
   rec.stop(); await stopped;
   if (cancelled) return false;
@@ -71,18 +86,18 @@ export function installHlRunner() {
 }
 
 // Prepara el trabajo (agrupa las jugadas por repetición) y abre la primera.
-export function startHighlights({ clips, rec, name, openReplay }) {
+export function startHighlights({ clips, rec, name, openReplay, names }) {
   const ids = rec.replayIds && rec.replayIds.length ? rec.replayIds : [rec.replayId];
   const part = rec.parts[rec.partIdx]; const offs = part.offs || (ids.length === 1 ? [0] : null);
   if (!offs) return { error: 'Este partido unido se creó antes de esta versión. Deshaz la unión y vuelve a unirlo para sacar highlights reales.' };
   const by = ids.map((id, i) => ({ replayId: id, part: i, clips: [] }));
   clips.forEach((c) => {
     let i = 0; offs.forEach((o, k) => { if (o <= c.t0 + 1) i = k; }); const o = offs[i] || 0; const end = offs[i + 1] != null ? offs[i + 1] : Infinity;
-    by[i].clips.push({ t0: ((c.t0 - o) * 1000) / 60, t1: (Math.min(c.t1, end) - o) * 1000 / 60, label: c.label || '' });
+    by[i].clips.push({ t0: ((c.t0 - o) * 1000) / 60, t1: (Math.min(c.t1, end) - o) * 1000 / 60, label: c.label || '', type: c.type, clock: c.main && c.main.t != null ? Math.floor(c.main.t / 3600) + ':' + String(Math.floor(c.main.t / 60) % 60).padStart(2, '0') : '', who: c.main && c.main.who, sc: c.type === 'goal' && c.main && c.main.sc ? c.main.sc : null });
   });
   const queue = by.filter((b) => b.clips.length);
   if (!queue.length) return { error: 'No hay jugadas para esa selección.' };
-  window.__fenixHL = { name, queue };
+  window.__fenixHL = { name, queue, names };
   openReplay(queue[0].replayId, ids.length > 1 ? ids : undefined);
   return { ok: true };
 }

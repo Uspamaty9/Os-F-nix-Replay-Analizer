@@ -61,18 +61,21 @@ function Highlights({ model, m, rn, bn, openReplay }) {
   const [mode, setMode] = useState('all'); const [nick, setNick] = useState(''); const [prog, setProg] = useState(null); const cancel = useRef(false);
   const nicks = an.players.filter((p) => (p.team === 'R' || p.team === 'B') && (!ownSide || p.team === ownSide)).map((p) => p.nick);
   const who = nick || nicks[0] || '';
-  const clips = useMemo(() => pickClips(part, an, { ownSide, mode, nick: who }), [part, an, ownSide, mode, who]);
+  const allClips = useMemo(() => pickClips(part, an, { ownSide, mode, nick: who }), [part, an, ownSide, mode, who]);
+  const [off, setOff] = useState({}); const clips = allClips.filter((c) => !off[c.t0]);
+  const clock = (t) => { const s = Math.floor(t / 60); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   if (!part || !part.hl) return <Card title="Highlights"><p className="sc-note">Esta repetición se analizó antes de que la app guardara las jugadas con detalle. Ábrela de nuevo para analizarla otra vez y podrás generar sus highlights.</p></Card>;
   async function go() {
     if (!clips.length) { toast('No hay jugadas para esa selección'); return; }
     if (!(await askExport('Se abrirá la repetición REAL y se grabará solo esas ' + clips.length + ' jugadas (unos ' + Math.round(clipsSeconds(clips)) + ' s de video). Se graba en tiempo real: deja la app abierta y en pantalla hasta que termine.', 'Sí, grabar'))) return;
-    const r = startHighlights({ clips, rec, name: slug(rn + '-' + bn), openReplay });
+    const r = startHighlights({ clips, rec, name: slug(rn + '-' + bn), openReplay, names: { R: rn, B: bn } });
     if (r && r.error) toast(r.error);
   }
   return (
-    <Card title="Highlights" right={<span className="sc-sub">{clips.length} jugadas · ~{Math.round(clipsSeconds(clips))} s</span>}>
+    <Card title="Highlights" right={<span className="sc-sub">{clips.length}/{allClips.length} jugadas · ~{Math.round(clipsSeconds(clips))} s · HD</span>}>
       <Seg value={mode} onChange={setMode} options={[['all', 'Todo'], ['goals', 'Solo goles'], ['player', 'Un jugador']]} />
       {mode === 'player' && <Select label="Jugador" value={who} onChange={setNick} options={nicks.map((n) => [n, n])} />}
+      {allClips.length > 0 && <ul className="sc-list sc-hl-list">{allClips.map((c) => <li key={c.t0} className={off[c.t0] ? 'off' : ''} onClick={() => setOff((o) => ({ ...o, [c.t0]: !o[c.t0] }))}><span className={'sc-chk' + (off[c.t0] ? '' : ' on')}>{off[c.t0] ? '' : '✓'}</span><div className="mid"><b>{clock(c.main.t)} · {c.label}</b><small>{c.main.who || ''}{c.main.assist ? ' · asist. ' + c.main.assist : ''}{c.main.stopper ? ' · ' + (c.type === 'save' ? 'paró ' : 'bloqueó ') + c.main.stopper : ''}{c.events.length > 1 ? ' · +' + (c.events.length - 1) + ' jugada(s) pegadas' : ''}</small></div><span className="sc-sub">{Math.round(c.seconds)} s</span></li>)}</ul>}
       <p className="sc-note">{ownSide ? 'Solo jugadas de ' + (ownSide === 'R' ? rn : bn) + ': sus goles, tiros, y las paradas o bloqueos que hizo.' : 'Goles y mejores jugadas de ambos equipos.'} Cada jugada incluye unos segundos antes y después.</p>
       {<button className="sc-btn" disabled={!clips.length} onClick={go}>Grabar highlights de la repetición</button>}
     </Card>
