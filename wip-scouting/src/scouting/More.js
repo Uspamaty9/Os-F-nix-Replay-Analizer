@@ -5,6 +5,7 @@ import { Card, Empty, Hint, Sheet, Avatar, useConfirm, toast, saveFile, askExpor
 import { autoHlEnabled, setAutoHl } from './hlRunner';
 import { fmtDate, teamName, ownTeamId } from './model';
 import { pendingReplays } from './ingest';
+import { useTeamAssign } from './PickPlayers';
 
 const ICON = (d) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 
@@ -92,14 +93,17 @@ export function NewPlayersSheet({ model, ids, onClose }) {
   const own = ownTeamId(model);
   const [on, setOn] = useState(() => new Set(list.filter((p) => !p.ignored).map((p) => p.id)));
   const toggle = (id) => setOn((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const ta = useTeamAssign(model);
   async function save() {
-    await db.putMany('players', list.map((p) => ({ ...p, ignored: !on.has(p.id), teamId: on.has(p.id) && own && !p.teamId ? own : p.teamId, updatedAt: Date.now() })));
+    const tid = (await ta.resolve()) || own || '';
+    await db.putMany('players', list.map((p) => ({ ...p, ignored: !on.has(p.id), teamId: on.has(p.id) && tid && !p.teamId ? tid : p.teamId, updatedAt: Date.now() })));
     const pend = await db.getKv('pendingNewPlayers', []); await db.setKv('pendingNewPlayers', pend.filter((i) => !ids.includes(i)));
     toast(on.size + ' se analizan · ' + (list.length - on.size) + ' ignorados (se cambia en «Elegir»)'); onClose(true);
   }
   return (
     <Sheet title="Jugadores nuevos" onClose={() => onClose(false)} foot={<><button className="sc-btn ghost" onClick={() => onClose(false)}>Más tarde</button><button className="sc-btn" onClick={save}>Guardar ({on.size})</button></>}>
       <p className="sc-note" style={{ marginTop: 0 }}>Aparecieron {list.length} {list.length === 1 ? 'jugador nuevo' : 'jugadores nuevos'} en tus repeticiones. Marca los que son de tu equipo: {own ? 'se añadirán a «' + teamName(model, own) + '». ' : ''}Los demás se ignoran (no cuentan en ninguna cifra) y puedes cambiarlo cuando quieras.</p>
+      {ta.el}
       <div className="sc-selbar" style={{ marginTop: 8 }}><button className="sc-btn small ghost" onClick={() => setOn(new Set(list.map((p) => p.id)))}>Todos</button><button className="sc-btn small ghost" onClick={() => setOn(new Set())}>Ninguno</button></div>
       <ul className="sc-list">{list.map((p) => <li key={p.id} onClick={() => toggle(p.id)}><span className={'sc-check' + (on.has(p.id) ? ' on' : '')}>{on.has(p.id) ? '✓' : ''}</span><Avatar player={p} size={32} /><div className="mid"><b>{p.nick}</b><small>{on.has(p.id) ? 'De mi equipo' : 'Ignorar'}</small></div></li>)}</ul>
     </Sheet>

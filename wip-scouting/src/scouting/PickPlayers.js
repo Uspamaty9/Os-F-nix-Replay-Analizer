@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import * as db from './db';
 import { Empty, Avatar, Seg, Select, Sheet, useConfirm, toast } from './ui';
 import { normNick } from './ingest';
-import { teamName } from './model';
+import { teamName, ownTeamId } from './model';
 
 // Borrar jugadores: quita del análisis y de las listas. Sin partidos guardados se elimina del todo; con partidos se conservan los partidos,
 // pero el perfil (foto, notas, equipo, calificaciones) se borra y queda oculto (restaurable desde «Elegir» > «Borrados»). Devuelve los ids borrados o null.
@@ -20,10 +20,28 @@ export async function wipePlayers(model, list, confirm) {
   return ids;
 }
 
+
+// Equipo al que se asignan los jugadores marcados: uno existente o uno nuevo (si aún no hay equipo propio, el nuevo queda como equipo principal).
+export function useTeamAssign(model) {
+  const [teamId, setTeamId] = useState(() => ownTeamId(model) || ''); const [name, setName] = useState('');
+  const needNew = !model.teams.length || teamId === '__new';
+  const el = (
+    <div className="sc-form" style={{ marginTop: 6 }}>
+      {model.teams.length > 0 && <Select label="Asignar los marcados al equipo" value={teamId} onChange={setTeamId} placeholder="No cambiar de equipo" options={model.teams.map((t) => [t.id, t.name]).concat([['__new', '+ Crear equipo nuevo…']])} />}
+      {needNew && <input className="sc-search" placeholder="Nombre del equipo (p. ej. Os Fênix)" maxLength={30} value={name} onChange={(e) => setName(e.target.value)} />}
+    </div>);
+  // devuelve el id del equipo elegido (creándolo si hace falta) o '' si no se asigna ninguno
+  async function resolve() {
+    if (needNew) { const n = name.trim(); if (!n) return ''; const t = { id: db.uid('t'), name: n, color: '#C89A3D', own: !model.teams.some((x) => x.own), createdAt: Date.now(), updatedAt: Date.now() }; await db.put('teams', t); return t.id; }
+    return teamId || '';
+  }
+  return { el, resolve };
+}
+
 // Elegir qué jugadores se analizan: los no marcados siguen reconocidos pero no cuentan ni aparecen en ninguna lista.
 export function PickPlayers({ model, onClose, onCreate }) {
   const [q, setQ] = useState(''); const [hideNew, setHideNew] = useState(true); const [teamId, setTeamId] = useState(''); const [showDel, setShowDel] = useState(false);
-  const [confirm, confirmEl] = useConfirm();
+  const [confirm, confirmEl] = useConfirm(); const ta = useTeamAssign(model);
   const nDel = model.allPlayers.filter((p) => p.hidden).length;
   const [sel, setSel] = useState(() => new Set(model.allPlayers.filter((p) => !p.ignored).map((p) => p.id)));
   useEffect(() => { db.getKv('hideNewPlayers', true).then(setHideNew); }, []);
@@ -38,7 +56,8 @@ export function PickPlayers({ model, onClose, onCreate }) {
   }
   async function restore(list) { await db.putMany('players', list.map((p) => ({ ...p, hidden: false, updatedAt: Date.now() }))); toast('Jugadores restaurados (sin elegir)'); }
   async function save() {
-    const changed = model.allPlayers.filter((p) => !p.hidden && !!p.ignored !== !sel.has(p.id)).map((p) => ({ ...p, ignored: !sel.has(p.id), updatedAt: Date.now() }));
+    const tid = await ta.resolve();
+    const changed = model.allPlayers.filter((p) => !p.hidden && ((!!p.ignored !== !sel.has(p.id)) || (tid && sel.has(p.id) && p.teamId !== tid))).map((p) => ({ ...p, ignored: !sel.has(p.id), teamId: tid && sel.has(p.id) ? tid : p.teamId, updatedAt: Date.now() }));
     await db.setKv('hideNewPlayers', hideNew); await db.putMany('players', changed); toast(sel.size + ' jugadores se analizan'); onClose();
   }
   return (
@@ -51,6 +70,7 @@ export function PickPlayers({ model, onClose, onCreate }) {
         {(nDel > 0 || showDel) && <Seg value={showDel ? 'del' : 'act'} onChange={(v) => setShowDel(v === 'del')} options={[['act', 'Jugadores'], ['del', 'Borrados (' + nDel + ')']]} />}
         {!showDel ? <div className="sc-row wrap"><button className="sc-btn small ghost" onClick={() => setMany(rows, true)}>Marcar todos{q ? ' los de la búsqueda' : ''}</button><button className="sc-btn small ghost" onClick={() => setMany(rows, false)}>Quitar todos{q ? ' los de la búsqueda' : ''}</button><button className="sc-btn small danger" disabled={!rows.some((p) => !sel.has(p.id))} onClick={() => wipe(rows.filter((p) => !sel.has(p.id)))}>Borrar los no marcados</button></div>
           : <div className="sc-row wrap"><button className="sc-btn small" disabled={!rows.length} onClick={() => restore(rows)}>Restaurar todos</button></div>}
+        {ta.el}
         {model.teams.length > 0 && <Select label="Marcar solo los de un equipo" value={teamId} onChange={(v) => { setTeamId(v); if (v) setSel(new Set(model.allPlayers.filter((p) => p.teamId === v).map((p) => p.id))); }} placeholder="Elegir equipo…" options={model.teams.map((t) => [t.id, t.name])} />}
         <label className="sc-row"><input type="checkbox" checked={hideNew} onChange={(e) => setHideNew(e.target.checked)} /><span>Los jugadores nuevos que aparezcan en repeticiones quedan sin elegir hasta que los marque</span></label>
         <ul className="sc-list">{rows.map((p) => { const on = sel.has(p.id); return (
