@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import * as db from './db';
 import { BtnIc, Card, Kpi, Empty, Avatar, Seg, Select, Input, Sheet, Prov, useConfirm, toast, POSITIONS, pickFile, resizeImage, saveFile, askExport, slug, stamp } from './ui';
 import { LineChart, Radar, HBars } from './charts';
-import { ownTeamId, playerProfile, ratingAverage, criteriaAverage, rowHasRole, teamName, teamTag, fmtPct, fmtNum, fmtDate, EMPTY_FILTERS } from './model';
+import { ownTeamId, myTeams, playerProfile, ratingAverage, criteriaAverage, rowHasRole, teamName, teamTag, fmtPct, fmtNum, fmtDate, EMPTY_FILTERS } from './model';
 import { aggregateRows, CRITERIA, ROLE_SETS, ROLE_LABEL } from './analysis';
 import { buildPlayerReport } from './report';
 import { normNick } from './ingest';
@@ -46,7 +46,7 @@ export function PlayerEditor({ model, player, onClose, onSaved }) {
           <div><button className="sc-btn small" onClick={async () => { const fl = await pickFile('image/*'); if (fl) { try { set('avatar', await resizeImage(fl, 128)); } catch (e) { toast('No se pudo leer la imagen'); } } }}>Subir foto</button>{f.avatar && <button className="sc-btn small ghost" onClick={() => set('avatar', null)}>Quitar</button>}</div></div>
         <Input label="Nickname (como aparece en HaxBall)" value={f.nick} onChange={(v) => set('nick', v)} maxLength={32} />
         <Input label="Alias (otros nicks, separados por coma)" value={f.aliasText} onChange={(v) => set('aliasText', v)} />
-        <Select label="Equipo" value={f.teamId || ''} onChange={(v) => set('teamId', v)} placeholder="Sin equipo" options={model.teams.map((t) => [t.id, t.name])} />
+        <Select label="Equipo" value={f.teamId || ''} onChange={(v) => set('teamId', v)} placeholder="Sin equipo" options={myTeams(model).map((t) => [t.id, t.name])} />
         <Select label="Posición" value={f.position} onChange={(v) => set('position', v)} placeholder="Sin definir" options={POSITIONS.map((p) => [p, p])} />
         <label className="sc-field"><span>Notas</span><textarea rows={3} value={f.notes || ''} onChange={(e) => set('notes', e.target.value)} /></label>
         {!isNew && <>
@@ -89,7 +89,7 @@ export default function Players({ model, view, filters, nav, params }) {
         <input className="sc-search" placeholder="Buscar por nickname…" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="sc-grid2" style={{ marginBottom: 8 }}>
           <Select label="Ordenar por" value={sortBy} onChange={setSortBy} options={[['inv', 'Goles + asist.'], ['goals', 'Goles'], ['assists', 'Asistencias'], ['rating', 'Nota'], ['matches', 'Partidos'], ['name', 'Nombre']]} />
-          <Select label="Mostrar" value={teamF} onChange={setTeamF} placeholder="Todos" options={[['__fav', '★ Favoritos']].concat(model.teams.map((t) => [t.id, t.name]))} />
+          <Select label="Mostrar" value={teamF} onChange={setTeamF} placeholder="Todos" options={[['__fav', '★ Favoritos']].concat(myTeams(model).map((t) => [t.id, t.name]))} />
         </div>
         {ownTeamId(model) && (() => { const own = ownTeamId(model); const nOther = model.players.filter((p) => p.teamId !== own).length; return (teamF === own || nOther > 0) ? <p className="sc-note">{teamF === own ? 'Mostrando solo ' + teamName(model, own) + '. ' : ''}{nOther > 0 ? nOther + ' jugador(es) analizados no son de tu equipo. ' : ''}{teamF === own && <button className="sc-link" onClick={() => setTeamF('')}>Ver todos</button>}{teamF === own && nOther > 0 && ' · '}{nOther > 0 && <button className="sc-link" onClick={onlyMine}>Ocultarlos del análisis</button>}</p> : null; })()}
         {model.allPlayers.length > model.players.length && <p className="sc-note">{model.allPlayers.length - model.players.length} jugador(es) sin elegir no se cuentan.</p>}

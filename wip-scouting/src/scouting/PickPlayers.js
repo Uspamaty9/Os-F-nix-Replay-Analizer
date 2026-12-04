@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import * as db from './db';
 import { Empty, Avatar, Seg, Select, Sheet, useConfirm, toast } from './ui';
 import { normNick } from './ingest';
-import { teamName, ownTeamId } from './model';
+import { teamName, ownTeamId, myTeams } from './model';
 
 // Borrar jugadores: quita del análisis y de las listas. Sin partidos guardados se elimina del todo; con partidos se conservan los partidos,
 // pero el perfil (foto, notas, equipo, calificaciones) se borra y queda oculto (restaurable desde «Elegir» > «Borrados»). Devuelve los ids borrados o null.
@@ -24,10 +24,10 @@ export async function wipePlayers(model, list, confirm) {
 // Equipo al que se asignan los jugadores marcados: uno existente o uno nuevo (si aún no hay equipo propio, el nuevo queda como equipo principal).
 export function useTeamAssign(model) {
   const [teamId, setTeamId] = useState(() => ownTeamId(model) || ''); const [name, setName] = useState('');
-  const needNew = !model.teams.length || teamId === '__new';
+  const mine = myTeams(model); const needNew = !mine.length || teamId === '__new';
   const el = (
     <div className="sc-form" style={{ marginTop: 6 }}>
-      {model.teams.length > 0 && <Select label="Asignar los marcados al equipo" value={teamId} onChange={setTeamId} placeholder="No cambiar de equipo" options={model.teams.map((t) => [t.id, t.name]).concat([['__new', '+ Crear equipo nuevo…']])} />}
+      {mine.length > 0 && <Select label="Asignar los marcados al equipo" value={teamId} onChange={setTeamId} placeholder="No cambiar de equipo" options={mine.map((t) => [t.id, t.name]).concat([['__new', '+ Crear equipo nuevo…']])} />}
       {needNew && <input className="sc-search" placeholder="Nombre del equipo (p. ej. Os Fênix)" maxLength={30} value={name} onChange={(e) => setName(e.target.value)} />}
     </div>);
   // devuelve el id del equipo elegido (creándolo si hace falta) o '' si no se asigna ninguno
@@ -71,7 +71,7 @@ export function PickPlayers({ model, onClose, onCreate }) {
         {!showDel ? <div className="sc-row wrap"><button className="sc-btn small ghost" onClick={() => setMany(rows, true)}>Marcar todos{q ? ' los de la búsqueda' : ''}</button><button className="sc-btn small ghost" onClick={() => setMany(rows, false)}>Quitar todos{q ? ' los de la búsqueda' : ''}</button><button className="sc-btn small danger" disabled={!rows.some((p) => !sel.has(p.id))} onClick={() => wipe(rows.filter((p) => !sel.has(p.id)))}>Borrar los no marcados</button></div>
           : <div className="sc-row wrap"><button className="sc-btn small" disabled={!rows.length} onClick={() => restore(rows)}>Restaurar todos</button></div>}
         {ta.el}
-        {model.teams.length > 0 && <Select label="Marcar solo los de un equipo" value={teamId} onChange={(v) => { setTeamId(v); if (v) setSel(new Set(model.allPlayers.filter((p) => p.teamId === v).map((p) => p.id))); }} placeholder="Elegir equipo…" options={model.teams.map((t) => [t.id, t.name])} />}
+        {myTeams(model).length > 0 && <Select label="Marcar solo los de un equipo" value={teamId} onChange={(v) => { setTeamId(v); if (v) setSel(new Set(model.allPlayers.filter((p) => p.teamId === v).map((p) => p.id))); }} placeholder="Elegir equipo…" options={myTeams(model).map((t) => [t.id, t.name])} />}
         <label className="sc-row"><input type="checkbox" checked={hideNew} onChange={(e) => setHideNew(e.target.checked)} /><span>Los jugadores nuevos que aparezcan en repeticiones quedan sin elegir hasta que los marque</span></label>
         <ul className="sc-list">{rows.map((p) => { const on = sel.has(p.id); return (
           <li key={p.id} className={on ? 'sel' : ''} onClick={() => (showDel ? restore([p]) : toggle(p.id))}>{!showDel && <span className={'sc-check' + (on ? ' on' : '')}>{on ? '✓' : ''}</span>}<Avatar player={p} size={32} /><div className="mid"><b>{p.nick}</b><small>{showDel ? 'Toca para restaurar' : teamName(model, p.teamId, 'Sin equipo') + ' · ' + (model.seenCount.get(p.id) || 0) + ' partidos'}</small></div>{!showDel && <button className="sc-btn small ghost sc-del" aria-label={'Borrar a ' + p.nick} onClick={(e) => { e.stopPropagation(); wipe([p]); }}>Borrar</button>}</li>); })}</ul>

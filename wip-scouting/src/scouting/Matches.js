@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import * as db from './db';
 import { Card, Kpi, Empty, Avatar, Seg, Select, Input, Prov, Fold, useConfirm, toast, saveFile, askExport, slug, stamp } from './ui';
 import { NetworkGraph, StackBar } from './charts';
-import { toInputDate, passNetwork, teamName, fmtPct, fmtNum, fmtDate, fmtDur } from './model';
+import { toInputDate, passNetwork, teamName, fmtPct, fmtNum, fmtDate, fmtDur, isRival } from './model';
 import { suggestTeams, mergeMatches, undoMerge } from './ingest';
 import { matchXg, mmss } from './insights';
 import MergeSheet from './Merge';
@@ -89,6 +89,7 @@ function Detail({ model, m, nav, openReplay }) {
           <Input label="Fecha" type="date" value={dateStr} onChange={(v) => v && upd({ date: new Date(v + 'T12:00:00').getTime() })} />
           <Select label="Equipo rojo" value={rec.redTeamId || ''} onChange={(v) => upd({ redTeamId: v || null, teamAuto: false })} placeholder="Sin asignar" options={model.teams.map((t) => [t.id, t.name])} />
           <Select label="Equipo azul" value={rec.blueTeamId || ''} onChange={(v) => upd({ blueTeamId: v || null, teamAuto: false })} placeholder="Sin asignar" options={model.teams.map((t) => [t.id, t.name])} />
+          {(() => { const r = [rec.redTeamId, rec.blueTeamId].map((id) => model.teamById.get(id)).filter((t) => t && isRival(t)); return r.length ? <p className="sc-note" style={{ gridColumn: '1 / -1', margin: 0 }}>Rival: <b>{r.map((t) => t.name).join(' y ')}</b>. Solo es un recordatorio de contra quién jugaron; no se analiza.</p> : null; })()}
           <Select label="Temporada" value={rec.seasonId || ''} onChange={(v) => upd({ seasonId: v || null })} placeholder="Sin temporada" options={model.seasons.map((s) => [s.id, s.name])} />
           <Select label="Competición" value={rec.competitionId || ''} onChange={(v) => upd({ competitionId: v || null })} placeholder="Sin competición" options={comps.map((c) => [c.id, c.name])} />
           <Input label="Jornada / ronda" value={rec.round || ''} onChange={(v) => upd({ round: v })} placeholder="Ej. 3" />
