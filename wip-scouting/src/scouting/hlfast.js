@@ -1,3 +1,4 @@
+/* global VideoEncoder, VideoFrame */
 // Video de highlights RÁPIDO: dibuja cada cuadro desde los datos guardados y lo codifica con el codificador del dispositivo (WebCodecs),
 // sin esperar a que pase el tiempo real. Devuelve null si el dispositivo no permite este método (entonces se usa el grabador normal).
 import { drawFrame } from './highlights';
