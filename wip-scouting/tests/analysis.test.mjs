@@ -150,34 +150,19 @@ console.log('OK compactPart con muestras');
   const mg = mergeParts([c, c], [false, false]); assert.strictEqual(mg.react[mg.players.findIndex((p) => p.nick === 'A')].r[0], 2); void ia; }
 console.log('OK tiempo de reaccion');
 
-// Highlights: ataques peligrosos y tapadas de AMBOS equipos
+// Highlights (motor de eventos + selección)
 {
-  const { pickClips } = await import('../src/scouting/highlights.js');
-  const P = [{ nick: 'A1', team: 'R' }, { nick: 'A2', team: 'R' }, { nick: 'B1', team: 'B' }, { nick: 'GKB', team: 'B' }, { nick: 'GKA', team: 'R' }];
-  // R: A1→A2→A1 y dispara (tapa GKB); luego B: B1→GKB... B dispara y lo tapa GKA; luego R dispara suelto (sin racha)
-  const K = [[0, 100, 0, 600], [1, 160, 10, 660], [0, 220, 0, 720], [3, 330, 0, 780], [2, -100, 0, 2000], [3, -200, 0, 2050], [2, -300, 0, 2100], [4, -330, 0, 2150], [0, 100, 0, 4000], [3, 340, 0, 4050]];
-  const n = 600; const t = []; for (let i = 0; i < n; i++) t.push(i * 8); const hl = { gx: [-370, 370], t, b: t.flatMap(() => [0, 0]), p: {} };
-  const part = { players: P, kicks: K, shots: [[0, 2], [2, 6], [0, 8]], goals: [], breaks: [], hl };
-  const an = { players: [{ nick: 'GKB', role: 'GK', roleMix: [{ role: 'GK' }] }, { nick: 'GKA', role: 'GK', roleMix: [{ role: 'GK' }] }] };
-  const all = pickClips(part, an, { both: true, mode: 'all' });
-  const types = all.map((c) => c.main.type + ':' + c.team).join(',');
-  console.log('clips', types);
-  assert.ok(all.some((c) => c.type === 'save' && c.team === 'B'), 'tapada de GKB (equipo B)');
-  assert.ok(all.some((c) => c.type === 'save' && c.team === 'R'), 'tapada de GKA (equipo R)');
-  const r = pickClips(part, an, { team: 'R', mode: 'all' }); assert.ok(r.every((c) => c.events.some((e) => e.side === 'R' || e.stopSide === 'R')));
-  const att = pickClips(part, an, { both: true, types: ['attack'] }); assert.strictEqual(att.length, 0, 'ningún tiro suelto con racha');
-  const part2 = { ...part, kicks: K.slice(0, 3), shots: [[0, 2]] }; const at = pickClips(part2, an, { both: true, types: ['attack'] });
-  assert.strictEqual(at.length, 1); assert.ok(/Ataque peligroso · 3 toques/.test(at[0].label), at[0].label);
-  // Más jugadas ofensivas: contraataque, ataque elaborado sin tiro y pared
-  { const T = (n) => n * 60; const gap = 60;
-    const K2 = [[2, -200, 0, T(10)], [0, -250, 0, T(11)], [1, 0, 0, T(11) + gap], [0, 300, 0, T(11) + 2 * gap],            // 0 rival, 1-3 contraataque de R con tiro (ki 3)
-      [3, -300, 0, T(30)], [0, -100, 0, T(31)], [1, 0, 0, T(31) + gap], [0, 100, 0, T(31) + 2 * gap], [1, 180, 0, T(31) + 3 * gap], [0, 250, 0, T(31) + 4 * gap], // 4 rival, 5-9 ataque elaborado sin tiro
-      [2, 300, 0, T(50)], [0, 100, 0, T(51)], [1, 130, 0, T(51) + 40], [0, 160, 0, T(51) + 80]];                              // 10 rival, 11-13 pared A1-A2-A1
-    const part3 = { ...part, kicks: K2, shots: [[0, 3]], goals: [], breaks: [] };
-    const tt = (ty) => pickClips(part3, an, { both: true, types: [ty] });
-    const sv = tt('save'); assert.ok(sv.length === 1 && /contraataque/.test(sv[0].label), 'tapada tras contraataque: ' + sv.map((c) => c.label));
-    const ct = pickClips({ ...part3, kicks: K2.slice(0, 4) }, an, { both: true, types: ['counter'] }); assert.ok(ct.length === 1 && /Contraataque/.test(ct[0].label), 'contraataque sin parar');
-    const att = tt('attack'); assert.strictEqual(att.length, 1, 'ataque elaborado sin tiro'); assert.ok(/5 toques/.test(att[0].label), att[0].label);
-    assert.strictEqual(tt('combo').length, 1, 'pared'); console.log('OK contraataque, ataque elaborado y pared'); }
-  console.log('OK highlights ambos equipos');
+  const { detectEvents } = await import('../src/scouting/hl/events.js'); const { selectClips, optionsFor } = await import('../src/scouting/hl/select.js');
+  const OFF = 600; const mk = (l) => l.map(([p, x, y, t]) => [p, x, y, t, t + OFF]);
+  const players = [{ nick: 'A', team: 'R' }, { nick: 'B', team: 'R' }, { nick: 'GK', team: 'B' }, { nick: 'D', team: 'B' }];
+  const kicks = mk([[3, -100, 0, 100], [1, -300, 0, 200], [0, 0, 0, 300], [0, 250, 10, 400], [2, 330, 0, 430], [0, 200, 0, 1200], [1, 280, 0, 3000], [2, 340, 0, 3100]]);
+  const hl = { gx: [-340, 340], t: [3000, 3006, 3012, 3018, 3024, 3030], b: [200, 0, 280, 0, 320, 0, 339, 0, 345, 0, 350, 0], p: {} };
+  const part = { players, kicks, shots: [[0, 3], [0, 5]], goals: [{ ki: 6, s: 1, a: 0, f: 'R', own: false, sc: [1, 0] }], hl, ticks: 5000 };
+  const ev = detectEvents(part, { players: [{ nick: 'GK', role: 'GK', roleMix: [{ role: 'GK' }] }] });
+  const g = ev.events.find((e) => e.type === 'goal'); assert.strictEqual(g.f, 3000 + OFF + 24, 'el gol se ubica en el fotograma en que el balón cruza la línea');
+  assert.ok(ev.exact && ev.events.some((e) => e.type === 'save') && ev.events.some((e) => e.type === 'counter'));
+  assert.strictEqual(selectClips(ev.events, optionsFor('goals'), null).length, 1);
+  const cl = selectClips(ev.events, optionsFor('full'), [1e6]); for (let i = 1; i < cl.length; i++) assert.ok(cl[i].t0 >= cl[i - 1].t1, 'sin solapes');
+  const old = JSON.parse(JSON.stringify(part)); old.kicks.forEach((k) => k.pop()); assert.ok(!detectEvents(old, {}).exact, 'sin fotograma = aproximado');
+  console.log('OK highlights: eventos y selección');
 }

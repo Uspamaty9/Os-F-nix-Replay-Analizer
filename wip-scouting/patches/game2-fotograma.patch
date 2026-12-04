@@ -1,0 +1,21 @@
+--- a/src/game2.js	2026-12-04 00:46:44.331812606 -0500
++++ b/src/game2.js	2026-12-04 00:52:30.636229924 -0500
+@@ -5753,6 +5753,8 @@
+         null != this.fc && this.fc(b),
+         this.Dl();
+       this.Y++;
++      try { window.__fenixF = this.Y; } catch (e) { }  // fotograma real de la repetición (para ubicar eventos)
++      try { if (!window.__fenixBall || window.__fenixBall.me !== this) { var __fme = this; window.__fenixBall = function () { try { var d = __fme.T.ta.F[0].a; return [d.x, d.y, __fme.Y]; } catch (e) { return null; } }; window.__fenixBall.me = this; } } catch (e) { }  // posición del balón (pruebas de sincronía)
+       this.T.C(1)
+     }
+     try { if (this.fenixSeek) { var fc = window.performance.now() - this.fenixT0; this.fenixStep = Math.max(10000, Math.min(150000, (this.fenixStep || 10000) * 14 / Math.max(fc, 1))); } else this.fenixStep = 0; } catch (e) { this.fenixStep = 0; }
+@@ -7639,7 +7641,8 @@
+                       player: d.w,
+                       x: ball.x,
+                       y: ball.y,
+-                      t: match[match.length - 1].gameTicks
++                      t: match[match.length - 1].gameTicks,
++                      f: window.__fenixF
+                     });
+                     var __Mk = match[match.length - 1]; if (!__Mk.__rw) __Mk.__rw = [];
+                     if (__Mk.gameTicks - (__Mk.__rwLast == null ? -99 : __Mk.__rwLast) >= 15) { __Mk.__rwLast = __Mk.gameTicks; __Mk.__rw.push({ k: __Mk.kicks.length - 1, t: __Mk.gameTicks, team: d.ea.w, by: d.w, init: false, moving: {}, resp: {} }); }

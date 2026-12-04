@@ -60,7 +60,7 @@ export function compactPart(m) {
   const names = [], idx = {};
   const pi = (n) => { n = String(n); if (!(n in idx)) { idx[n] = names.length; names.push(n); } return idx[n]; };
   red.forEach(pi); blue.forEach(pi);
-  const kicks = (m.kicks || []).map((k) => (k.t != null ? [pi(k.player), r1(k.x), r1(k.y), k.t | 0] : [pi(k.player), r1(k.x), r1(k.y)]));
+  const kicks = (m.kicks || []).map((k) => (k.t != null ? (k.f != null ? [pi(k.player), r1(k.x), r1(k.y), k.t | 0, k.f | 0] : [pi(k.player), r1(k.x), r1(k.y), k.t | 0]) : [pi(k.player), r1(k.x), r1(k.y)]));
   // tiros a puerta: se enlazan con su toque (mismo jugador y misma posición del balón)
   const shots = []; let ptr = 0;
   (m.shots || []).forEach((s) => {
@@ -143,7 +143,7 @@ export function mergeParts(parts, swaps) {
     const off = out.kicks.length;
     if (off) out.breaks.push(off - 1);
     const offT = out.ticks | 0;
-    pt.kicks.forEach((k) => out.kicks.push(k.length > 3 ? [map[k[0]], k[1] * (flip ? -1 : 1), k[2] * (flip ? -1 : 1), k[3] + offT] : [map[k[0]], k[1] * (flip ? -1 : 1), k[2] * (flip ? -1 : 1)]));
+    pt.kicks.forEach((k) => out.kicks.push(k.length > 3 ? (k.length > 4 ? [map[k[0]], k[1] * (flip ? -1 : 1), k[2] * (flip ? -1 : 1), k[3] + offT, k[4]] : [map[k[0]], k[1] * (flip ? -1 : 1), k[2] * (flip ? -1 : 1), k[3] + offT]) : [map[k[0]], k[1] * (flip ? -1 : 1), k[2] * (flip ? -1 : 1)]));
     if (pt.react) { out.react = out.react || {}; Object.keys(pt.react).forEach((k) => { const i = map[k]; const o = out.react[i] || (out.react[i] = { m: new Array(14).fill(0), r: new Array(14).fill(0) }); ['m', 'r'].forEach((c) => pt.react[k][c].forEach((v, q) => { o[c][q] += v; })); }); }
     ['pos', 'hl'].forEach((key) => {
       const tr = pt[key]; if (!tr) return; const f = flip ? -1 : 1, n0 = out[key] ? out[key].t.length : 0;

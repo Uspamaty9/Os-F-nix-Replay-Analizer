@@ -1,13 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import * as db from './db';
-import { Card, Kpi, Empty, Avatar, Seg, Select, Input, Prov, Fold, useConfirm, toast, saveFile, askExport, slug, stamp } from './ui';
+import { Card, Empty, Seg, Select, Input, Prov, Fold, useConfirm, toast, saveFile, askExport, slug, stamp } from './ui';
 import { NetworkGraph, StackBar } from './charts';
 import { toInputDate, passNetwork, teamName, fmtPct, fmtNum, fmtDate, fmtDur, isRival } from './model';
 import { suggestTeams, mergeMatches, undoMerge } from './ingest';
 import { matchXg, mmss } from './insights';
 import MergeSheet from './Merge';
 import { buildMatchReport } from './report';
-import Highlights from './HighlightsCard';
+import HighlightsPanel from './HighlightsPanel';
 
 export default function Matches({ model, view, nav, params, openReplay }) {
   const sel = params && params.matchId && model.matchById.get(params.matchId);
@@ -100,7 +100,7 @@ function Detail({ model, m, nav, openReplay }) {
         {rec.parts.length > 1 && <><hr /><p className="sc-note">La repetición contiene {rec.parts.length} tramos. Se usa uno para las estadísticas del partido:</p><Seg value={String(rec.partIdx)} onChange={(v) => upd({ partIdx: +v })} options={rec.parts.map((p, i) => [String(i), 'Tramo ' + (i + 1) + ' · ' + p.scoreRed + '–' + p.scoreBlue + ' · ' + fmtDur(p.ticks)])} /></>}
       </Card>
       </Fold>
-      <Highlights model={model} m={m} rn={rn} bn={bn} openReplay={openReplay} />
+      <HighlightsPanel model={model} m={m} rn={rn} bn={bn} openReplay={openReplay} />
       <Card title="Comparativa de equipos"><div className="sc-vs">{cmpRows.map(([l, a, b, pv, fm]) => { const f = fm || ((v) => v); const na = typeof a === 'number' ? a : null, nb = typeof b === 'number' ? b : null; return <div key={l} className="row"><b className={na != null && nb != null && na > nb ? 'win' : ''}>{a == null ? '—' : f(a)}</b><span>{l}<Prov k={pv} /></span><b className={na != null && nb != null && nb > na ? 'win' : ''}>{b == null ? '—' : f(b)}</b></div>; })}</div>
         <div className="sc-legend"><span><i style={{ background: '#B23A48' }} />{rn}</span><span><i style={{ background: '#3A78B5' }} />{bn}</span></div>
         {R.possession != null && <StackBar parts={[{ label: rn, value: Math.round(R.possession * 100), color: '#B23A48' }, { label: bn, value: Math.round(B.possession * 100), color: '#3A78B5' }]} />}</Card>

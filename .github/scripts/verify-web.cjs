@@ -506,6 +506,48 @@ const [,, url, outDir, sampleDir] = process.argv;
         const mk = await page.evaluate(() => document.querySelectorAll('.timebar .marker.k1, .timebar .marker.k2').length);
         T('B2 Marcadores de gol en la barra', mk > 0, String(mk));
       } catch (e) { log('PRUEBA FALLIDA · B (velocidad/chat) · ' + String(e.message).slice(0, 160)); }
+      // ---- HL: highlights reconstruidos, con la repetición real ----
+      try {
+        const info = await page.evaluate(async () => { const r = await window.__fenixHLApi.current('full'); if (!r) return null; return { exact: r.exact, counts: r.counts, gx: r.gx, score: r.score, kicks: r.kicks, withFrame: r.withFrame, events: r.events.map(e => ({ id: e.id, type: e.type, f: e.f, ms: e.ms, kickF: e.kickF, crossed: e.crossed, clock: e.clock, conf: e.confidence })), clips: r.clips.map(c => ({ id: c.id, t0: c.t0, t1: c.t1, type: c.type, n: c.events.length })) }; });
+        log('HL datos: ' + JSON.stringify({ exact: info && info.exact, counts: info && info.counts, score: info && info.score, kicks: info && info.kicks, withFrame: info && info.withFrame, gx: info && info.gx }));
+        T('HL1 Hay eventos detectados con fotograma exacto del motor', !!info && info.events.length > 0 && info.exact && info.withFrame === info.kicks, JSON.stringify(info && { n: info.events.length, exact: info.exact, k: info.kicks, f: info.withFrame }));
+        const goals = info ? info.events.filter(e => e.type === 'goal') : [];
+        T('HL2 Los goles detectados coinciden con el marcador', !!info && goals.length === info.score[0] + info.score[1], goals.length + ' vs ' + (info && info.score));
+        const ids = info ? info.clips.map(c => c.id) : [];
+        let ordered = true, overlap = false; if (info) for (let i = 1; i < info.clips.length; i++) { if (info.clips[i].t0 < info.clips[i - 1].t0) ordered = false; if (info.clips[i].t0 < info.clips[i - 1].t1) overlap = true; }
+        T('HL3 Clips sin duplicados, ordenados y sin solaparse', !!info && new Set(ids).size === ids.length && ordered && !overlap && info.clips.every(c => c.t1 > c.t0), JSON.stringify({ n: ids.length, ordered, overlap }));
+        // sincronía: el balón cruza la línea de gol en el fotograma que dice el evento
+        const lines = [];
+        for (const g of goals.filter(g => g.crossed).slice(0, 3)) {
+          const r = await page.evaluate(async (a) => {
+            const rep = window.__fenixRep, me = rep.me; me.pl = 1; rep.seek(Math.max(0, a.ms - 2500)); let g0 = 0; while ((me.Fd >= 0 || rep.t < a.ms - 2800) && g0 < 600) { await new Promise(r => setTimeout(r, 50)); g0++; }
+            const line = Math.min(Math.abs(a.gx[0]), Math.abs(a.gx[1])); let hit = null; const t0 = performance.now();
+            while (performance.now() - t0 < 9000 && !hit) { await new Promise(r => requestAnimationFrame(r)); const b = window.__fenixBall && window.__fenixBall(); if (b && Math.abs(b[0]) >= line && b[2] > a.f - 200) hit = b[2]; }
+            return { hit, want: a.f };
+          }, { ms: g.ms, f: g.f, gx: info.gx });
+          lines.push(r);
+        }
+        log('HL sincronía goles (fotograma real vs evento): ' + JSON.stringify(lines));
+        T('HL4 El gol ocurre en el instante exacto que marca el evento (±0,35 s)', lines.length > 0 && lines.every(r => r.hit != null && Math.abs(r.hit - r.want) <= 21), JSON.stringify(lines));
+        // errores comunicados: sin clips y trabajo ocupado
+        const e1 = await page.evaluate(() => window.__fenixHLApi.start([], {}));
+        T('HL5 Sin clips seleccionados se avisa del motivo', !!e1 && !!e1.error, JSON.stringify(e1));
+        // grabación real de los primeros clips
+        const pick = info ? info.clips.slice(0, 2) : [];
+        const started = await page.evaluate(async (cl) => { const r = await window.__fenixHLApi.current('full'); const ch = r.clips.slice(0, 2).map(c => Object.assign({}, c, { selected: true })); return window.__fenixHLApi.start(ch, { fmt: 'h', quality: 'sd', container: 'webm' }); }, pick);
+        log('HL grabación iniciada: ' + JSON.stringify(started));
+        let modal = false; for (let i = 0; i < 100 && !modal; i++) { await page.waitForTimeout(2000); modal = await page.evaluate(() => !!document.querySelector('[data-hl=result]')); }
+        await page.screenshot({ path: path.join(outDir, 'shot-HL-resultado.png') });
+        const res = await page.evaluate(async () => {
+          const m = document.querySelector('[data-hl=result]'); if (!m) return null; const v = m.querySelector('video');
+          const dur = v ? await new Promise(r => { if (v.readyState >= 1 && isFinite(v.duration)) return r(v.duration); v.onloadedmetadata = () => r(v.duration); v.onerror = () => r(-1); setTimeout(() => r(-2), 8000); }) : -3;
+          const txt = m.innerText.replace(/\n/g, ' | '); const rep = window.__fenixHLReport || []; const b = Array.from(m.querySelectorAll('button')).find(x => /Descartar|Cerrar/.test(x.textContent)); if (b) b.click(); return { dur, txt, rep };
+        });
+        log('HL resultado: ' + JSON.stringify(res));
+        const want = pick.reduce((s, c) => s + (c.t1 - c.t0), 0) / 1000;
+        T('HL6 El video exportado se genera, se puede reproducir y dura lo previsto', !!res && res.dur > 0 && Math.abs(res.dur - want) < Math.max(2, want * 0.2), JSON.stringify({ dur: res && res.dur, want }));
+        T('HL7 Cada clip empieza y termina en su instante (±0,5 s)', !!res && res.rep.length === pick.length && res.rep.every((r, i) => r.ok && r.got && Math.abs(r.got[0] - r.want[0]) <= 500 && Math.abs(r.got[1] - r.want[1]) <= 600), JSON.stringify(res && res.rep));
+      } catch (e) { T('HL Highlights', false, String(e.message).slice(0, 220)); }
       await page.evaluate(() => document.getElementById('button_staty').click()); await page.waitForTimeout(2500);
       await page.screenshot({ path: path.join(outDir, 'shot-11-estadisticas.png') });
       log('Texto en estadísticas: ' + (await page.evaluate(() => document.body.innerText)).slice(0, 200).replace(/\s+/g, ' '));

@@ -27,5 +27,6 @@ window.__gen = function (seed, red, blue, nKicks) {
     }
     last = cur;
   }
+  m.kicks.forEach((k, i) => { k.t = i * 90; k.f = k.t + 600; });
   return m;
 };
