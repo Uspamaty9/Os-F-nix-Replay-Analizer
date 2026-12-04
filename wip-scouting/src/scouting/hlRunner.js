@@ -1,3 +1,4 @@
+/* global VideoEncoder */
 // Highlights REALES: abre la repetición verdadera en el motor, salta a cada jugada elegida y graba el propio canvas del juego.
 // Usa window.__fenixRep (parche game2-posicion): t (ms), len (ms), seek(t), me (motor: Fd = destino de salto, pl = velocidad).
 // El video se graba de corrido: entre jugadas el grabador se PAUSA mientras el motor salta, así el archivo solo trae las jugadas.
@@ -5,6 +6,7 @@ import { saveFile, toast } from './ui';
 import * as db from './db';
 import { analyzePart } from './analysis';
 import { pickClips } from './highlights';
+import { openSession, FAST_SIZE } from './hlfast';
 import { ownTeamId } from './model';
 
 const MIMES = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
@@ -20,22 +22,59 @@ function overlay() {
   return { set: (s) => { txt.textContent = s; }, onCancel: (f) => { b.onclick = f; }, remove: () => el.remove() };
 }
 
+function paint(g, W, H, canvas, cur, job) {
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+    const sw = canvas.width || 1, sh = canvas.height || 1; const k = Math.min(W / sw, H / sh); const dw = sw * k, dh = sh * k;
+    try { g.imageSmoothingQuality = 'high'; g.drawImage(canvas, (W - dw) / 2, (H - dh) / 2, dw, dh); } catch (e) { /* sin copia posible */ }
+    if (cur) {
+      const col = cur.type === 'goal' ? '#C89A3D' : cur.type === 'save' ? '#4CAF7A' : cur.type === 'block' ? '#5B8DEF' : cur.type === 'chance' ? '#E56B6F' : cur.type === 'attack' ? '#F29E4C' : '#9aa0a6';
+      g.fillStyle = 'rgba(10,10,10,.78)'; g.fillRect(24, 22, 340, 84); g.fillStyle = col; g.fillRect(24, 22, 8, 84);
+      g.fillStyle = '#fff'; g.font = '800 30px Poppins, Arial, sans-serif'; g.fillText(cur.label, 46, 58); g.font = '600 20px Poppins, Arial, sans-serif'; g.fillStyle = '#ddd'; g.fillText((cur.clock || '') + (cur.who ? ' · ' + cur.who : ''), 46, 86);
+      if (cur.sc && job.names) { const t = (job.names.R || 'Rojo') + '  ' + cur.sc[0] + ' – ' + cur.sc[1] + '  ' + (job.names.B || 'Azul'); g.font = '800 26px Poppins, Arial, sans-serif'; const w = g.measureText(t).width + 40; g.fillStyle = 'rgba(10,10,10,.78)'; g.fillRect((W - w) / 2, H - 70, w, 46); g.fillStyle = '#fff'; g.fillText(t, (W - w) / 2 + 20, H - 37); }
+    }
+}
+
+// Camino rápido: se avanza la repetición real cuadro a cuadro (sin esperar al tiempo real) y cada cuadro se codifica con el codificador del dispositivo.
+async function runFast(job, item, ui) {
+  const rep = window.__fenixRep; const frame = window.__fenixFrame; const host = document.querySelector('.fenix-fit'); const canvas = host && host.parentElement && host.parentElement.querySelector('canvas');
+  if (!rep || !frame || !canvas) return 'nofast';
+  const { W, H, FPS } = FAST_SIZE; const out = document.createElement('canvas'); out.width = W; out.height = H; const g = out.getContext('2d');
+  const ses = await openSession(out); if (!ses) return 'nofast';
+  const me = rep.me; const speed0 = me.pl; me.pl = 0; let cancelled = false; ui.onCancel(() => { cancelled = true; });
+  const dt = 1000 / FPS; const tick = () => new Promise((r) => setTimeout(r, 0));
+  try {
+    for (let i = 0; i < item.clips.length && !cancelled; i++) {
+      const c = item.clips[i]; const t0 = Math.max(0, c.t0), t1 = Math.min(rep.len - 800, c.t1); if (t1 <= t0) continue;
+      ui.set('Jugada ' + (i + 1) + ' de ' + item.clips.length + ' · ' + c.label + ' · buscando el momento…');
+      rep.seek(t0); let guard = 0;
+      while (!cancelled && guard < 1200 && (me.Fd >= 0 || Math.abs(rep.t - t0) > 200)) { await wait(60); guard++; if (me.Fd < 0 && rep.t < t0 - 200) rep.seek(t0); }
+      if (cancelled) break;
+      ui.set('Jugada ' + (i + 1) + ' de ' + item.clips.length + ' · ' + c.label + ' · procesando');
+      const n = Math.max(1, Math.round((t1 - t0) / dt));
+      for (let f = 0; f < n && !cancelled; f++) {
+        frame(dt); paint(g, W, H, canvas, c, job); await ses.frame();
+        if (f % 12 === 0) await tick();
+        if (rep.t >= rep.len - 50) break;
+      }
+      for (let k = 0; k < 6; k++) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); await ses.frame(); }
+    }
+  } catch (e) { ses.abort(); me.pl = speed0; throw e; }
+  me.pl = speed0;
+  if (cancelled) { ses.abort(); return false; }
+  const res = await ses.finish(); if (!res || res.bytes.length < 20000) throw new Error('El video salió vacío. Inténtalo de nuevo.');
+  await saveFile('Highlights-' + job.name + (job.queue.length > 1 ? '-parte' + (item.part + 1) : '') + '-' + stamp() + '.' + res.ext, res.mime, res.bytes);
+  return true;
+}
+
 async function runOne(job, item, ui) {
+  if (typeof window !== 'undefined' && window.__fenixFrame && typeof VideoEncoder !== 'undefined') { const r = await runFast(job, item, ui); if (r !== 'nofast') return r; }
   const rep = window.__fenixRep; const canvas = (document.querySelector('.fenix-fit') || {}).parentElement && document.querySelector('.fenix-fit').parentElement.querySelector('canvas');
   if (!rep || !canvas || !canvas.captureStream || typeof MediaRecorder === 'undefined') throw new Error('Este dispositivo no permite grabar video desde la app.');
   const mime = MIMES.find((m) => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || '';
   // Se compone en un lienzo HD 1280x720 (con la cancha real centrada y un rótulo de la jugada) y es ese lienzo el que se graba.
   const W = 1280, H = 720; const out = document.createElement('canvas'); out.width = W; out.height = H; const g = out.getContext('2d'); let cur = null, raf = 0, drawing = true;
   const draw = () => {
-    if (!drawing) return; g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-    const sw = canvas.width || 1, sh = canvas.height || 1; const k = Math.min(W / sw, H / sh); const dw = sw * k, dh = sh * k;
-    try { g.imageSmoothingQuality = 'high'; g.drawImage(canvas, (W - dw) / 2, (H - dh) / 2, dw, dh); } catch (e) { /* sin copia posible */ }
-    if (cur) {
-      const col = cur.type === 'goal' ? '#C89A3D' : cur.type === 'save' ? '#4CAF7A' : cur.type === 'block' ? '#5B8DEF' : '#9aa0a6';
-      g.fillStyle = 'rgba(10,10,10,.78)'; g.fillRect(24, 22, 340, 84); g.fillStyle = col; g.fillRect(24, 22, 8, 84);
-      g.fillStyle = '#fff'; g.font = '800 30px Poppins, Arial, sans-serif'; g.fillText(cur.label, 46, 58); g.font = '600 20px Poppins, Arial, sans-serif'; g.fillStyle = '#ddd'; g.fillText((cur.clock || '') + (cur.who ? ' · ' + cur.who : ''), 46, 86);
-      if (cur.sc && job.names) { const t = (job.names.R || 'Rojo') + '  ' + cur.sc[0] + ' – ' + cur.sc[1] + '  ' + (job.names.B || 'Azul'); g.font = '800 26px Poppins, Arial, sans-serif'; const w = g.measureText(t).width + 40; g.fillStyle = 'rgba(10,10,10,.78)'; g.fillRect((W - w) / 2, H - 70, w, 46); g.fillStyle = '#fff'; g.fillText(t, (W - w) / 2 + 20, H - 37); }
-    }
+    if (!drawing) return; paint(g, W, H, canvas, cur, job);
     raf = requestAnimationFrame(draw);
   };
   draw();

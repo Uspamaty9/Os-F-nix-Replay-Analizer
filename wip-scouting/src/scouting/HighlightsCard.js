@@ -63,7 +63,7 @@ export default function HighlightsCard({ model, m, rn, bn, openReplay }) {
   }
   async function real() {
     if (!clips.length) { toast('No hay jugadas para esa selección'); return; }
-    if (!(await askExport('Se abrirá la repetición REAL y se grabará solo esas ' + clips.length + ' jugadas (unos ' + Math.round(clipsSeconds(clips)) + ' s de video). Se graba en tiempo real: deja la app abierta y en pantalla hasta que termine.', 'Grabar'))) return;
+    if (!(await askExport('Se abrirá la repetición REAL y se sacarán solo esas ' + clips.length + ' jugadas (unos ' + Math.round(clipsSeconds(clips)) + ' s de video). ' + (fastOk ? 'El teléfono avanza la repetición cuadro a cuadro, más rápido que el tiempo real: deja la app abierta hasta que termine.' : 'Se graba en tiempo real: deja la app abierta y en pantalla hasta que termine.'), 'Empezar'))) return;
     const r = startHighlights({ clips, rec, name: slug(rn + '-' + bn), openReplay, names: { R: rn, B: bn } }); if (r && r.error) toast(r.error);
   }
   return (
@@ -75,11 +75,11 @@ export default function HighlightsCard({ model, m, rn, bn, openReplay }) {
         {view ? <Viewer clips={clips} env={env} onClose={() => setView(false)} /> : <button className="sc-btn" onClick={() => setView(true)}>▶ Ver las jugadas ahora</button>}
         <div className="sc-row wrap" style={{ marginTop: 8 }}>
           {prog ? <><span className="sc-sub">{prog}…</span><button className="sc-btn small ghost" onClick={() => { cancel.current = true; }}>Cancelar</button></> : <>
-            <button className="sc-btn small" onClick={fast} disabled={!fastOk} title={fastOk ? '' : 'Este dispositivo no permite el video rápido'}>⬇ Exportar video rápido</button>
-            <button className="sc-btn small ghost" onClick={real}>Grabar de la repetición real (lento)</button></>}
+            <button className="sc-btn small" onClick={real}>⬇ Video con la repetición real{fastOk ? ' (rápido)' : ' (en tiempo real)'}</button>
+            <button className="sc-btn small ghost" onClick={fast} disabled={!fastOk} title={fastOk ? '' : 'Este dispositivo no permite el video rápido'}>Video con cancha dibujada (instantáneo)</button></>}
         </div>
       </>}
-      <p className="sc-note">Se detectan goles, ocasiones claras (xG alto), ataques peligrosos (3 o más toques seguidos que acaban en tiro), tapadas de los porteros, bloqueos y tiros, de los dos equipos. El visor y el video rápido se dibujan con los datos guardados (no hace falta abrir la repetición); «real» graba la repetición del juego en tiempo real.</p>
+      <p className="sc-note">Se detectan, de los dos equipos: goles, ocasiones claras (xG alto), contraataques (recuperan y llegan al tiro en menos de 5 s), ataques (3 o más toques seguidos que acaban en tiro, o 4 o más que llegan al último tercio rival aunque no tiren), paredes, tapadas de los porteros, bloqueos y tiros. «Video con la repetición real» usa los gráficos del juego; «cancha dibujada» se genera al instante desde los datos guardados.</p>
     </Card>
   );
 }

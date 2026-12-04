@@ -19,4 +19,5 @@ python3 "$R/wip-tactics/integrate.py" "$P/index.js"               # pizarra sobr
 ( cd "$PRJ" && patch -p1 < "$R/wip-scouting/patches/game2-muestras.patch" )   # posiciones por segundo, tick de cada toque y x de las porterías
 ( cd "$PRJ" && patch -p1 < "$R/wip-scouting/patches/game2-posicion.patch" )   # el motor publica la posición de la repetición (marcas de eventos)
 ( cd "$PRJ" && patch -p1 < "$R/wip-scouting/patches/game2-retroceso.patch" )   # retroceder en la repetición adapta el salto a la velocidad del dispositivo
+( cd "$PRJ" && patch -p1 < "$R/wip-scouting/patches/game2-cuadro.patch" )   # avanzar la repetición cuadro a cuadro (highlights reales rápidos)
 rm -f "$OUT"; zip -qr "$OUT" haxball-replay-analyzer.github.io-react; echo "OK $OUT"; echo "$T" > /tmp/build-zip-last

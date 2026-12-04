@@ -168,5 +168,16 @@ console.log('OK tiempo de reaccion');
   const att = pickClips(part, an, { both: true, types: ['attack'] }); assert.strictEqual(att.length, 0, 'ningún tiro suelto con racha');
   const part2 = { ...part, kicks: K.slice(0, 3), shots: [[0, 2]] }; const at = pickClips(part2, an, { both: true, types: ['attack'] });
   assert.strictEqual(at.length, 1); assert.ok(/Ataque peligroso · 3 toques/.test(at[0].label), at[0].label);
+  // Más jugadas ofensivas: contraataque, ataque elaborado sin tiro y pared
+  { const T = (n) => n * 60; const gap = 60;
+    const K2 = [[2, -200, 0, T(10)], [0, -250, 0, T(11)], [1, 0, 0, T(11) + gap], [0, 300, 0, T(11) + 2 * gap],            // 0 rival, 1-3 contraataque de R con tiro (ki 3)
+      [3, -300, 0, T(30)], [0, -100, 0, T(31)], [1, 0, 0, T(31) + gap], [0, 100, 0, T(31) + 2 * gap], [1, 180, 0, T(31) + 3 * gap], [0, 250, 0, T(31) + 4 * gap], // 4 rival, 5-9 ataque elaborado sin tiro
+      [2, 300, 0, T(50)], [0, 100, 0, T(51)], [1, 130, 0, T(51) + 40], [0, 160, 0, T(51) + 80]];                              // 10 rival, 11-13 pared A1-A2-A1
+    const part3 = { ...part, kicks: K2, shots: [[0, 3]], goals: [], breaks: [] };
+    const tt = (ty) => pickClips(part3, an, { both: true, types: [ty] });
+    const sv = tt('save'); assert.ok(sv.length === 1 && /contraataque/.test(sv[0].label), 'tapada tras contraataque: ' + sv.map((c) => c.label));
+    const ct = pickClips({ ...part3, kicks: K2.slice(0, 4) }, an, { both: true, types: ['counter'] }); assert.ok(ct.length === 1 && /Contraataque/.test(ct[0].label), 'contraataque sin parar');
+    const att = tt('attack'); assert.strictEqual(att.length, 1, 'ataque elaborado sin tiro'); assert.ok(/5 toques/.test(att[0].label), att[0].label);
+    assert.strictEqual(tt('combo').length, 1, 'pared'); console.log('OK contraataque, ataque elaborado y pared'); }
   console.log('OK highlights ambos equipos');
 }

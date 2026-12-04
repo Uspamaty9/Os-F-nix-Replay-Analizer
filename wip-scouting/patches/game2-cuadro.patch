@@ -1,0 +1,26 @@
+--- a/src/game2.js
++++ b/src/game2.js
+@@ -5740,7 +5740,7 @@
+     this.Wh = a;
+     this.fenixT0 = a; this.fenixSeek = 0 < this.Fd;  // al retroceder, el salto se adapta a lo que aguanta el dispositivo (nunca menos que antes)
+     0 < this.Fd ? (this.Qb +=
+-      (this.fenixStep || 10000), this.Qb > this.Fd && (this.Qb = this.Fd, this.Fd = - 1)) : this.Qb += b * this.pl;
++      (this.fenixStep || 10000), this.Qb > this.Fd && (this.Qb = this.Fd, this.Fd = - 1)) : this.Qb += 0 < this.fenixDt ? this.fenixDt : b * this.pl;
+     a = this.mf * this.mh;
+     this.Qb > a && (this.Qb = a);
+     try { if (this.Qb >= a - 1 && a > 0) { if (!this.fenixEndSent) { this.fenixEndSent = 1; window.dispatchEvent(new Event('fenix-replay-end')); } } else this.fenixEndSent = 0; } catch (e) { }  // aviso de fin de repetición (para encadenar partidos unidos)
+@@ -7066,9 +7066,14 @@
+   },
+   bf: function () {
+     this.De = window.requestAnimationFrame(G(this, this.bf));
++    try { if (window.__fenixScr !== this) { var me = this; window.__fenixScr = this; window.__fenixFrame = function (dt) { me.fenixFrame(dt); }; } } catch (e) { }  // permite avanzar la repetición cuadro a cuadro (highlights rápidos)
+     this.ya.C();
+     this.Kc()
+   },
++  fenixFrame: function (dt) {
++    this.ya.fenixDt = dt; try { this.ya.C(); } finally { this.ya.fenixDt = 0; }
++    this.$c = window.performance.now(); this.sd++; this.uf(n.A.Tb.L()); 0 < this.ya.Fd || this.j.C(this.ya)
++  },
+   Kc: function () {
+     this.je.C();
+     var a = window.performance.now();

@@ -1,0 +1,22 @@
+// Highlights reales rápidos con un motor simulado (avanza por cuadros) → MP4 válido.
+const { chromium } = require('playwright'); const fs = require('fs'); const { execSync } = require('child_process'); const assert = require('assert');
+(async () => {
+  const b = await chromium.launch(); const page = await (await b.newContext()).newPage(); const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+  await page.goto('http://localhost:8765/fr.html');
+  const r = await page.evaluate(async () => {
+    const cv = document.getElementById('gc'); const g = cv.getContext('2d');
+    const me = { Qb: 1000, pl: 1, Fd: -1 }; let frames = 0;
+    const draw = () => { g.fillStyle = '#2d5a3a'; g.fillRect(0, 0, 800, 400); g.fillStyle = '#fff'; g.beginPath(); g.arc(40 + (me.Qb / 20) % 700, 200, 14, 0, 7); g.fill(); g.fillStyle = '#000'; g.font = '30px sans-serif'; g.fillText(String(Math.round(me.Qb)), 20, 40); };
+    window.__fenixFrame = (dt) => { me.Qb += dt; frames++; draw(); }; draw();
+    window.__fenixRep = { me, get t() { return me.Qb; }, len: 60000, seek(t) { me.Qb = t; me.Fd = -1; } };
+    window.__fenixCurrentId = 'r1'; window.__installHl();
+    window.__fenixHL = { name: 'test', names: { R: 'Os Fênix', B: 'Rival' }, queue: [{ replayId: 'r1', part: 0, clips: [{ t0: 5000, t1: 11000, label: 'GOL', type: 'goal', clock: '0:05', who: 'Kevin' }, { t0: 20000, t1: 24000, label: 'Tapada', type: 'save', clock: '0:20', who: 'GK' }] }] };
+    const t0 = performance.now(); for (let i = 0; i < 200 && window.__fenixHL; i++) await new Promise((r) => setTimeout(r, 200));
+    const s = (window.__saved || [])[0]; return { frames, ms: Math.round(performance.now() - t0), saved: s ? { name: s.name, mime: s.mime, b64: s.b64 } : null, left: !!window.__fenixHL, pl: me.pl };
+  });
+  assert.ok(r.saved, 'no se guardó video: ' + JSON.stringify({ ...r, saved: null })); assert.strictEqual(r.pl, 1, 'se restaura la velocidad');
+  fs.writeFileSync('/tmp/fr.mp4', Buffer.from(r.saved.b64, 'base64')); console.log('cuadros del motor', r.frames, 'en', r.ms, 'ms →', r.saved.name);
+  console.log(execSync('ffprobe -v error -show_entries stream=codec_name,width,height,nb_frames,duration -of default=nw=1 /tmp/fr.mp4').toString());
+  execSync('ffmpeg -v error -y -i /tmp/fr.mp4 -f null - 2>&1'); execSync('ffmpeg -v error -y -ss 1 -i /tmp/fr.mp4 -frames:v 1 /tmp/fr.png');
+  console.log('OK real rápido', JSON.stringify(errs)); await b.close();
+})();
