@@ -10,7 +10,7 @@ const { chromium } = require('playwright'); const assert = require('assert');
   await page.screenshot({ path: 'shots/hl-viewer.png', fullPage: true });
   await page.click('.sc-seg button:has-text("Rival")'); await page.waitForTimeout(300); const t2 = await page.locator('body').innerText(); assert.ok(/Jugada \d de \d/.test(t2) || /No hay jugadas/.test(t2));
   await page.click('.sc-seg button:has-text("Ambos")');
-  const dl = page.waitForEvent('download', { timeout: 20000 }).catch(() => null); await page.click('button:has-text("Exportar video rápido")'); const d = await dl;
+  const dl = page.waitForEvent('download', { timeout: 20000 }).catch(() => null); await page.click('button:has-text("cancha dibujada")'); const d = await dl;
   console.log('descarga', d ? d.suggestedFilename() : 'sin evento de descarga (puede usar otro canal)'); await page.waitForTimeout(2500);
   console.log('OK visor', JSON.stringify(errs)); await b.close();
 })();
