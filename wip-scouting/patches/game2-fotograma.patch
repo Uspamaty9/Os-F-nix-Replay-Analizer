@@ -5,7 +5,7 @@
          this.Dl();
        this.Y++;
 +      try { window.__fenixF = this.Y; } catch (e) { }  // fotograma real de la repetición (para ubicar eventos)
-+      try { if (!window.__fenixBall || window.__fenixBall.me !== this) { var __fme = this; window.__fenixBall = function () { try { var d = __fme.T.ta.F[0].a; return [d.x, d.y, __fme.Y]; } catch (e) { return null; } }; window.__fenixBall.me = this; } } catch (e) { }  // posición del balón (pruebas de sincronía)
++      try { if (!window.__fenixBallAt || window.__fenixBallAt.me !== this) { var __fme = this; window.__fenixBallAt = function () { try { var s = __fme.T, q = s.ta || (s.K && s.K.ta), d = q.F[0].a; return [d.x, d.y, __fme.Y]; } catch (e) { return null; } }; window.__fenixBallAt.me = this; } } catch (e) { }  // posición del balón (pruebas de sincronía)
        this.T.C(1)
      }
      try { if (this.fenixSeek) { var fc = window.performance.now() - this.fenixT0; this.fenixStep = Math.max(10000, Math.min(150000, (this.fenixStep || 10000) * 14 / Math.max(fc, 1))); } else this.fenixStep = 0; } catch (e) { this.fenixStep = 0; }

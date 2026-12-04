@@ -522,7 +522,7 @@ const [,, url, outDir, sampleDir] = process.argv;
           const r = await page.evaluate(async (a) => {
             const rep = window.__fenixRep, me = rep.me; me.pl = 1; rep.seek(Math.max(0, a.ms - 2500)); let g0 = 0; while ((me.Fd >= 0 || rep.t < a.ms - 2800) && g0 < 600) { await new Promise(r => setTimeout(r, 50)); g0++; }
             const line = Math.min(Math.abs(a.gx[0]), Math.abs(a.gx[1])); let hit = null; const t0 = performance.now();
-            while (performance.now() - t0 < 9000 && !hit) { await new Promise(r => requestAnimationFrame(r)); const b = window.__fenixBall && window.__fenixBall(); if (b && Math.abs(b[0]) >= line && b[2] > a.f - 200) hit = b[2]; }
+            while (performance.now() - t0 < 9000 && !hit) { await new Promise(r => requestAnimationFrame(r)); const b = window.__fenixBallAt && window.__fenixBallAt(); if (b && Math.abs(b[0]) >= line && b[2] > a.f - 200) hit = b[2]; }
             return { hit, want: a.f };
           }, { ms: g.ms, f: g.f, gx: info.gx });
           lines.push(r);
