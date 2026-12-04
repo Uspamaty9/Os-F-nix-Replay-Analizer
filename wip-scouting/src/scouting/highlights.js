@@ -2,35 +2,43 @@
 // Reglas tomadas de la guía pública de Spike: todos los goles + hasta 14 jugadas extra (paradas > bloqueos > tiros), con margen antes y después.
 // Entran jugadas de AMBOS equipos: goles, ocasiones claras (xG estimado alto), paradas, bloqueos y tiros.
 
-import { partXg } from './xg';
-const PRE_POST = { goal: [5, 4], save: [3.5, 3], chance: [4, 3], block: [3.5, 3], shot: [3.5, 3] };
-const PRIO = { goal: 5, save: 4, chance: 3, block: 2, shot: 1 };
-const LABEL = { goal: 'GOL', save: 'Parada', chance: 'Ocasión clara', block: 'Bloqueo', shot: 'Tiro a puerta' };
+import { partXg } from './xg.js';
+const PRE_POST = { goal: [5, 4], save: [5, 3], chance: [5, 3], attack: [5.5, 3], block: [3.5, 3], shot: [3.5, 3] };
+const PRIO = { goal: 5, save: 4, chance: 3, attack: 2.5, block: 2, shot: 1 };
+const LABEL = { goal: 'GOL', save: 'Tapada', chance: 'Ocasión clara', attack: 'Ataque peligroso', block: 'Bloqueo', shot: 'Tiro a puerta' };
+export const HL_TYPES = [['goal', 'Goles'], ['chance', 'Ocasiones'], ['attack', 'Ataques'], ['save', 'Tapadas'], ['block', 'Bloqueos'], ['shot', 'Tiros']];
 const CHANCE_XG = 0.3; // desde este xG estimado un tiro se considera ocasión clara
 const sideOf = (t) => (t === 'B' ? 'B' : 'R');
+// Racha de toques seguidos del mismo equipo que termina en el toque ki (sin cortes y con menos de 2,5 s entre toques)
+function chainAt(K, P, brk, ki, side) {
+  let j = ki; while (j > 0 && !brk.has(j - 1) && K[j - 1] && K[j] && K[j - 1][3] != null && K[j][3] != null && K[j][3] - K[j - 1][3] <= 150 && P[K[j - 1][0]] && sideOf(P[K[j - 1][0]].team) === side) j--;
+  return ki - j + 1;
+}
 
 // Devuelve los eventos candidatos del partido (con tick), ya filtrados por equipo propio y modo.
 export function pickClips(part, an, opts) {
-  const o = Object.assign({ ownSide: null, mode: 'all', nick: '', extras: 20 }, opts || {});
+  const o = Object.assign({ ownSide: null, team: null, both: false, types: null, mode: 'all', nick: '', extras: 20 }, opts || {}); // team = 'R'|'B' fuerza un equipo; both = ambos equipos aunque haya equipo propio
+  const fside = o.team || (o.both ? null : o.ownSide); const brk = new Set(part.breaks || []);
   const hl = part && part.hl; if (!hl || !hl.t || !hl.t.length) return [];
   const P = part.players || [], K = part.kicks || [];
   const roleOf = (nick) => { const r = (an && an.players || []).find((p) => p.nick === nick); return r ? (r.roleMix && r.roleMix.some((q) => q.role === 'GK') ? 'GK' : r.role) : null; };
   const ev = []; const goalKi = new Set(); const xgBy = new Map(); try { const x = partXg(part); if (x) x.shots.forEach((s) => xgBy.set(s.ki, s.xg)); } catch (e) { /* sin posiciones */ }
   (part.goals || []).forEach((g) => {
     if (g.ki < 0 || !K[g.ki] || K[g.ki][3] == null) return; goalKi.add(g.ki);
-    ev.push({ type: 'goal', own: !!g.own, t: K[g.ki][3], side: g.f, who: P[g.s] && P[g.s].nick, assist: g.a >= 0 && P[g.a] ? P[g.a].nick : '', sc: g.sc, actors: [P[g.s] && P[g.s].nick, g.a >= 0 && P[g.a] ? P[g.a].nick : null] });
+    ev.push({ type: 'goal', chain: chainAt(K, P, brk, g.ki, g.f), own: !!g.own, t: K[g.ki][3], side: g.f, who: P[g.s] && P[g.s].nick, assist: g.a >= 0 && P[g.a] ? P[g.a].nick : '', sc: g.sc, actors: [P[g.s] && P[g.s].nick, g.a >= 0 && P[g.a] ? P[g.a].nick : null] });
   });
   (part.shots || []).forEach((sh) => {
     const ki = sh[1]; if (ki < 0 || goalKi.has(ki) || !K[ki] || K[ki][3] == null) return;
     const shooter = P[sh[0]]; if (!shooter) return; const side = sideOf(shooter.team); const k2 = K[ki + 1]; const p2 = k2 ? P[k2[0]] : null;
     let type = 'shot', stopper = null, stopSide = null;
     if (p2 && (p2.team === 'R' || p2.team === 'B') && sideOf(p2.team) !== side) { type = roleOf(p2.nick) === 'GK' ? 'save' : 'block'; stopper = p2.nick; stopSide = sideOf(p2.team); }
-    const xg = xgBy.get(ki) || 0; if (type === 'shot' && xg >= CHANCE_XG) type = 'chance';
-    ev.push({ type, t: K[ki][3], side, who: shooter.nick, stopper, stopSide, x: K[ki][1], xg, actors: [shooter.nick, stopper] });
+    const xg = xgBy.get(ki) || 0; const chain = chainAt(K, P, brk, ki, side); if (type === 'shot' && xg >= CHANCE_XG) type = 'chance'; else if (type === 'shot' && chain >= 3) type = 'attack';
+    ev.push({ type, chain, t: K[ki][3], side, who: shooter.nick, stopper, stopSide, x: K[ki][1], xg, actors: [shooter.nick, stopper] });
   });
   let list = ev.filter((e) => {
-    if (o.ownSide && !(e.side === o.ownSide || e.stopSide === o.ownSide)) return false; // solo jugadas de mi equipo
-    if (o.ownSide && e.type === 'goal' && e.side !== o.ownSide) return false;
+    if (o.types && !o.types.includes(e.type)) return false;
+    if (fside && !(e.side === fside || e.stopSide === fside)) return false; // solo jugadas del equipo elegido
+    if (fside && e.type === 'goal' && e.side !== fside) return false;
     if (o.mode === 'goals') return e.type === 'goal';
     if (o.mode === 'player') return e.actors.includes(o.nick);
     return true;
@@ -41,7 +49,7 @@ export function pickClips(part, an, opts) {
   const rest = list.filter((e) => e.type !== 'goal').sort(rank);
   const cap = o.mode === 'player' ? 30 : o.extras;
   let extras = [];
-  if (o.mode !== 'goals') { if (o.mode === 'player' || o.ownSide) extras = rest.slice(0, cap); else { const half = Math.ceil(cap / 2); const by = { R: [], B: [] }; rest.forEach((e) => { const s = e.type === 'save' || e.type === 'block' ? e.stopSide || e.side : e.side; if (by[s] && by[s].length < half) by[s].push(e); }); extras = by.R.concat(by.B); } }
+  if (o.mode !== 'goals') { if (o.mode === 'player' || fside) extras = rest.slice(0, cap); else { const half = Math.ceil(cap / 2); const by = { R: [], B: [] }; rest.forEach((e) => { const s = e.type === 'save' || e.type === 'block' ? e.stopSide || e.side : e.side; if (by[s] && by[s].length < half) by[s].push(e); }); extras = by.R.concat(by.B); } }
   const chosen = goals.concat(extras).sort((a, b) => a.t - b.t);
   // ventanas, fusionando las que se pisan
   const clips = [];
@@ -50,7 +58,7 @@ export function pickClips(part, an, opts) {
     if (last && t0 <= last.t1) { last.t1 = Math.max(last.t1, t1); if (PRIO[e.type] > PRIO[last.type]) { last.type = e.type; last.main = e; } last.events.push(e); } else clips.push({ t0, t1, type: e.type, main: e, events: [e] });
   });
   // solo clips con datos suficientes (partidos analizados antes de esta versión no los tienen)
-  return clips.filter((c) => { let n = 0; for (let i = 0; i < hl.t.length; i++) if (hl.t[i] >= c.t0 && hl.t[i] <= c.t1) n++; return n >= 8; }).map((c) => Object.assign(c, { label: LABEL[c.type] + (c.type === 'goal' && c.main.own ? ' (autogol)' : ''), seconds: (c.t1 - c.t0) / 60 }));
+  return clips.filter((c) => { let n = 0; for (let i = 0; i < hl.t.length; i++) if (hl.t[i] >= c.t0 && hl.t[i] <= c.t1) n++; return n >= 8; }).map((c) => Object.assign(c, { team: c.main.type === 'save' ? c.main.stopSide : c.main.side, label: LABEL[c.type] + (c.type === 'goal' && c.main.own ? ' (autogol)' : '') + (c.type === 'attack' && c.main.chain ? ' · ' + c.main.chain + ' toques' : ''), seconds: (c.t1 - c.t0) / 60 }));
 }
 
 export const clipsSeconds = (clips) => clips.reduce((s, c) => s + c.seconds + 0.35, 0);

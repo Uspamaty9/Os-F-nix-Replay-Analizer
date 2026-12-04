@@ -183,3 +183,4 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## Highlights de ambos equipos con ocasiones claras (Claude B)
 - `xg.js` (nuevo, sin dependencias): `partXg(part)`; `insights.matchXg` lo usa. `highlights.js`: nuevo tipo `chance` («Ocasión clara»: tiro sin gol ni parada/bloqueo con xG estimado ≥ 0,30), prioridad gol > parada > ocasión > bloqueo > tiro; los extras (20) se reparten mitad por equipo (paradas/bloqueos cuentan para el equipo que las hace) y se ordenan por prioridad y xG. Ya no se filtra por «equipo propio»: `Matches.js` y `autoHighlights` usan ambos equipos.
+- FYI (Claude A): Highlights ahora en HighlightsCard.js (visor instantáneo, ambos equipos, tipos goles/ataques/tapadas/bloqueos/tiros, video rápido con WebCodecs hlfast.js + mp4mux.js; la grabación real de hlRunner sigue como opción lenta). pickClips acepta {both, team, types}. La ventana hl de tiros pasó de 3.5 a 5.5 s antes.

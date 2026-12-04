@@ -139,7 +139,7 @@ console.log('OK nota rapida y MVP');
   const shotK = { player: 'A', x: 50, y: 0, t: 3000 };
   const m = { redTeam: ['A'], blueTeam: ['B'], player: [{ nick: 'A', nation: '' }, { nick: 'B', nation: '' }], gameTicks: 7200, scoreRed: 1, scoreBlue: 0, kicks: [{ player: 'B', x: 0, y: 0, t: 100 }, shotK], shots: [{ player: 'A', from: { x: 50, y: 0 } }], goals: [{ scorer: 'A', for: 'Red', shot: shotK, currentScore: [1, 0] }], passes: [], changes: [], thirds: [1, 1, 1], samp, gx: [-370, 370] };
   const c = compactPart(m); assert.ok(c.pos && c.pos.t.length === 121 && c.pos.t.every((t) => t % 60 === 0), 'pos a 1/s');
-  assert.ok(c.hl && c.hl.t.length > 50 && c.hl.t.length < 120 && c.hl.t[0] >= 3000 - 5 * 60 - 6 && c.hl.t[c.hl.t.length - 1] <= 3000 + 4 * 60 + 6, 'hl solo alrededor del gol: ' + (c.hl && c.hl.t.length));
+  assert.ok(c.hl && c.hl.t.length > 50 && c.hl.t.length < 120 && c.hl.t[0] >= 3000 - 5.5 * 60 - 6 && c.hl.t[c.hl.t.length - 1] <= 3000 + 4 * 60 + 6, 'hl solo alrededor del gol: ' + (c.hl && c.hl.t.length));
   assert.strictEqual(c.kicks[1][3], 3000); }
 console.log('OK compactPart con muestras');
 // tiempo de reacción: agregación por jugador (compañero vs rival) y fusión
@@ -149,3 +149,24 @@ console.log('OK compactPart con muestras');
   assert.strictEqual(r.rival.n, 2); assert.strictEqual(r.rival.avgMs, 200); assert.strictEqual(r.rival.noneRate, 0.5); assert.strictEqual(r.rival.movingRate, 1 / 3); assert.strictEqual(r.mate.avgMs, 100);
   const mg = mergeParts([c, c], [false, false]); assert.strictEqual(mg.react[mg.players.findIndex((p) => p.nick === 'A')].r[0], 2); void ia; }
 console.log('OK tiempo de reaccion');
+
+// Highlights: ataques peligrosos y tapadas de AMBOS equipos
+{
+  const { pickClips } = await import('../src/scouting/highlights.js');
+  const P = [{ nick: 'A1', team: 'R' }, { nick: 'A2', team: 'R' }, { nick: 'B1', team: 'B' }, { nick: 'GKB', team: 'B' }, { nick: 'GKA', team: 'R' }];
+  // R: A1→A2→A1 y dispara (tapa GKB); luego B: B1→GKB... B dispara y lo tapa GKA; luego R dispara suelto (sin racha)
+  const K = [[0, 100, 0, 600], [1, 160, 10, 660], [0, 220, 0, 720], [3, 330, 0, 780], [2, -100, 0, 2000], [3, -200, 0, 2050], [2, -300, 0, 2100], [4, -330, 0, 2150], [0, 100, 0, 4000], [3, 340, 0, 4050]];
+  const n = 600; const t = []; for (let i = 0; i < n; i++) t.push(i * 8); const hl = { gx: [-370, 370], t, b: t.flatMap(() => [0, 0]), p: {} };
+  const part = { players: P, kicks: K, shots: [[0, 2], [2, 6], [0, 8]], goals: [], breaks: [], hl };
+  const an = { players: [{ nick: 'GKB', role: 'GK', roleMix: [{ role: 'GK' }] }, { nick: 'GKA', role: 'GK', roleMix: [{ role: 'GK' }] }] };
+  const all = pickClips(part, an, { both: true, mode: 'all' });
+  const types = all.map((c) => c.main.type + ':' + c.team).join(',');
+  console.log('clips', types);
+  assert.ok(all.some((c) => c.type === 'save' && c.team === 'B'), 'tapada de GKB (equipo B)');
+  assert.ok(all.some((c) => c.type === 'save' && c.team === 'R'), 'tapada de GKA (equipo R)');
+  const r = pickClips(part, an, { team: 'R', mode: 'all' }); assert.ok(r.every((c) => c.events.some((e) => e.side === 'R' || e.stopSide === 'R')));
+  const att = pickClips(part, an, { both: true, types: ['attack'] }); assert.strictEqual(att.length, 0, 'ningún tiro suelto con racha');
+  const part2 = { ...part, kicks: K.slice(0, 3), shots: [[0, 2]] }; const at = pickClips(part2, an, { both: true, types: ['attack'] });
+  assert.strictEqual(at.length, 1); assert.ok(/Ataque peligroso · 3 toques/.test(at[0].label), at[0].label);
+  console.log('OK highlights ambos equipos');
+}
