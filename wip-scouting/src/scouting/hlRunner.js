@@ -67,7 +67,8 @@ let bgc = null;
 function paint(g, W, H, canvas, seg, job, L, fade, now) {
   const u = W / 1280, vert = L.vert; const cur = seg && seg.c; const slow = !!(seg && seg.slow);
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-  const sw = canvas.width || 1, sh = canvas.height || 1; const kc = Math.max(W / sw, H / sh), kf = Math.min(W / sw, H / sh); const Z = ({ near: 1, mid: 0.5, far: 0 })[job.opts.frame] != null ? ({ near: 1, mid: 0.5, far: 0 })[job.opts.frame] : 0.5; const k = kf + (kc - kf) * Z; const dw = sw * k, dh = sh * k; // encuadre: «cerca» llena todo el video (recorta), «lejos» muestra todo el campo; en medio se aleja un poco
+  const sw = canvas.width || 1, sh = canvas.height || 1; const kc = Math.max(W / sw, H / sh), kf = Math.min(W / sw, H / sh); const fr = job.opts.frame || 'mid'; const k = fr === 'near' ? kc : fr === 'far' ? kf : Math.min(kc, H / sh); // cerca: llena el video (recorta); normal: NUNCA recorta arriba ni abajo (se ven las dos bandas/líneas laterales de la cancha); lejos: imagen entera
+  const Z = k >= kc - 1e-6 ? 1 : 0; const dw = sw * k, dh = sh * k; // encuadre: «cerca» llena todo el video (recorta), «lejos» muestra todo el campo; en medio se aleja un poco
   try {
     g.imageSmoothingQuality = 'high';
     if (Z < 1 && (dw < W - 1 || dh < H - 1)) { // los bordes se rellenan con la misma imagen ampliada y difuminada (se reduce y se vuelve a ampliar)

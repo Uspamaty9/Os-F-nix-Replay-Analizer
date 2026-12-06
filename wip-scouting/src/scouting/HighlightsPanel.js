@@ -76,7 +76,7 @@ export default function HighlightsPanel({ model, m, rn, bn, openReplay }) {
         <p className="sc-note">Orientación</p><Seg value={fmt} onChange={setFmt} options={[['h', 'Horizontal 16:9'], ['v', 'Vertical 9:16']]} />
         <p className="sc-note">Calidad (≈ {sizeMB} MB con lo seleccionado)</p><Seg value={quality} onChange={setQuality} options={Object.keys(QUALITY).map((k) => [k, QUALITY[k].name])} />
         <p className="sc-note">Fluidez</p><Seg value={fps} onChange={setFps} options={[[30, '30 fps'], [60, '60 fps (si el dispositivo puede)']]} />
-        <p className="sc-note">Encuadre (cuánto campo se ve)</p><Seg value={frame} onChange={setFrame} options={[['near', 'Cerca'], ['mid', 'Normal'], ['far', 'Todo el campo']]} />
+        <p className="sc-note">Encuadre (cuánto campo se ve)</p><Seg value={frame} onChange={setFrame} options={[['near', 'Cerca (llena)'], ['mid', 'Cancha entera (arriba y abajo)'], ['far', 'Imagen completa']]} />
         <p className="sc-note">Cámara lenta en los goles</p><Seg value={slow ? 'on' : 'off'} onChange={(v) => setSlow(v === 'on')} options={[['on', 'Sí (repite cada gol a 0,5×)'], ['off', 'No']]} />
         <p className="sc-note">Orden de los clips</p><Seg value={order} onChange={setOrder} options={[['chrono', 'Cronológico'], ['tv', 'Estilo TV (goles al final)']]} />
         <p className="sc-note">Archivo</p><Seg value={container} onChange={setContainer} options={[['mp4', fastOk ? 'MP4 · inmediato' : 'MP4'], ['webm', 'WebM · en tiempo real']]} />
