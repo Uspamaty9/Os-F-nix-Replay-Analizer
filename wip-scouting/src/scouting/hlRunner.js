@@ -61,7 +61,7 @@ function scoreAt(job, c, now) {
 function paint(g, W, H, canvas, seg, job, L, fade, now) {
   const u = W / 1280, vert = L.vert; const cur = seg && seg.c; const slow = !!(seg && seg.slow);
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-  const sw = canvas.width || 1, sh = canvas.height || 1; const k = Math.min(W / sw, L.gh / sh); const dw = sw * k, dh = sh * k;
+  const sw = canvas.width || 1, sh = canvas.height || 1; const k = Math.max(W / sw, L.gh / sh); const dw = sw * k, dh = sh * k; // «cubrir»: la imagen llena todo el video (recorta lo que sobra por los lados o arriba/abajo) en horizontal y en vertical
   try { g.imageSmoothingQuality = 'high'; g.drawImage(canvas, (W - dw) / 2, L.gy + (L.gh - dh) / 2, dw, dh); } catch (e) { /* sin copia posible */ }
   if (cur) {
     const m = cur.main || {}; const col = (m.type === 'goal' && '#C89A3D') || (m.type === 'save' && '#4CAF7A') || (m.type === 'block' && '#5B8DEF') || (m.type === 'chance' && '#E0803A') || (m.type === 'counter' && '#B06BD6') || (m.type === 'attack' && '#F29E4C') || (m.type === 'combo' && '#26A69A') || '#9aa0a6';
@@ -79,7 +79,7 @@ function paint(g, W, H, canvas, seg, job, L, fade, now) {
 
 function layout(job, W, H) {
   const vert = job.opts.fmt === 'v';
-  return vert ? { vert, gy: Math.round(H * 0.18), gh: Math.round(H * 0.64) } : { vert, gy: 0, gh: H };
+  return { vert, gy: 0, gh: H };
 }
 
 // Tramos a grabar: cada clip (opcionalmente reordenado «estilo TV»: de menos a más importante, goles al final) y, si se pide, la repetición de cada gol a cámara lenta.
