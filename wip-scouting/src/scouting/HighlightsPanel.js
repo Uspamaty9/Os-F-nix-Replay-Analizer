@@ -15,7 +15,7 @@ function Stepper({ label, value, onChange, min, max, step, unit }) {
 export default function HighlightsPanel({ model, m, rn, bn, openReplay }) {
   const { rec, an } = m; const part = rec.parts[rec.partIdx];
   const [mode, setMode] = useState('best'); const [length, setLength] = useState('normal'); const [custom, setCustom] = useState({ types: ['goal', 'save', 'chance'], maxClips: 10, maxSeconds: 120, pre: 5, post: 3, team: 'both' });
-  const [fmt, setFmt] = useState('h'); const [quality, setQuality] = useState('hd'); const [container, setContainer] = useState('webm');
+  const [fmt, setFmt] = useState('h'); const [quality, setQuality] = useState('hd'); const fastOk = typeof VideoEncoder !== 'undefined'; const [container, setContainer] = useState('mp4');
   const [off, setOff] = useState({}); const [adj, setAdj] = useState({}); const [slow, setSlow] = useState(true); const [order, setOrder] = useState('chrono'); const [err, setErr] = useState(''); const [starting, setStarting] = useState(false);
   const det = useMemo(() => { try { return detectEvents(part, an); } catch (e) { return { events: [], counts: {}, exact: false, notes: [], error: String((e && e.message) || e) }; } }, [part, an]);
   const matchSec = (part.ticks || (part.kicks && part.kicks.length ? part.kicks[part.kicks.length - 1][3] : 0)) / 60;
@@ -77,8 +77,8 @@ export default function HighlightsPanel({ model, m, rn, bn, openReplay }) {
         <p className="sc-note">Calidad</p><Seg value={quality} onChange={setQuality} options={Object.keys(QUALITY).map((k) => [k, QUALITY[k].name])} />
         <p className="sc-note">Cámara lenta en los goles</p><Seg value={slow ? 'on' : 'off'} onChange={(v) => setSlow(v === 'on')} options={[['on', 'Sí (repite cada gol a 0,5×)'], ['off', 'No']]} />
         <p className="sc-note">Orden de los clips</p><Seg value={order} onChange={setOrder} options={[['chrono', 'Cronológico'], ['tv', 'Estilo TV (goles al final)']]} />
-        <p className="sc-note">Archivo</p><Seg value={container} onChange={setContainer} options={[['webm', 'WebM'], ['mp4', 'MP4']]} />
-        <p className="sc-note">{sup.can ? (container === 'mp4' && !sup.mp4 ? 'Este dispositivo no graba MP4: se guardará en WebM.' : 'Grabación disponible en ' + [sup.mp4 && 'MP4', sup.webm && 'WebM'].filter(Boolean).join(' y ') + '.') : 'Este dispositivo no permite grabar video desde la app.'} El video no lleva audio.</p>
+        <p className="sc-note">Archivo</p><Seg value={container} onChange={setContainer} options={[['mp4', fastOk ? 'MP4 · inmediato' : 'MP4'], ['webm', 'WebM · en tiempo real']]} />
+        <p className="sc-note">{container === 'mp4' && fastOk ? 'Se genera de inmediato: la repetición se procesa cuadro a cuadro, sin esperar a que se reproduzca (cuesta una fracción de lo que dura el video).' : ''}{container === 'mp4' && fastOk ? '' : sup.can ? (container === 'mp4' && !sup.mp4 ? 'Este dispositivo no graba MP4: se guardará en WebM.' : 'Grabación disponible en ' + [sup.mp4 && 'MP4', sup.webm && 'WebM'].filter(Boolean).join(' y ') + '.') : 'Este dispositivo no permite grabar video desde la app.'} El video no lleva audio.</p>
       </Fold>
       <p className="sc-note">{NOT_DETECTABLE}{nReplays > 1 ? ' Es un partido unido: se graba un video por repetición.' : ''}</p>
       {err && <p className="sc-note warn" role="alert">{err}</p>}

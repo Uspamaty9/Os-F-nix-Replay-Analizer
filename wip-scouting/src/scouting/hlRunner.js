@@ -229,7 +229,7 @@ export function startHighlights({ clips, rec, name, openReplay, names, opts, aut
   if (!recorderSupport().can) return { error: 'Este dispositivo no permite grabar video desde la app.' };
   if (window.__fenixHL) return { error: 'Ya hay un video grabándose.' };
   void part;
-  window.__fenixHL = { name, queue, names, opts: Object.assign({ fmt: 'h', quality: 'hd', container: 'webm', slow: false, order: 'chrono' }, opts || {}), auto: !!auto, done: 0, parts: queue.length, since: Date.now() };
+  window.__fenixHL = { name, queue, names, opts: Object.assign({ fmt: 'h', quality: 'hd', container: 'mp4', slow: false, order: 'chrono' }, opts || {}), auto: !!auto, done: 0, parts: queue.length, since: Date.now() };
   emit({ phase: 'open' });
   openReplay(queue[0].replayId, ids.length > 1 ? ids : undefined);
   return { ok: true };
