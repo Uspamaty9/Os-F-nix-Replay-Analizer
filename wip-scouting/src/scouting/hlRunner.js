@@ -12,6 +12,7 @@ import { openSession } from './hlfast';
 import { installEventBar } from './eventBar';
 
 export const QUALITY = { sd: { w: 854, h: 480, bps: 4e6, name: 'SD 480p' }, hd: { w: 1280, h: 720, bps: 8e6, name: 'HD 720p' }, fhd: { w: 1920, h: 1080, bps: 14e6, name: 'Full HD 1080p' } };
+const sigNow = () => { try { return window.__fenixSig ? window.__fenixSig() : null; } catch (e) { return null; } }; // huella de posiciones de todos los discos: igual = repetición en pausa
 const END_GUARD = 120; // ms que se dejan al final de la repetición
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let busy = false, timer = null;
@@ -131,8 +132,14 @@ async function runFast(job, item, ui, prog) {
       if (cancelled) break; if (rep.t < t0 - 200 || rep.t > t0 + 1500) { ent.note = 'no se pudo llegar al inicio (en ' + Math.round(rep.t) + ' ms)'; continue; }
       const s0 = rep.t; const step = (1000 / fps) * (sg.slow ? SLOW : 1); const nMax = Math.ceil((t1 - s0) / step) * 2 + 60; let stall = 0, last = rep.t;
       ui.set('Clip ' + (i + 1) + ' de ' + segs.length + ' · ' + lab + ' · procesando', prog((i + 0.5) / segs.length)); emit({ phase: 'rec', i, n: segs.length });
+      let lastSig = sigNow(), frozen = 0; const FREEZE = Math.round(fps * 0.4);
       for (let f = 0; f < nMax && !cancelled && rep.t < t1 - 2; f++) {
         frame(step); stall = rep.t - last < step * 0.25 ? stall + 1 : 0; last = rep.t; if (stall > 45) break; // la repetición no avanza: se da por terminada
+        { const sx = sigNow(); frozen = sx != null && sx === lastSig ? frozen + 1 : 0; lastSig = sx; }
+        if (frozen > FREEZE) { // PAUSA del partido (nada se mueve): se avanza sin pintar ni codificar hasta que algo se mueva
+          let n = 0; while (rep.t < t1 - 2 && n < 6000 && !cancelled) { frame(150); n++; const sx = sigNow(); if (sx !== lastSig) { lastSig = sx; break; } if (n % 15 === 0) await tick(); }
+          frozen = 0; last = rep.t; stall = 0; continue;
+        }
         paint(g, W, H, canvas, sg, job, L, Math.min(1, 0.3 + f / (fps / 3), (t1 - rep.t) / (step * (fps * 0.4))), rep.t); await ses.frame(); frames++;
         if (f % (fps / 2.5) < 1) await tick(); if (rep.t >= rep.len - 50) break;
       }
@@ -178,9 +185,13 @@ async function runOne(job, item, ui, prog) {
       if (rep.t < t0 - 200 || rep.t > t0 + 1500) { ent.note = 'no se pudo llegar al inicio (en ' + Math.round(rep.t) + ' ms)'; continue; }
       const s0 = rep.t; me.pl = sg.slow ? SLOW : 1; ui.set('Clip ' + (i + 1) + ' de ' + segs.length + ' · ' + lab + ' · grabando', prog(base + 0.5 / segs.length)); emit({ phase: 'rec', i, n: segs.length });
       // sin tope de tiempo fijo: solo se abandona si la repetición lleva 10 s sin avanzar (o 6 veces su duración, por seguridad)
-      rec.resume(); let wd = performance.now(); const rt0 = wd; let lastT = rep.t, lastMove = wd; const hardMs = (t1 - t0) * (sg.slow ? 12 : 6) + 30000; fade = 0.35; await wait(120); fade = 0.7; await wait(120); fade = 1;
+      let frozenN = 0, lastSigN = sigNow(); rec.resume(); let wd = performance.now(); const rt0 = wd; let lastT = rep.t, lastMove = wd; const hardMs = (t1 - t0) * (sg.slow ? 12 : 6) + 30000; fade = 0.35; await wait(120); fade = 0.7; await wait(120); fade = 1;
       while (!cancelled && rep.t < t1 && performance.now() - wd < hardMs) {
-        await wait(80); const nowp = performance.now(); if (Math.abs(rep.t - lastT) > 1) { lastT = rep.t; lastMove = nowp; } else if (nowp - lastMove > 10000) break;
+        await wait(80); const nowp = performance.now();
+        { const sx = sigNow(); frozenN = sx != null && sx === lastSigN ? frozenN + 1 : 0; lastSigN = sx;
+          if (frozenN >= 5 && rep.t < t1) { // PAUSA del partido: se deja de grabar y se acelera la repetición hasta que algo se mueva
+            rec.pause(); me.pl = 8; let n = 0; while (!cancelled && rep.t < t1 && n < 4000) { await wait(25); n++; const x = sigNow(); if (x !== lastSigN) { lastSigN = x; break; } }
+            me.pl = sg.slow ? SLOW : 1; frozenN = 0; lastT = rep.t; lastMove = performance.now(); if (!cancelled) rec.resume(); continue; } } if (Math.abs(rep.t - lastT) > 1) { lastT = rep.t; lastMove = nowp; } else if (nowp - lastMove > 10000) break;
         if (document.hidden) { rec.pause(); const gone = await away(); wd += gone; lastMove += gone; if (!cancelled) rec.resume(); }
       }
       rec.pause(); recMs += performance.now() - rt0; ent.got = [Math.round(s0), Math.round(rep.t)]; ent.ok = rep.t >= t1 - 150;
