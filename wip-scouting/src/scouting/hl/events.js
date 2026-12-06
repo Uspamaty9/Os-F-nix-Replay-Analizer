@@ -46,7 +46,9 @@ export function detectEvents(part, an) {
   const xgBy = new Map(); try { const x = partXg(part); if (x) x.shots.forEach((s) => xgBy.set(s.ki, s.xg)); } catch (e) { /* sin posiciones */ }
   const half = part.hl && part.hl.gx ? Math.abs(part.hl.gx[1] - part.hl.gx[0]) / 2 : Math.max(1, ...K.map((k) => Math.abs(k[1])));
   const push = (e) => { out.events.push(e); out.counts[e.type] = (out.counts[e.type] || 0) + 1; if (!e.exact) out.exact = false; };
-  const goalKi = new Set();
+  const goalKi = new Set(); const brk = new Set(part.breaks || []);
+  // Fotograma en que la jugada «muere»: sigue la racha de toques (menos de 2,5 s entre uno y otro, hasta 14) y suma 1 s; así el clip no se corta con el balón aún vivo.
+  const endFrame = (ki) => { let j = ki, n = 0; while (j + 1 < K.length && !brk.has(j) && K[j + 1][3] != null && K[j][3] != null && K[j + 1][3] - K[j][3] <= 150 && n < 14) { j++; n++; } return frameOfKick(K[j], offs).f + 60; };
   const nGoals = (part.goals || []).length; let lead = 0; // diferencia de goles (rojo - azul) para marcar goles decisivos
   (part.goals || []).forEach((g, gi) => {
     const k = K[g.ki]; if (g.ki < 0 || !k || k[3] == null) return; goalKi.add(g.ki);
@@ -54,7 +56,7 @@ export function detectEvents(part, an) {
     const scorer = P[g.s] && P[g.s].nick; const assist = g.a >= 0 && P[g.a] ? P[g.a].nick : '';
     const before = lead; lead += g.f === 'R' ? 1 : -1; const mine = g.f === 'R' ? 1 : -1;
     let tag = ''; if (!g.own) { if (before === 0 && Math.abs(lead) === 1) tag = 'Gol que abre el marcador'; else if (lead === 0) tag = 'Gol del empate'; else if (before * mine < 0 && lead * mine > 0) tag = 'Gol de la remontada'; else if (gi === nGoals - 1 && Math.abs(lead) === 1) tag = 'Gol de la victoria'; }
-    push({ id: 'g' + gi + '-' + f, type: 'goal', f, ms: (f * 1000) / TPS, tick: k[3] + cr.dt, team: side(g.f), players: [scorer, assist].filter(Boolean), who: scorer || '', assist, own: !!g.own, sc: g.sc, tag, importance: g.own ? 4 : 5, confidence: 1, exact: fr.exact, replay: fr.replay, label: g.own ? 'Autogol' : 'Gol', detail: (scorer || '') + (assist ? ' · asistencia de ' + assist : ''), x: k[1], kickF: fr.f, crossed: cr.found });
+    push({ id: 'g' + gi + '-' + f, type: 'goal', f, ms: (f * 1000) / TPS, tick: k[3] + cr.dt, team: side(g.f), players: [scorer, assist].filter(Boolean), who: scorer || '', assist, own: !!g.own, sc: g.sc, tag, importance: g.own ? 4 : 5, confidence: 1, exact: fr.exact, replay: fr.replay, label: g.own ? 'Autogol' : 'Gol', detail: (scorer || '') + (assist ? ' · asistencia de ' + assist : ''), x: k[1], kickF: fr.f, crossed: cr.found, ki: g.ki, fEnd: f + 150 });
   });
   const shots = part.shots || [];
   shots.forEach((sh, si) => {
@@ -64,10 +66,10 @@ export function detectEvents(part, an) {
     if (p2 && (p2.team === 'R' || p2.team === 'B') && side(p2.team) !== sd && nx[3] - K[ki][3] <= 240) { type = roleOf(p2.nick) === 'GK' ? 'save' : 'block'; stopper = p2.nick; conf = type === 'save' ? 0.85 : 0.75; }
     const xg = xgBy.get(ki) || 0; if (type === 'shot' && xg >= 0.3) { type = 'chance'; conf = 0.65; }
     const T = TYPES[type]; const dtE = type === 'save' || type === 'block' ? Math.max(15, Math.min(150, nx[3] - K[ki][3])) : 20;
-    push({ id: type[0] + si + '-' + fr.f, type, f: fr.f + dtE, ms: ((fr.f + dtE) * 1000) / TPS, tick: K[ki][3] + dtE, team: type === 'save' || type === 'block' ? side(p2.team) : sd, players: [type === 'save' || type === 'block' ? stopper : shooter.nick, shooter.nick].filter(Boolean), who: type === 'save' || type === 'block' ? stopper : shooter.nick, shooter: shooter.nick, stopper, importance: T.imp + (xg >= 0.5 && type !== 'shot' ? 1 : 0), confidence: conf, exact: fr.exact, replay: fr.replay, label: T.label, detail: type === 'save' ? 'Parada de ' + stopper + ' a ' + shooter.nick : type === 'block' ? stopper + ' bloquea el tiro de ' + shooter.nick : shooter.nick, x: K[ki][1], xg, kickF: fr.f });
+    push({ id: type[0] + si + '-' + fr.f, type, f: fr.f + dtE, ms: ((fr.f + dtE) * 1000) / TPS, tick: K[ki][3] + dtE, team: type === 'save' || type === 'block' ? side(p2.team) : sd, players: [type === 'save' || type === 'block' ? stopper : shooter.nick, shooter.nick].filter(Boolean), who: type === 'save' || type === 'block' ? stopper : shooter.nick, shooter: shooter.nick, stopper, importance: T.imp + (xg >= 0.5 && type !== 'shot' ? 1 : 0), confidence: conf, exact: fr.exact, replay: fr.replay, label: T.label, detail: type === 'save' ? 'Parada de ' + stopper + ' a ' + shooter.nick : type === 'block' ? stopper + ' bloquea el tiro de ' + shooter.nick : shooter.nick, x: K[ki][1], xg, kickF: fr.f, ki, fEnd: Math.max(fr.f + dtE, endFrame(ki)) });
   });
   // Contraataque: posesión recuperada en el campo propio que acaba en tiro del mismo equipo, en menos de 8 s y cruzando el medio campo.
-  const seenC = new Set(); const brk = new Set(part.breaks || []);
+  const seenC = new Set();
   const shotKis = shots.map((s) => s[1]).concat((part.goals || []).filter((g) => !g.own).map((g) => g.ki));
   shotKis.forEach((ki) => {
     const k = K[ki]; if (!k || k[3] == null || !P[k[0]]) return; const tm = P[k[0]].team; if (tm !== 'R' && tm !== 'B') return;
@@ -78,7 +80,7 @@ export function detectEvents(part, an) {
     if (depth > 0.3 || adv < 0.55 || k[3] - K[a][3] > 480 || k[3] - K[a][3] < 60) return;
     if (seenC.has(a)) return; seenC.add(a);
     const fr = frameOfKick(K[a], offs); const fe = frameOfKick(k, offs);
-    push({ id: 'c' + a + '-' + fr.f, type: 'counter', f: fe.f, ms: (fe.f * 1000) / TPS, tick: k[3], f0: fr.f, team: side(tm), players: [P[K[a][0]].nick, P[k[0]].nick].filter((x, i, l) => l.indexOf(x) === i), who: P[k[0]].nick, importance: 3, confidence: 0.6, exact: fr.exact && fe.exact, replay: fe.replay, label: 'Contraataque', detail: 'Recuperación en campo propio y tiro en ' + Math.round((k[3] - K[a][3]) / TPS) + ' s', x: k[1] });
+    push({ id: 'c' + a + '-' + fr.f, type: 'counter', f: fe.f, ms: (fe.f * 1000) / TPS, tick: k[3], f0: fr.f, team: side(tm), players: [P[K[a][0]].nick, P[k[0]].nick].filter((x, i, l) => l.indexOf(x) === i), who: P[k[0]].nick, importance: 3, confidence: 0.6, exact: fr.exact && fe.exact, replay: fe.replay, label: 'Contraataque', detail: 'Recuperación en campo propio y tiro en ' + Math.round((k[3] - K[a][3]) / TPS) + ' s', x: k[1], ki, fEnd: Math.max(fe.f, endFrame(ki)) });
   });
   // Jugadas ofensivas SIN tiro (según los toques guardados): ataque elaborado (racha de 4+ toques seguidos que acaba en campo rival) y pared (A→B→A en menos de 2,5 s).
   const dRed = part.hl && part.hl.gx ? (Math.sign(part.hl.gx[1] - part.hl.gx[0]) || 1) : 1; const nxk = (k, sd) => (K[k][1] * (sd === 'R' ? dRed : -dRed)) / half;
@@ -88,7 +90,7 @@ export function detectEvents(part, an) {
     const sd = side(pi.team); let e = i;
     while (e + 1 < K.length && !brk.has(e) && K[e + 1][3] != null && K[e + 1][3] - K[e][3] <= 150 && P[K[e + 1][0]] && (P[K[e + 1][0]].team === 'R' || P[K[e + 1][0]].team === 'B') && side(P[K[e + 1][0]].team) === sd) e++;
     const len = e - i + 1; let shot = false; for (let k = i; k <= e + 1 && !shot; k++) if (shotSet.has(k)) shot = true;
-    const mkA = (type, ki, k0, who, players, detail) => { const fe = frameOfKick(K[ki], offs); const f0 = frameOfKick(K[k0], offs); push({ id: type[0] + type[1] + ki + '-' + fe.f, type, f: fe.f, ms: (fe.f * 1000) / TPS, tick: K[ki][3], f0: f0.f, team: sd, players, who, importance: TYPES[type].imp, confidence: 0.5, exact: fe.exact && f0.exact, replay: fe.replay, label: TYPES[type].label, detail, x: K[ki][1] }); };
+    const mkA = (type, ki, k0, who, players, detail) => { const fe = frameOfKick(K[ki], offs); const f0 = frameOfKick(K[k0], offs); push({ id: type[0] + type[1] + ki + '-' + fe.f, type, f: fe.f, ms: (fe.f * 1000) / TPS, tick: K[ki][3], f0: f0.f, team: sd, players, who, importance: TYPES[type].imp, confidence: 0.5, exact: fe.exact && f0.exact, replay: fe.replay, label: TYPES[type].label, detail, x: K[ki][1], ki, fEnd: Math.max(fe.f, endFrame(ki)) }); };
     if (!shot && len >= 4 && K[e][3] - K[i][3] <= 720 && nxk(e, sd) >= 0.35) mkA('attack', e, i, P[K[e][0]].nick, [...new Set(K.slice(i, e + 1).map((k) => P[k[0]].nick))], len + ' toques seguidos hasta campo rival');
     else if (!shot && len >= 3) { for (let k = i; k + 2 <= e; k++) { if (K[k][0] === K[k + 2][0] && K[k][0] !== K[k + 1][0] && K[k + 2][3] - K[k][3] <= 150 && nxk(k + 2, sd) >= 0.1) { mkA('combo', k + 2, k, P[K[k][0]].nick + ' + ' + P[K[k + 1][0]].nick, [P[K[k][0]].nick, P[K[k + 1][0]].nick], 'Pared entre ' + P[K[k][0]].nick + ' y ' + P[K[k + 1][0]].nick); break; } }  }
     i = e + 1;

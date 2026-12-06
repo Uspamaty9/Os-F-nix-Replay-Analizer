@@ -164,5 +164,12 @@ console.log('OK tiempo de reaccion');
   assert.strictEqual(selectClips(ev.events, optionsFor('goals'), null).length, 1);
   const cl = selectClips(ev.events, optionsFor('full'), [1e6]); for (let i = 1; i < cl.length; i++) assert.ok(cl[i].t0 >= cl[i - 1].t1, 'sin solapes');
   const old = JSON.parse(JSON.stringify(part)); old.kicks.forEach((k) => k.pop()); assert.ok(!detectEvents(old, {}).exact, 'sin fotograma = aproximado');
+  // cierre por contenido: el save (tiro en 400, parada en 430, balón vivo con toque en 450 y 480) no puede acabar antes que la última jugada + 1 s
+  const kk = mk([[0, 250, 10, 400], [2, 330, 0, 430], [3, 300, 0, 470], [2, 200, 0, 520], [3, 100, 0, 560]]);
+  const p2 = { players, kicks: kk, shots: [[0, 0]], goals: [], hl: null, ticks: 5000 }; const e2 = detectEvents(p2, { players: [{ nick: 'GK', role: 'GK', roleMix: [{ role: 'GK' }] }] });
+  const sv = e2.events.find((e) => e.type === 'save'); assert.ok(sv && sv.fEnd >= 560 + OFF + 60, 'fEnd sigue la racha de toques: ' + (sv && sv.fEnd));
+  const c1 = selectClips(e2.events, Object.assign(optionsFor('full'), { types: ['save'] }), null)[0]; assert.ok(c1.t1 >= ((560 + OFF + 60) * 1000) / 60 + 1100, 'el clip llega hasta que muere la jugada + colchón');
+  const base1 = selectClips(ev.events, optionsFor('goals'), null)[0]; assert.ok(base1.t1 - (g.f * 1000) / 60 >= 6000, 'gol: al menos 6 s después (5 + colchón)'); assert.deepStrictEqual(base1.goals.length, 1);
+  const loose = selectClips(ev.events, Object.assign(optionsFor('goals'), { loose: true }), null)[0]; assert.ok(loose.t1 > base1.t1 && loose.t0 < base1.t0, 'tiempos aproximados: ventana más grande');
   console.log('OK highlights: eventos y selección');
 }

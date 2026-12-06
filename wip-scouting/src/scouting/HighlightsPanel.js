@@ -16,11 +16,15 @@ export default function HighlightsPanel({ model, m, rn, bn, openReplay }) {
   const { rec, an } = m; const part = rec.parts[rec.partIdx];
   const [mode, setMode] = useState('best'); const [custom, setCustom] = useState({ types: ['goal', 'save', 'chance'], maxClips: 10, maxSeconds: 120, pre: 5, post: 3, team: 'both' });
   const [fmt, setFmt] = useState('h'); const [quality, setQuality] = useState('hd'); const [container, setContainer] = useState('webm');
-  const [off, setOff] = useState({}); const [err, setErr] = useState(''); const [starting, setStarting] = useState(false);
+  const [off, setOff] = useState({}); const [adj, setAdj] = useState({}); const [slow, setSlow] = useState(true); const [order, setOrder] = useState('chrono'); const [err, setErr] = useState(''); const [starting, setStarting] = useState(false);
   const det = useMemo(() => { try { return detectEvents(part, an); } catch (e) { return { events: [], counts: {}, exact: false, notes: [], error: String((e && e.message) || e) }; } }, [part, an]);
-  const opts = useMemo(() => optionsFor(mode, custom), [mode, custom]);
-  const repLens = null; const clips = useMemo(() => selectClips(det.events, opts, repLens), [det, opts]);
-  const sel = clips.filter((c) => !off[c.id]); const secs = totalSeconds(sel.map((c) => Object.assign({}, c, { selected: true })));
+  const opts = useMemo(() => Object.assign(optionsFor(mode, custom), { loose: !det.exact }), [mode, custom, det]);
+  const repLens = null; const base = useMemo(() => selectClips(det.events, opts, repLens), [det, opts]);
+  // ajustes por clip: segundos extra al inicio (a) y al final (b)
+  const clips = useMemo(() => base.map((c) => { const a = adj[c.id]; if (!a) return c; const t0 = Math.max(0, c.t0 - (a.a || 0) * 1000), t1 = c.t1 + (a.b || 0) * 1000; return Object.assign({}, c, { t0, t1, seconds: (t1 - t0) / 1000 }); }), [base, adj]);
+  const sel = clips.filter((c) => !off[c.id]); const nGoalsSel = sel.reduce((n, c) => n + Math.min(3, (c.goals || []).length), 0);
+  const secs = totalSeconds(sel.map((c) => Object.assign({}, c, { selected: true }))) + (slow ? nGoalsSel * 4.5 / 0.5 : 0);
+  const bump = (id, k, d) => setAdj((o) => { const c = o[id] || { a: 0, b: 0 }; return { ...o, [id]: { ...c, [k]: Math.max(0, Math.min(10, (c[k] || 0) + d)) } }; });
   const sup = useMemo(() => recorderSupport(), []);
   const nReplays = rec.replayIds && rec.replayIds.length > 1 ? rec.replayIds.length : 1;
   const setC = (p) => setCustom((c) => Object.assign({}, c, p));
@@ -30,7 +34,7 @@ export default function HighlightsPanel({ model, m, rn, bn, openReplay }) {
     if (!sup.can) { setErr('Este dispositivo no permite grabar video desde la app.'); return; }
     if (!(await askExport('Se abrirá la repetición REAL y se grabarán ' + sel.length + ' clips (~' + fmtS(secs) + ' de video, ' + QUALITY[quality].name + (fmt === 'v' ? ' vertical' : ' horizontal') + '). Se graba en tiempo real: deja la app abierta y en pantalla hasta que termine. Al final podrás verlo antes de guardarlo.', 'Sí, grabar'))) return;
     setStarting(true);
-    const r = startHighlights({ clips: sel.map((c) => Object.assign({}, c, { selected: true })), rec, name: slug(rn + '-' + bn), openReplay, names: { R: rn, B: bn }, opts: { fmt, quality, container } });
+    const r = startHighlights({ clips: sel.map((c) => Object.assign({}, c, { selected: true })), rec, name: slug(rn + '-' + bn), openReplay, names: { R: rn, B: bn }, opts: { fmt, quality, container, slow, order }, goals: det.events });
     if (r && r.error) { setErr(r.error); toast(r.error); }
     setStarting(false);
   }
@@ -38,7 +42,7 @@ export default function HighlightsPanel({ model, m, rn, bn, openReplay }) {
   if (!part || !part.kicks || !part.kicks.length) return <Card title="Highlights"><p className="sc-note">Esta repetición no tiene jugadas guardadas. Ábrela de nuevo para analizarla otra vez.</p></Card>;
   return (
     <Card title="Highlights" right={<span className="sc-sub">{sel.length}/{clips.length} clips · ~{fmtS(secs)}</span>}>
-      <p className="sc-note"><b>Análisis:</b> {det.error ? 'falló (' + det.error + ')' : typeCounts ? typeCounts : 'sin jugadas detectables'}. {det.exact ? 'Sincronía exacta con la repetición.' : <span className="warn">Esta repetición se analizó con una versión anterior: los tiempos son aproximados. Ábrela de nuevo para volver a analizarla y sincronizar los clips con exactitud.</span>}</p>
+      <p className="sc-note"><b>Análisis:</b> {det.error ? 'falló (' + det.error + ')' : typeCounts ? typeCounts : 'sin jugadas detectables'}. {det.exact ? 'Sincronía exacta con la repetición.' : <span className="warn">Esta repetición se analizó con una versión anterior: los tiempos son aproximados, por eso los clips se alargan solos (+1,5 s antes y +3 s después). Ábrela de nuevo para volver a analizarla y sincronizar los clips con exactitud.</span>}</p>
       <Seg value={mode} onChange={setMode} options={MODES} />
       {mode === 'custom' && <div className="sc-hl-custom">
         <p className="sc-note">Tipos de jugada</p>
@@ -60,12 +64,17 @@ export default function HighlightsPanel({ model, m, rn, bn, openReplay }) {
             <b style={{ color: T.color }}>{c.label}</b> <small>{mm.clock}{mm.sc ? ' · ' + mm.sc[0] + '–' + mm.sc[1] : ''}</small>
             <div className="sc-sub">{mm.detail || mm.who}{mm.tag ? ' · ' + mm.tag : ''} · {Math.round(c.seconds)} s · {mm.team === 'R' ? rn : bn}{mm.confidence < 0.8 ? ' · estimada' : ''}</div>
           </div>
-          <button className="sc-btn small ghost" onClick={() => previewClip({ clip: c, rec, openReplay })}>Ver</button>
+          <div className="sc-row" style={{ flexDirection: 'column', gap: 4 }}>
+            <button className="sc-btn small ghost" onClick={() => previewClip({ clip: c, rec, openReplay })}>Ver</button>
+            <span className="sc-row" style={{ gap: 2 }}><button className="sc-btn small ghost" aria-label="2 s más al inicio" title="+2 s al inicio" onClick={() => bump(c.id, 'a', 2)}>◀+2</button><button className="sc-btn small ghost" aria-label="2 s más al final" title="+2 s al final" onClick={() => bump(c.id, 'b', 2)}>+2▶</button></span>
+          </div>
         </li>;
       })}</ul>}
       <Fold title="Opciones de video">
         <p className="sc-note">Orientación</p><Seg value={fmt} onChange={setFmt} options={[['h', 'Horizontal 16:9'], ['v', 'Vertical 9:16']]} />
         <p className="sc-note">Calidad</p><Seg value={quality} onChange={setQuality} options={Object.keys(QUALITY).map((k) => [k, QUALITY[k].name])} />
+        <p className="sc-note">Cámara lenta en los goles</p><Seg value={slow ? 'on' : 'off'} onChange={(v) => setSlow(v === 'on')} options={[['on', 'Sí (repite cada gol a 0,5×)'], ['off', 'No']]} />
+        <p className="sc-note">Orden de los clips</p><Seg value={order} onChange={setOrder} options={[['chrono', 'Cronológico'], ['tv', 'Estilo TV (goles al final)']]} />
         <p className="sc-note">Archivo</p><Seg value={container} onChange={setContainer} options={[['webm', 'WebM'], ['mp4', 'MP4']]} />
         <p className="sc-note">{sup.can ? (container === 'mp4' && !sup.mp4 ? 'Este dispositivo no graba MP4: se guardará en WebM.' : 'Grabación disponible en ' + [sup.mp4 && 'MP4', sup.webm && 'WebM'].filter(Boolean).join(' y ') + '.') : 'Este dispositivo no permite grabar video desde la app.'} El video no lleva audio.</p>
       </Fold>

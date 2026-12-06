@@ -10,11 +10,11 @@ const { chromium } = require('playwright'); const fs = require('fs'); const { ex
     window.__fenixFrame = (dt) => { me.Qb += dt; frames++; draw(); }; draw();
     window.__fenixRep = { me, get t() { return me.Qb; }, len: 60000, seek(t) { me.Qb = t; me.Fd = -1; } };
     window.__fenixCurrentId = 'r1'; window.__installHl();
-    window.__fenixHL = { name: 'test', names: { R: 'Os Fênix', B: 'Rival' }, queue: [{ replayId: 'r1', part: 0, clips: [{ t0: 5000, t1: 11000, label: 'GOL', type: 'goal', clock: '0:05', who: 'Kevin' }, { t0: 20000, t1: 24000, label: 'Tapada', type: 'save', clock: '0:20', who: 'GK' }] }] };
-    const t0 = performance.now(); for (let i = 0; i < 200 && window.__fenixHL; i++) await new Promise((r) => setTimeout(r, 200));
-    const s = (window.__saved || [])[0]; return { frames, ms: Math.round(performance.now() - t0), saved: s ? { name: s.name, mime: s.mime, b64: s.b64 } : null, left: !!window.__fenixHL, pl: me.pl };
+    window.__fenixHL = { auto: true, done: 0, parts: 1, name: 'test', names: { R: 'Os Fênix', B: 'Rival' }, opts: { fmt: 'h', quality: 'sd', container: 'mp4', slow: true, order: 'tv' }, queue: [{ replayId: 'r1', part: 0, base: [0, 0], goals: [{ ms: 7000, team: 'R' }], clips: [{ id: 'a', t0: 5000, t1: 11000, label: 'Gol', type: 'goal', score: 9, goals: [7000], main: { type: 'goal', clock: '0:05', who: 'Kevin', ms: 7000, tick: 300 } }, { id: 'b', t0: 20000, t1: 24000, label: 'Tapada', type: 'save', score: 5, goals: [], main: { type: 'save', clock: '0:20', who: 'GK', ms: 22000, tick: 1300 } }] }] };
+    const t0 = performance.now(); for (let i = 0; i < 900 && window.__fenixHL; i++) await new Promise((r) => setTimeout(r, 200));
+    window.__rep = window.__fenixHLReport; const s = (window.__saved || [])[0]; return { frames, ms: Math.round(performance.now() - t0), saved: s ? { name: s.name, mime: s.mime, b64: s.b64 } : null, left: !!window.__fenixHL, pl: me.pl, rep: window.__rep };
   });
-  assert.ok(r.saved, 'no se guardó video: ' + JSON.stringify({ ...r, saved: null })); assert.strictEqual(r.pl, 1, 'se restaura la velocidad');
+  assert.ok(r.saved, 'no se guardó video: ' + JSON.stringify({ ...r, saved: null })); console.log(JSON.stringify(r.rep)); assert.strictEqual(r.rep.length, 2); assert.ok(r.rep.every((x) => x.ok), 'clips completos'); assert.strictEqual(r.pl, 1, 'se restaura la velocidad');
   fs.writeFileSync('/tmp/fr.mp4', Buffer.from(r.saved.b64, 'base64')); console.log('cuadros del motor', r.frames, 'en', r.ms, 'ms →', r.saved.name);
   console.log(execSync('ffprobe -v error -show_entries stream=codec_name,width,height,nb_frames,duration -of default=nw=1 /tmp/fr.mp4').toString());
   execSync('ffmpeg -v error -y -i /tmp/fr.mp4 -f null - 2>&1'); execSync('ffmpeg -v error -y -ss 1 -i /tmp/fr.mp4 -frames:v 1 /tmp/fr.png');
