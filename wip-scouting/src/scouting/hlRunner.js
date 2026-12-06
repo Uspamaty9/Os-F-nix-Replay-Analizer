@@ -90,7 +90,7 @@ export function segsOf(item, job) {
   const out = [];
   clips.forEach((c) => {
     out.push({ c, t0: c.t0, t1: c.t1, slow: false });
-    if (job.opts.slow && c.type === 'goal') (c.goals || []).slice(0, 3).forEach((ms) => out.push({ c, t0: Math.max(0, ms - SLOW_PRE), t1: ms + SLOW_POST, slow: true }));
+    if (job.opts.slow && c.type === 'goal') (c.slowGoals || c.goals || []).slice(0, 3).forEach((ms) => out.push({ c, t0: Math.max(0, ms - SLOW_PRE), t1: ms + SLOW_POST, slow: true }));
   });
   return out;
 }
@@ -223,7 +223,7 @@ export function startHighlights({ clips, rec, name, openReplay, names, opts, aut
   const ids = rec.replayIds && rec.replayIds.length ? rec.replayIds : [rec.replayId];
   const part = rec.parts[rec.partIdx];
   const gl = (goals || []).filter((e) => e.type === 'goal'); const by = ids.map((id, i) => ({ replayId: id, part: i, clips: [], goals: gl.filter((e) => (e.replay || 0) === i).map((e) => ({ ms: e.ms, team: e.team })), base: [gl.filter((e) => (e.replay || 0) < i && e.team === 'R').length, gl.filter((e) => (e.replay || 0) < i && e.team === 'B').length] }));
-  clips.filter((c) => c.selected !== false).forEach((c) => { const b = by[c.replay] || by[0]; b.clips.push({ id: c.id, t0: c.t0, t1: c.t1, label: c.label, type: c.type, score: c.score, goals: c.goals || [], main: { type: c.main.type, clock: c.main.clock, who: c.main.who, ms: c.main.ms, tick: c.main.tick, sc: c.main.type === 'goal' ? c.main.sc : null } }); });
+  clips.filter((c) => c.selected !== false).forEach((c) => { const b = by[c.replay] || by[0]; b.clips.push({ id: c.id, t0: c.t0, t1: c.t1, label: c.label, type: c.type, score: c.score, goals: c.goals || [], slowGoals: c.slowGoals, main: { type: c.main.type, clock: c.main.clock, who: c.main.who, ms: c.main.ms, tick: c.main.tick, sc: c.main.type === 'goal' ? c.main.sc : null } }); });
   const queue = by.filter((b) => b.clips.length);
   if (!queue.length) return { error: 'No hay clips seleccionados.' };
   if (!recorderSupport().can) return { error: 'Este dispositivo no permite grabar video desde la app.' };
@@ -243,7 +243,7 @@ export function previewClip({ clip, rec, openReplay }) {
 export const autoHlEnabled = () => { try { return localStorage.getItem('sc.autoHl') !== '0'; } catch (e) { return true; } };
 export function setAutoHl(on) { try { localStorage.setItem('sc.autoHl', on ? '1' : '0'); } catch (e) { /* sin almacenamiento */ } }
 
-// Al terminar de analizar una repetición abierta: arma los highlights (modo «Mejores jugadas», ambos equipos) y los graba solos.
+// Al terminar de analizar una repetición abierta: arma los highlights (modo «Resumen», ambos equipos) y los graba solos.
 export async function autoHighlights(rec) {
   try {
     if (!autoHlEnabled() || !rec || window.__fenixHL || busy || (typeof navigator !== 'undefined' && navigator.webdriver)) return; // en pruebas automáticas no graba solo
@@ -251,7 +251,7 @@ export async function autoHighlights(rec) {
     const part = rec.parts && rec.parts[rec.partIdx]; if (!part) return;
     const teams = await db.all('teams'); const tn = (id, d) => { const t = teams.find((x) => x.id === id); return t ? t.name : d; }; void ownTeamId;
     const ev = detectEvents(part, analyzePart(part)); if (!ev.exact) return; // con tiempos aproximados no se graba solo
-    const clips = selectClips(ev.events, optionsFor('best'), null); if (!clips.length) return;
+    const matchSec = (part.ticks || 0) / 60; const clips = selectClips(ev.events, Object.assign(optionsFor('best'), { matchSec, slow: true }), null); if (!clips.length) return;
     startHighlights({ goals: ev.events, opts: { slow: true }, clips, rec: { replayId: rec.replayId, replayIds: null, parts: [part], partIdx: 0 }, name: String(rec.name || 'partido').replace(/[^\w-]+/g, '-').slice(0, 30), openReplay: () => {}, names: { R: tn(rec.redTeamId, 'Rojo'), B: tn(rec.blueTeamId, 'Azul') }, auto: true });
   } catch (e) { /* nunca debe afectar al análisis */ }
 }

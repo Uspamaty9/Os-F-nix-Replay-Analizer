@@ -2,7 +2,7 @@
 import React, { useMemo, useState } from 'react';
 import { Card, Seg, Fold, toast, askExport, slug } from './ui';
 import { detectEvents, TYPES, NOT_DETECTABLE } from './hl/events';
-import { selectClips, optionsFor, MODES, totalSeconds } from './hl/select';
+import { selectClips, optionsFor, MODES, LENGTHS, totalCost, budgetFor } from './hl/select';
 import { startHighlights, previewClip, recorderSupport, QUALITY } from './hlRunner';
 
 const TYPE_KEYS = ['goal', 'save', 'chance', 'counter', 'attack', 'combo', 'block', 'shot'];
@@ -14,16 +14,16 @@ function Stepper({ label, value, onChange, min, max, step, unit }) {
 
 export default function HighlightsPanel({ model, m, rn, bn, openReplay }) {
   const { rec, an } = m; const part = rec.parts[rec.partIdx];
-  const [mode, setMode] = useState('best'); const [custom, setCustom] = useState({ types: ['goal', 'save', 'chance'], maxClips: 10, maxSeconds: 120, pre: 5, post: 3, team: 'both' });
+  const [mode, setMode] = useState('best'); const [length, setLength] = useState('normal'); const [custom, setCustom] = useState({ types: ['goal', 'save', 'chance'], maxClips: 10, maxSeconds: 120, pre: 5, post: 3, team: 'both' });
   const [fmt, setFmt] = useState('h'); const [quality, setQuality] = useState('hd'); const [container, setContainer] = useState('webm');
   const [off, setOff] = useState({}); const [adj, setAdj] = useState({}); const [slow, setSlow] = useState(true); const [order, setOrder] = useState('chrono'); const [err, setErr] = useState(''); const [starting, setStarting] = useState(false);
   const det = useMemo(() => { try { return detectEvents(part, an); } catch (e) { return { events: [], counts: {}, exact: false, notes: [], error: String((e && e.message) || e) }; } }, [part, an]);
-  const opts = useMemo(() => Object.assign(optionsFor(mode, custom), { loose: !det.exact }), [mode, custom, det]);
+  const matchSec = (part.ticks || (part.kicks && part.kicks.length ? part.kicks[part.kicks.length - 1][3] : 0)) / 60;
+  const opts = useMemo(() => Object.assign(optionsFor(mode, custom), { loose: !det.exact, length, matchSec, slow }), [mode, custom, det, length, matchSec, slow]);
   const repLens = null; const base = useMemo(() => selectClips(det.events, opts, repLens), [det, opts]);
   // ajustes por clip: segundos extra al inicio (a) y al final (b)
   const clips = useMemo(() => base.map((c) => { const a = adj[c.id]; if (!a) return c; const t0 = Math.max(0, c.t0 - (a.a || 0) * 1000), t1 = c.t1 + (a.b || 0) * 1000; return Object.assign({}, c, { t0, t1, seconds: (t1 - t0) / 1000 }); }), [base, adj]);
-  const sel = clips.filter((c) => !off[c.id]); const nGoalsSel = sel.reduce((n, c) => n + Math.min(3, (c.goals || []).length), 0);
-  const secs = totalSeconds(sel.map((c) => Object.assign({}, c, { selected: true }))) + (slow ? nGoalsSel * 4.5 / 0.5 : 0);
+  const sel = clips.filter((c) => !off[c.id]); const secs = totalCost(sel); const target = mode === 'best' ? budgetFor(length, matchSec) : 0;
   const bump = (id, k, d) => setAdj((o) => { const c = o[id] || { a: 0, b: 0 }; return { ...o, [id]: { ...c, [k]: Math.max(0, Math.min(10, (c[k] || 0) + d)) } }; });
   const sup = useMemo(() => recorderSupport(), []);
   const nReplays = rec.replayIds && rec.replayIds.length > 1 ? rec.replayIds.length : 1;
@@ -41,9 +41,11 @@ export default function HighlightsPanel({ model, m, rn, bn, openReplay }) {
   const typeCounts = TYPE_KEYS.filter((k) => det.counts[k]).map((k) => det.counts[k] + ' ' + TYPES[k].short.toLowerCase()).join(' · ');
   if (!part || !part.kicks || !part.kicks.length) return <Card title="Highlights"><p className="sc-note">Esta repetición no tiene jugadas guardadas. Ábrela de nuevo para analizarla otra vez.</p></Card>;
   return (
-    <Card title="Highlights" right={<span className="sc-sub">{sel.length}/{clips.length} clips · ~{fmtS(secs)}</span>}>
+    <Card title="Highlights" right={<span className="sc-sub">{sel.length}/{clips.length} clips · ~{fmtS(secs)}{target ? ' de ' + fmtS(target) : ''}</span>}>
       <p className="sc-note"><b>Análisis:</b> {det.error ? 'falló (' + det.error + ')' : typeCounts ? typeCounts : 'sin jugadas detectables'}. {det.exact ? 'Sincronía exacta con la repetición.' : <span className="warn">Esta repetición se analizó con una versión anterior: los tiempos son aproximados, por eso los clips se alargan solos (+1,5 s antes y +3 s después). Ábrela de nuevo para volver a analizarla y sincronizar los clips con exactitud.</span>}</p>
       <Seg value={mode} onChange={setMode} options={MODES} />
+      {mode === 'best' && <><p className="sc-note">Duración del resumen (partido de {fmtS(matchSec)}): se llena con los goles y lo mejor del resto, contando cámara lenta y fundidos.</p><Seg value={length} onChange={setLength} options={LENGTHS.map(([k, n]) => [k, n + ' · ' + fmtS(budgetFor(k, matchSec))])} /></>}
+      {mode === 'full' && secs > 300 && <p className="sc-note warn">El modo Completo incluye todas las jugadas y dura ~{fmtS(secs)} ({Math.round((secs / Math.max(1, matchSec)) * 100)} % del partido). Usa «Resumen» para uno corto.</p>}
       {mode === 'custom' && <div className="sc-hl-custom">
         <p className="sc-note">Tipos de jugada</p>
         <div className="sc-row wrap">{TYPE_KEYS.map((k) => { const on = custom.types.includes(k); return <button key={k} className={'sc-btn small' + (on ? '' : ' ghost')} onClick={() => setC({ types: on ? custom.types.filter((x) => x !== k) : custom.types.concat(k) })}>{TYPES[k].short}{det.counts[k] ? ' (' + det.counts[k] + ')' : ''}</button>; })}</div>

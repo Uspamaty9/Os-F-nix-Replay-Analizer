@@ -171,5 +171,15 @@ console.log('OK tiempo de reaccion');
   const c1 = selectClips(e2.events, Object.assign(optionsFor('full'), { types: ['save'] }), null)[0]; assert.ok(c1.t1 >= ((560 + OFF + 60) * 1000) / 60 + 1100, 'el clip llega hasta que muere la jugada + colchón');
   const base1 = selectClips(ev.events, optionsFor('goals'), null)[0]; assert.ok(base1.t1 - (g.f * 1000) / 60 >= 6000, 'gol: al menos 6 s después (5 + colchón)'); assert.deepStrictEqual(base1.goals.length, 1);
   const loose = selectClips(ev.events, Object.assign(optionsFor('goals'), { loose: true }), null)[0]; assert.ok(loose.t1 > base1.t1 && loose.t0 < base1.t0, 'tiempos aproximados: ventana más grande');
+  // resumen con presupuesto: dura lo que se pide (cámara lenta incluida), los goles nunca se quitan y es más corto que el completo
+  const { totalCost, budgetFor } = await import('../src/scouting/hl/select.js');
+  assert.strictEqual(budgetFor('normal', 600), 54); assert.strictEqual(budgetFor('short', 600), 30); assert.strictEqual(budgetFor('long', 6000), 240); assert.strictEqual(budgetFor('normal', 6000), 150);
+  const big = []; for (let i = 0; i < 40; i++) big.push({ id: 's' + i, type: i % 3 ? 'shot' : 'chance', replay: 0, f: 600 + i * 1500, ms: ((600 + i * 1500) * 1000) / 60, fEnd: 600 + i * 1500 + 90, team: i % 2 ? 'R' : 'B', importance: 3, confidence: 0.8, xg: 0.1 * (i % 5), label: 'x', players: [] });
+  big.push({ id: 'g0', type: 'goal', replay: 0, f: 20000, ms: (20000 * 1000) / 60, fEnd: 20150, team: 'R', importance: 5, confidence: 1, label: 'Gol', sc: [1, 0], players: [] });
+  const full = selectClips(big, optionsFor('full'), null); const res = selectClips(big, Object.assign(optionsFor('best'), { matchSec: 600, slow: true }), null);
+  assert.ok(totalCost(res) <= 54 + 0.01 && totalCost(res) > 25, 'resumen dentro del presupuesto: ' + totalCost(res)); assert.ok(res.some((c) => c.type === 'goal') && res.length < full.length, 'incluye el gol y es más corto');
+  assert.ok(res.find((c) => c.type === 'goal').slowGoals.length === 1, 'el gol conserva cámara lenta si cabe');
+  const tiny = selectClips(big, Object.assign(optionsFor('best'), { matchSec: 600, slow: true, budget: 12 }), null); assert.ok(tiny.some((c) => c.type === 'goal'), 'los goles nunca se quitan'); assert.ok(!tiny.find((c) => c.type === 'goal').slowGoals.length, 'sin sitio: se quita la cámara lenta del gol');
+  const types = res.map((c) => c.type); assert.ok(new Set(res.map((c) => c.main.team)).size === 2, 'ambos equipos: ' + types);
   console.log('OK highlights: eventos y selección');
 }
