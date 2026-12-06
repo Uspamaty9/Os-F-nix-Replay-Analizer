@@ -116,7 +116,7 @@ export function compactPart(m) {
   const ep = {}; // pases según el motor, por jugador (solo para verificar)
   (m.passes || []).forEach((p) => { const n = p && p.player != null ? p.player : p; if (typeof n === 'string') { const k = pi(n); ep[k] = (ep[k] || 0) + 1; } });
   return {
-    v: 1, ticks: m.gameTicks | 0, spaceMode: !!m.spaceMode, stadium: m.stadium && m.stadium.name ? String(m.stadium.name).slice(0, 40) : '',
+    v: 1, ticks: m.gameTicks | 0, pz: (m.pz || []).slice(0, 400).map((x) => [x[0] | 0, x[1] | 0]), spaceMode: !!m.spaceMode, stadium: m.stadium && m.stadium.name ? String(m.stadium.name).slice(0, 40) : '',
     scoreRed: m.scoreRed | 0, scoreBlue: m.scoreBlue | 0, possRed: m.possRed | 0, possBlue: m.possBlue | 0,
     thirds: (m.thirds || [0, 0, 0]).slice(0, 3), kicksRed: m.kicksRed | 0, kicksBlue: m.kicksBlue | 0, passesRed: m.passesRed | 0, passesBlue: m.passesBlue | 0,
     players: players.concat(names.slice(players.length).map((n) => ({ nick: n, nation: nat[n] || '', team: '' }))).slice(0, names.length),
@@ -157,6 +157,7 @@ export function mergeParts(parts, swaps) {
     pt.goals.forEach((g) => out.goals.push({ ki: g.ki >= 0 ? g.ki + off : -1, s: map[g.s], a: g.a >= 0 ? map[g.a] : -1, f: flip ? sw(g.f) : g.f, own: g.own, sc: g.sc ? (flip ? [accR + g.sc[1], accB + g.sc[0]] : [accR + g.sc[0], accB + g.sc[1]]) : null }));
     Object.keys(pt.ep || {}).forEach((k) => { const i = map[k]; out.ep[i] = (out.ep[i] || 0) + pt.ep[k]; });
     (out.offs = out.offs || []).push(offT);
+    (pt.pz || []).forEach((x) => (out.pz = out.pz || []).push([n, x[0], x[1]])); // pausas: [repetición, fotograma inicial, fotograma final]
     out.ticks += pt.ticks | 0; out.spaceMode = out.spaceMode || !!pt.spaceMode; if (!out.stadium) out.stadium = pt.stadium;
     out.scoreRed += scR; out.scoreBlue += scB; accR += scR; accB += scB;
     out.possRed += flip ? pt.possBlue : pt.possRed; out.possBlue += flip ? pt.possRed : pt.possBlue;
@@ -166,6 +167,13 @@ export function mergeParts(parts, swaps) {
   });
   return out;
 }
+
+// Pausas del partido como intervalos en MILISEGUNDOS de la repetición: [{r, a, b}]. Un tramo suelto guarda [f0, f1]; uno unido guarda [r, f0, f1].
+export function pauseRanges(part) {
+  const z = (part && part.pz) || []; const merged = !!(part && part.offs);
+  return z.map((x) => (merged ? { r: x[0], a: (x[1] * 1000) / 60, b: ((x[2] + 1) * 1000) / 60 } : { r: 0, a: (x[0] * 1000) / 60, b: ((x[1] + 1) * 1000) / 60 }));
+}
+export const pausedMs = (ranges, replay, t0, t1) => ranges.reduce((s, z) => s + (z.r === replay ? Math.max(0, Math.min(z.b, t1) - Math.max(z.a, t0)) : 0), 0);
 
 // ---------- 2. Analizar un tramo compacto ----------
 // Resumen del tiempo de reacción de un jugador: ms medios hasta moverse (solo si estaba quieto), % que no se movió en 1 s, % que ya estaba en movimiento.

@@ -5,7 +5,21 @@
        this.Y++;
        try { window.__fenixF = this.Y; } catch (e) { }  // fotograma real de la repetición (para ubicar eventos)
 -      try { if (!window.__fenixBallAt || window.__fenixBallAt.me !== this) { var __fme = this; window.__fenixBallAt = function () { try { var s = __fme.T, q = s.ta || (s.K && s.K.ta), d = q.F[0].a; return [d.x, d.y, __fme.Y]; } catch (e) { return null; } }; window.__fenixBallAt.me = this; } } catch (e) { }  // posición del balón (pruebas de sincronía)
-+      try { if (!window.__fenixBallAt || window.__fenixBallAt.me !== this) { var __fme = this; window.__fenixBallAt = function () { try { var s = __fme.T, q = s.ta || (s.K && s.K.ta), d = q.F[0].a; return [d.x, d.y, __fme.Y]; } catch (e) { return null; } }; window.__fenixBallAt.me = this; } } catch (e) { }  // posición del balón (pruebas de sincronía) try { if (!window.__fenixSig || window.__fenixSig.me !== this) { var __sme = this; window.__fenixSig = function () { try { var s = __sme.T, q = s.ta || (s.K && s.K.ta), F = q.F, h = 0; for (var i = 0; i < F.length; i++) { var d = F[i].a; h += d.x * (i + 1) + d.y * (i + 2) * 1.7; } return h; } catch (e) { return null; } }; window.__fenixSig.me = this; } } catch (e) { }  // huella de las posiciones de todos los discos: si no cambia, la repetición está en pausa (se salta al grabar highlights)
++      try { if (!window.__fenixBallAt || window.__fenixBallAt.me !== this) { var __fme = this; window.__fenixBallAt = function () { try { var s = __fme.T, q = s.ta || (s.K && s.K.ta), d = q.F[0].a; return [d.x, d.y, __fme.Y]; } catch (e) { return null; } }; window.__fenixBallAt.me = this; } } catch (e) { }  // posición del balón (pruebas de sincronía) try { if (!window.__fenixPaused || window.__fenixPaused.me !== this) { var __pme = this; window.__fenixPaused = function () { try { var k = __pme.T.K; return !!(k && 0 < k.Oa); } catch (e) { return false; } }; window.__fenixPaused.me = this; } } catch (e) { }  // ¿el juego está en pausa (o en la cuenta atrás de reanudar)? los highlights saltan esos tramos
        this.T.C(1)
      }
      try { if (this.fenixSeek) { var fc = window.performance.now() - this.fenixT0; this.fenixStep = Math.max(10000, Math.min(150000, (this.fenixStep || 10000) * 14 / Math.max(fc, 1))); } else this.fenixStep = 0; } catch (e) { this.fenixStep = 0; }
+@@ -7534,8 +7534,11 @@
+     }
+   },
+   C: function (a) {
+-    if (0 < this.Oa) 120 > this.Oa && this.Oa--;
+-    else {
++    if (0 < this.Oa) {
++      120 > this.Oa && this.Oa--;
++      // PAUSA del partido (la repetición sigue avanzando pero el juego no): se guardan los fotogramas pausados como intervalos [inicio, fin] (incluye la cuenta atrás al reanudar)
++      try { if (keepUpdating && match.length) { var __PM = match[match.length - 1], __PF = window.__fenixF; if (__PF != null) { var __pz = __PM.pz || (__PM.pz = []), __pl = __pz[__pz.length - 1]; if (__pl && __PF - __pl[1] <= 1) __pl[1] = __PF; else __pz.push([__PF, __PF]); } } } catch (e) { }
++    } else {
+       var b = this.Ma.Os;
+       null != b && b();
+       if (updatePlayers && keepUpdating) {

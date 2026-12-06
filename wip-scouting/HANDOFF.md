@@ -205,3 +205,8 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 - Estilo Spike (Claude A): barra de eventos sobre la barra de tiempo de la repetición (eventBar.js: marcas de gol/atajada/bloqueo/ocasión/contraataque que saltan 3 s antes + momentum); highlights a 30/60 fps (hlfast openSession fps, baja a 30 si no hay codec), peso estimado en el panel y marca «OS FÊNIX». Pendiente: sonido, cámara de director, botones H/N/P en el reproductor.
 - Highlights encuadre «Cancha entera» (mid, por defecto): nunca recorta arriba/abajo (k = min(cover, H/sh)) para ver las líneas laterales; near = llena; far = imagen completa (Claude A).
 - Highlights saltan las PAUSAS del partido (Claude A): parche game2-pausas.patch (window.__fenixSig = huella de posiciones de todos los discos); si la huella no cambia >0,4 s la repetición está en pausa → runFast avanza sin pintar/codificar hasta que algo se mueva; runOne (tiempo real) pausa el grabador y acelera (pl=8). Prueba: run-fr.js con pausa simulada (19 s → 12 s).
+
+## Claude A — pausas por estado real del motor
+- game2-pausas.patch: en el tick del juego registra intervalos de fotogramas en pausa (`K.Oa>0`) en `match.pz` y expone `window.__fenixPaused()`.
+- analysis.js: `pz` en compactPart/mergeParts, `pauseRanges(part)`, `pausedMs`. select.js: `c.skipMs` se resta de `c.seconds`.
+- hlRunner.js: rápido y tiempo real saltan mientras `pausedNow()`. Sin verificar en dispositivo real.

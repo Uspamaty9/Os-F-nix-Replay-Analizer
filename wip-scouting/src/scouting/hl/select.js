@@ -2,6 +2,7 @@
 // Reglas: segundos antes (incluye el inicio de la jugada), desarrollo completo, segundos después; eventos cercanos de una misma jugada = un solo clip;
 // sin duplicados; orden cronológico; límites de duración y de cantidad según el modo.
 import { TYPES } from './events.js';
+import { pausedMs } from '../analysis.js';
 
 export const MODES = [
   ['best', 'Resumen'], ['goals', 'Solo goles'], ['full', 'Completo (largo)'], ['custom', 'Personalizado'],
@@ -53,7 +54,7 @@ export function selectClips(events, opts, repLens) {
       const c = mk(e, k); const last = cl[cl.length - 1];
       if (last && last.replay === c.replay && c.t0 <= last.t1 + o.gap * 1000) { last.t1 = Math.max(last.t1, c.t1); last.t0 = Math.min(last.t0, c.t0); last.events.push(e); } else cl.push(c);
     });
-    cl.forEach((c) => { const L = repLens && repLens[c.replay]; if (L) c.t1 = Math.min(c.t1, L - 500); c.t0 = Math.max(0, c.t0); c.main = c.events.slice().sort((a, b) => score(b) - score(a))[0]; c.type = c.main.type; c.label = c.main.label + (c.events.length > 1 ? ' · ' + c.events.length + ' jugadas' : ''); c.seconds = (c.t1 - c.t0) / 1000; c.score = Math.max(...c.events.map(score)); c.goals = c.events.filter((e) => e.type === 'goal').map((e) => e.ms); c.slowGoals = slowOn ? c.goals.filter((ms) => !noSlow.has(ms)).slice(0, 3) : []; c.id = 'c' + c.replay + '-' + Math.round(c.t0); c.selected = true; });
+    cl.forEach((c) => { const L = repLens && repLens[c.replay]; if (L) c.t1 = Math.min(c.t1, L - 500); c.t0 = Math.max(0, c.t0); c.main = c.events.slice().sort((a, b) => score(b) - score(a))[0]; c.type = c.main.type; c.label = c.main.label + (c.events.length > 1 ? ' · ' + c.events.length + ' jugadas' : ''); c.skipMs = o.pauses ? pausedMs(o.pauses, c.replay, c.t0, c.t1) : 0; c.seconds = (c.t1 - c.t0 - c.skipMs) / 1000; /* las pausas no salen en el video */ c.score = Math.max(...c.events.map(score)); c.goals = c.events.filter((e) => e.type === 'goal').map((e) => e.ms); c.slowGoals = slowOn ? c.goals.filter((ms) => !noSlow.has(ms)).slice(0, 3) : []; c.id = 'c' + c.replay + '-' + Math.round(c.t0); c.selected = true; });
     return cl.filter((c) => c.seconds >= 2);
   };
   let clips;

@@ -2,6 +2,7 @@
 import React, { useMemo, useState } from 'react';
 import { Card, Seg, Fold, toast, askExport, slug } from './ui';
 import { detectEvents, TYPES, NOT_DETECTABLE } from './hl/events';
+import { pauseRanges } from './analysis';
 import { selectClips, optionsFor, MODES, LENGTHS, totalCost, budgetFor } from './hl/select';
 import { startHighlights, previewClip, recorderSupport, QUALITY } from './hlRunner';
 
@@ -19,7 +20,7 @@ export default function HighlightsPanel({ model, m, rn, bn, openReplay }) {
   const [off, setOff] = useState({}); const [adj, setAdj] = useState({}); const [fps, setFps] = useState(30); const [frame, setFrame] = useState('mid'); const [slow, setSlow] = useState(true); const [order, setOrder] = useState('chrono'); const [err, setErr] = useState(''); const [starting, setStarting] = useState(false);
   const det = useMemo(() => { try { return detectEvents(part, an); } catch (e) { return { events: [], counts: {}, exact: false, notes: [], error: String((e && e.message) || e) }; } }, [part, an]);
   const matchSec = (part.ticks || (part.kicks && part.kicks.length ? part.kicks[part.kicks.length - 1][3] : 0)) / 60;
-  const opts = useMemo(() => Object.assign(optionsFor(mode, custom), { loose: !det.exact, length, matchSec, slow }), [mode, custom, det, length, matchSec, slow]);
+  const opts = useMemo(() => Object.assign(optionsFor(mode, custom), { loose: !det.exact, length, matchSec, slow, pauses: pauseRanges(part) }), [mode, custom, det, length, matchSec, slow]);
   const repLens = null; const base = useMemo(() => selectClips(det.events, opts, repLens), [det, opts]);
   // ajustes por clip: segundos extra al inicio (a) y al final (b)
   const clips = useMemo(() => base.map((c) => { const a = adj[c.id]; if (!a) return c; const t0 = Math.max(0, c.t0 - (a.a || 0) * 1000), t1 = c.t1 + (a.b || 0) * 1000; return Object.assign({}, c, { t0, t1, seconds: (t1 - t0) / 1000 }); }), [base, adj]);

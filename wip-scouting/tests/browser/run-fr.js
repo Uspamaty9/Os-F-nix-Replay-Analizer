@@ -9,7 +9,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const { ex
     const draw = () => { g.fillStyle = '#2d5a3a'; g.fillRect(0, 0, 800, 400); g.fillStyle = '#fff'; g.beginPath(); g.arc(40 + (me.Qb / 20) % 700, 200, 14, 0, 7); g.fill(); g.fillStyle = '#000'; g.font = '30px sans-serif'; g.fillText(String(Math.round(me.Qb)), 20, 40); };
     window.__fenixFrame = (dt) => { me.Qb += dt; frames++; draw(); }; draw();
     window.__fenixRep = { me, get t() { return me.Qb; }, len: 60000, seek(t) { me.Qb = t; me.Fd = -1; } };
-    window.__fenixSig = () => (me.Qb >= 6000 && me.Qb < 9000 ? 1 : me.Qb); // pausa simulada de 3 s dentro del clip del gol
+    window.__fenixPaused = () => me.Qb >= 6000 && me.Qb < 9000; // pausa simulada de 3 s dentro del clip del gol
     window.__fenixCurrentId = 'r1'; window.__installHl();
     window.__fenixHL = { auto: true, done: 0, parts: 1, name: 'test', names: { R: 'Os Fênix', B: 'Rival' }, opts: { fmt: 'h', quality: 'sd', frame: 'mid', container: 'mp4', slow: true, order: 'tv' }, queue: [{ replayId: 'r1', part: 0, base: [0, 0], goals: [{ ms: 7000, team: 'R' }], clips: [{ id: 'a', t0: 5000, t1: 11000, label: 'Gol', type: 'goal', score: 9, goals: [7000], main: { type: 'goal', clock: '0:05', who: 'Kevin', ms: 7000, tick: 300 } }, { id: 'b', t0: 20000, t1: 24000, label: 'Tapada', type: 'save', score: 5, goals: [], main: { type: 'save', clock: '0:20', who: 'GK', ms: 22000, tick: 1300 } }] }] };
     const t0 = performance.now(); for (let i = 0; i < 900 && window.__fenixHL; i++) await new Promise((r) => setTimeout(r, 200));
