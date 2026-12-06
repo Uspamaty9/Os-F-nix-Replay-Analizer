@@ -16,14 +16,14 @@ export default function HighlightsPanel({ model, m, rn, bn, openReplay }) {
   const { rec, an } = m; const part = rec.parts[rec.partIdx];
   const [mode, setMode] = useState('best'); const [length, setLength] = useState('normal'); const [custom, setCustom] = useState({ types: ['goal', 'save', 'chance'], maxClips: 10, maxSeconds: 120, pre: 5, post: 3, team: 'both' });
   const [fmt, setFmt] = useState('h'); const [quality, setQuality] = useState('hd'); const fastOk = typeof VideoEncoder !== 'undefined'; const [container, setContainer] = useState('mp4');
-  const [off, setOff] = useState({}); const [adj, setAdj] = useState({}); const [frame, setFrame] = useState('mid'); const [slow, setSlow] = useState(true); const [order, setOrder] = useState('chrono'); const [err, setErr] = useState(''); const [starting, setStarting] = useState(false);
+  const [off, setOff] = useState({}); const [adj, setAdj] = useState({}); const [fps, setFps] = useState(30); const [frame, setFrame] = useState('mid'); const [slow, setSlow] = useState(true); const [order, setOrder] = useState('chrono'); const [err, setErr] = useState(''); const [starting, setStarting] = useState(false);
   const det = useMemo(() => { try { return detectEvents(part, an); } catch (e) { return { events: [], counts: {}, exact: false, notes: [], error: String((e && e.message) || e) }; } }, [part, an]);
   const matchSec = (part.ticks || (part.kicks && part.kicks.length ? part.kicks[part.kicks.length - 1][3] : 0)) / 60;
   const opts = useMemo(() => Object.assign(optionsFor(mode, custom), { loose: !det.exact, length, matchSec, slow }), [mode, custom, det, length, matchSec, slow]);
   const repLens = null; const base = useMemo(() => selectClips(det.events, opts, repLens), [det, opts]);
   // ajustes por clip: segundos extra al inicio (a) y al final (b)
   const clips = useMemo(() => base.map((c) => { const a = adj[c.id]; if (!a) return c; const t0 = Math.max(0, c.t0 - (a.a || 0) * 1000), t1 = c.t1 + (a.b || 0) * 1000; return Object.assign({}, c, { t0, t1, seconds: (t1 - t0) / 1000 }); }), [base, adj]);
-  const sel = clips.filter((c) => !off[c.id]); const secs = totalCost(sel); const target = mode === 'best' ? budgetFor(length, matchSec) : 0;
+  const sel = clips.filter((c) => !off[c.id]); const secs = totalCost(sel); const sizeMB = Math.max(1, Math.round((secs * (QUALITY[quality].bps * (fps === 60 ? 1.5 : 1))) / 8 / 1e6)); const target = mode === 'best' ? budgetFor(length, matchSec) : 0;
   const bump = (id, k, d) => setAdj((o) => { const c = o[id] || { a: 0, b: 0 }; return { ...o, [id]: { ...c, [k]: Math.max(0, Math.min(10, (c[k] || 0) + d)) } }; });
   const sup = useMemo(() => recorderSupport(), []);
   const nReplays = rec.replayIds && rec.replayIds.length > 1 ? rec.replayIds.length : 1;
@@ -32,9 +32,9 @@ export default function HighlightsPanel({ model, m, rn, bn, openReplay }) {
     setErr(''); if (starting) return;
     if (!sel.length) { setErr('No hay clips seleccionados. Elige al menos una jugada.'); return; }
     if (!sup.can) { setErr('Este dispositivo no permite grabar video desde la app.'); return; }
-    if (!(await askExport('Se abrirá la repetición REAL y se grabarán ' + sel.length + ' clips (~' + fmtS(secs) + ' de video, ' + QUALITY[quality].name + (fmt === 'v' ? ' vertical' : ' horizontal') + '). Se graba en tiempo real: deja la app abierta y en pantalla hasta que termine. Al final podrás verlo antes de guardarlo.', 'Sí, grabar'))) return;
+    if (!(await askExport('Se generará el video con ' + sel.length + ' clips (~' + fmtS(secs) + ', ' + QUALITY[quality].name + (fmt === 'v' ? ' vertical' : ' horizontal') + ', ' + fps + ' fps, ~' + sizeMB + ' MB). ' + (container === 'mp4' && fastOk ? 'Se procesa de inmediato; deja la app abierta hasta que termine.' : 'Se graba en tiempo real: deja la app abierta y en pantalla hasta que termine.') + ' Al final podrás verlo antes de guardarlo.', 'Sí, generar'))) return;
     setStarting(true);
-    const r = startHighlights({ clips: sel.map((c) => Object.assign({}, c, { selected: true })), rec, name: slug(rn + '-' + bn), openReplay, names: { R: rn, B: bn }, opts: { fmt, quality, container, slow, order, frame }, goals: det.events });
+    const r = startHighlights({ clips: sel.map((c) => Object.assign({}, c, { selected: true })), rec, name: slug(rn + '-' + bn), openReplay, names: { R: rn, B: bn }, opts: { fmt, quality, container, slow, order, frame, fps }, goals: det.events });
     if (r && r.error) { setErr(r.error); toast(r.error); }
     setStarting(false);
   }
@@ -74,7 +74,8 @@ export default function HighlightsPanel({ model, m, rn, bn, openReplay }) {
       })}</ul>}
       <Fold title="Opciones de video">
         <p className="sc-note">Orientación</p><Seg value={fmt} onChange={setFmt} options={[['h', 'Horizontal 16:9'], ['v', 'Vertical 9:16']]} />
-        <p className="sc-note">Calidad</p><Seg value={quality} onChange={setQuality} options={Object.keys(QUALITY).map((k) => [k, QUALITY[k].name])} />
+        <p className="sc-note">Calidad (≈ {sizeMB} MB con lo seleccionado)</p><Seg value={quality} onChange={setQuality} options={Object.keys(QUALITY).map((k) => [k, QUALITY[k].name])} />
+        <p className="sc-note">Fluidez</p><Seg value={fps} onChange={setFps} options={[[30, '30 fps'], [60, '60 fps (si el dispositivo puede)']]} />
         <p className="sc-note">Encuadre (cuánto campo se ve)</p><Seg value={frame} onChange={setFrame} options={[['near', 'Cerca'], ['mid', 'Normal'], ['far', 'Todo el campo']]} />
         <p className="sc-note">Cámara lenta en los goles</p><Seg value={slow ? 'on' : 'off'} onChange={(v) => setSlow(v === 'on')} options={[['on', 'Sí (repite cada gol a 0,5×)'], ['off', 'No']]} />
         <p className="sc-note">Orden de los clips</p><Seg value={order} onChange={setOrder} options={[['chrono', 'Cronológico'], ['tv', 'Estilo TV (goles al final)']]} />

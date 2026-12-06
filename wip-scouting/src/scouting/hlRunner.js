@@ -8,7 +8,8 @@ import { analyzePart } from './analysis';
 import { detectEvents, clockOf } from './hl/events';
 import { selectClips, optionsFor } from './hl/select';
 import { ownTeamId } from './model';
-import { openSession, FAST_FPS } from './hlfast';
+import { openSession } from './hlfast';
+import { installEventBar } from './eventBar';
 
 export const QUALITY = { sd: { w: 854, h: 480, bps: 4e6, name: 'SD 480p' }, hd: { w: 1280, h: 720, bps: 8e6, name: 'HD 720p' }, fhd: { w: 1920, h: 1080, bps: 14e6, name: 'Full HD 1080p' } };
 const END_GUARD = 120; // ms que se dejan al final de la repetición
@@ -86,6 +87,7 @@ function paint(g, W, H, canvas, seg, job, L, fade, now) {
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '800 ' + 22 * u + 'px Poppins, Arial, sans-serif'; g.fillText(String(nm.R || 'Rojo').slice(0, 9) + '  ' + sc.r + ' – ' + sc.b + '  ' + String(nm.B || 'Azul').slice(0, 9), sbx + sbw / 2, sby + 22 * u);
     g.font = '600 ' + 15 * u + 'px Poppins, Arial, sans-serif'; g.fillStyle = '#ccc'; g.fillText(sc.clock, sbx + sbw / 2, sby + 40 * u); g.textAlign = 'left';
   }
+  g.save(); g.globalAlpha = 0.45; g.fillStyle = '#fff'; g.textAlign = 'right'; g.font = '800 ' + 22 * u + 'px Poppins, Arial, sans-serif'; g.fillText('OS FÊNIX', W - 22 * u, H - 22 * u); g.restore();
   if (fade < 1) { g.fillStyle = 'rgba(0,0,0,' + (1 - Math.max(0, fade)) + ')'; g.fillRect(0, 0, W, H); }
 }
 
@@ -114,7 +116,7 @@ async function runFast(job, item, ui, prog) {
   if (!rep || !frame || !canvas || typeof VideoEncoder === 'undefined') return null;
   const q = QUALITY[job.opts.quality] || QUALITY.hd; const vert = job.opts.fmt === 'v'; const W = vert ? q.h : q.w, H = vert ? q.w : q.h;
   const out = document.createElement('canvas'); out.width = W; out.height = H; const g = out.getContext('2d'); const L = layout(job, W, H);
-  const ses = await openSession(out, q.bps); if (!ses) return null;
+  const want = job.opts.fps === 60 ? 60 : 30; const ses = await openSession(out, q.bps * (want === 60 ? 1.5 : 1), want); if (!ses) return null; const fps = ses.fps;
   const me = rep.me; const speed0 = me.pl; me.pl = 0; let cancelled = false; ui.onCancel(() => { cancelled = true; });
   const tick = () => new Promise((r) => setTimeout(r, 0)); const report = []; window.__fenixHLReport = report; let frames = 0;
   const segs = segsOf(item, job); job.goals = item.goals; job.base = item.base;
@@ -126,12 +128,12 @@ async function runFast(job, item, ui, prog) {
       ui.set('Clip ' + (i + 1) + ' de ' + segs.length + ' · ' + lab + ' · buscando el momento…', prog(i / segs.length)); emit({ phase: 'seek', i, n: segs.length });
       rep.seek(t0); let guard = 0; while (!cancelled && guard < 1500 && (me.Fd >= 0 || rep.t < t0 - 40 || rep.t > t0 + 800)) { await wait(60); guard++; if (me.Fd < 0 && (rep.t < t0 - 40 || rep.t > t0 + 800) && guard % 8 === 0) rep.seek(t0); }
       if (cancelled) break; if (rep.t < t0 - 200 || rep.t > t0 + 1500) { ent.note = 'no se pudo llegar al inicio (en ' + Math.round(rep.t) + ' ms)'; continue; }
-      const s0 = rep.t; const step = (1000 / FAST_FPS) * (sg.slow ? SLOW : 1); const nMax = Math.ceil((t1 - s0) / step) * 2 + 60; let stall = 0, last = rep.t;
+      const s0 = rep.t; const step = (1000 / fps) * (sg.slow ? SLOW : 1); const nMax = Math.ceil((t1 - s0) / step) * 2 + 60; let stall = 0, last = rep.t;
       ui.set('Clip ' + (i + 1) + ' de ' + segs.length + ' · ' + lab + ' · procesando', prog((i + 0.5) / segs.length)); emit({ phase: 'rec', i, n: segs.length });
       for (let f = 0; f < nMax && !cancelled && rep.t < t1 - 2; f++) {
         frame(step); stall = rep.t - last < step * 0.25 ? stall + 1 : 0; last = rep.t; if (stall > 45) break; // la repetición no avanza: se da por terminada
-        paint(g, W, H, canvas, sg, job, L, Math.min(1, 0.3 + f / 10, (t1 - rep.t) / (step * 12)), rep.t); await ses.frame(); frames++;
-        if (f % 12 === 0) await tick(); if (rep.t >= rep.len - 50) break;
+        paint(g, W, H, canvas, sg, job, L, Math.min(1, 0.3 + f / (fps / 3), (t1 - rep.t) / (step * (fps * 0.4))), rep.t); await ses.frame(); frames++;
+        if (f % (fps / 2.5) < 1) await tick(); if (rep.t >= rep.len - 50) break;
       }
       ent.got = [Math.round(s0), Math.round(rep.t)]; ent.ok = rep.t >= t1 - 150; if (!ent.ok) ent.note = 'terminó antes de tiempo (en ' + Math.round(rep.t) + ' ms)';
     }
@@ -139,7 +141,7 @@ async function runFast(job, item, ui, prog) {
   me.pl = speed0; if (cancelled) { ses.abort(); return false; }
   const res = await ses.finish(); const okN = report.filter((r) => r.ok).length;
   if (!res || res.bytes.length < 20000 || !okN) throw new Error('El video salió vacío. ' + (report.map((r) => r.note).filter(Boolean)[0] || 'Inténtalo de nuevo.'));
-  return { blob: new Blob([res.bytes], { type: 'video/mp4' }), type: 'video/mp4', ext: 'mp4', seconds: frames / FAST_FPS, ok: okN, total: report.length, fallback: false, q, vert, report, fast: true };
+  return { blob: new Blob([res.bytes], { type: 'video/mp4' }), type: 'video/mp4', ext: 'mp4', seconds: frames / fps, ok: okN, total: report.length, fallback: false, q, vert, report, fast: true };
 }
 
 async function runOne(job, item, ui, prog) {
@@ -203,6 +205,7 @@ async function finish(job, item, res, ui) {
 
 // Se llama una vez desde el inicio de la app: vigila si hay un trabajo pendiente y cuando la repetición está lista lo ejecuta.
 export function installHlRunner() {
+  installEventBar();
   if (timer) return;
   timer = setInterval(async () => {
     const pv = window.__fenixHLPreview; const rep0 = window.__fenixRep;
@@ -241,7 +244,7 @@ export function startHighlights({ clips, rec, name, openReplay, names, opts, aut
   if (!recorderSupport().can) return { error: 'Este dispositivo no permite grabar video desde la app.' };
   if (window.__fenixHL) return { error: 'Ya hay un video grabándose.' };
   void part;
-  window.__fenixHL = { name, queue, names, opts: Object.assign({ fmt: 'h', quality: 'hd', container: 'mp4', frame: 'mid', slow: false, order: 'chrono' }, opts || {}), auto: !!auto, done: 0, parts: queue.length, since: Date.now() };
+  window.__fenixHL = { name, queue, names, opts: Object.assign({ fmt: 'h', quality: 'hd', container: 'mp4', frame: 'mid', fps: 30, slow: false, order: 'chrono' }, opts || {}), auto: !!auto, done: 0, parts: queue.length, since: Date.now() };
   const job = window.__fenixHL; job.leave = !auto && typeof navigator !== 'undefined' && !navigator.webdriver; // el usuario no ve la repetición: se cubre con la pantalla de progreso y al acabar se sale de ella
   if (!auto) { const ui0 = overlay(true); window.__fenixHLUi = ui0; ui0.set('Preparando la repetición…', 0); ui0.onCancel(() => { window.__fenixHL = null; emit({ phase: 'cancel' }); leaveReplay(job); closeCover(); }); }
   emit({ phase: 'open' });
