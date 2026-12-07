@@ -229,3 +229,4 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 - ui.js `SortTable` (toca columna: mayor→menor, otra vez invierte). Usada en Network (2 tablas), Matches (Jugadores), insights (Duplas).
 - ingest.js `cleanNick` (NFKC: 𝓜𝓸𝓷𝓽𝓸𝔶𝓪→Montoya); `normNick` lo usa; model.js limpia nicks de partes y jugadores al construir el modelo.
 - movement.js: `passLines` devuelve `half` y `hy` reales por partido; el mapa normaliza por partido y la cancha toma su proporción media (antes alto fijo 0.46·largo).
+- Network: quitada la columna «Inverso» de Conexiones más frecuentes (duplicaba otra fila al revés).
