@@ -232,3 +232,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 - Network: quitada la columna «Inverso» de Conexiones más frecuentes (duplicaba otra fila al revés).
 - Cámara: antes el video usaba la cámara que el usuario tuviera (zoom 1.8× libre → cancha fuera de cuadro). Ahora la opción por defecto es «Sigue el balón»: `directorOn` pone follow 'ball' + zoom 1.45 y activa `__fenixSmooth` (parche `game2-camara-seguir.patch`: suavizado por cuadro grabado, limitada al mapa, salto limpio al empezar cada clip con `__fenixSmoothReset`). Se restaura al terminar.
 - Cámara seguir: el recorte vertical se limita por el alto visible del VIDEO (`__fenixCropAspect`), no del canvas vertical; así también sigue al balón en el eje Y.
+
+## Claude A — nombres completos, ranking simple
+- scss: nombres en listas/barras ya no se cortan con «…» (salto de línea). Scouting Ranking: sin columnas de criterios (solo Nota y PJ); los criterios por puesto van en Jugadores (tabla bajo cada radar 'Perfil como …').

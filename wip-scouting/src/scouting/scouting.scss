@@ -135,8 +135,8 @@ hr { border: 0; border-top: 1px solid var(--sc-line); margin: 12px 0; }
 .sc-list > li.col { flex-direction: column; align-items: stretch; gap: 0; cursor: default; }
 .sc-list > li.col > .row { display: flex; align-items: center; gap: 10px; cursor: pointer; min-height: 40px; }
 .sc-list .mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.sc-list .mid b { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sc-list .mid small { font-size: 11px; color: var(--sc-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-list .mid b { font-size: 14px; font-weight: 600; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+.sc-list .mid small { font-size: 11px; color: var(--sc-mute); white-space: normal; overflow-wrap: anywhere; }
 .sc-list .chev { color: var(--sc-mute); font-size: 20px; }
 .sc-list .big { font-family: 'Oswald', 'Poppins', sans-serif; font-size: 20px; font-weight: 600; color: var(--sc-acc); }
 .sc-list .nums { display: flex; gap: 8px; font-size: 11px; color: var(--sc-mute); flex: none; }
@@ -209,7 +209,7 @@ svg .dn-big { fill: var(--sc-txt); font: 600 20px 'Oswald', sans-serif; } svg .d
 .sc-stack { display: flex; width: 100%; border-radius: 8px; overflow: hidden; background: var(--sc-soft); margin-top: 6px; } .sc-stack i { display: block; height: 100%; }
 .sc-hbars { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 .sc-hbars .row { display: grid; grid-template-columns: minmax(70px, 28%) 1fr auto; align-items: center; gap: 8px; font-size: 12px; } .sc-hbars .row.click { cursor: pointer; }
-.sc-hbars .lb { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sc-hbars .tr { height: 10px; background: var(--sc-soft); border-radius: 6px; overflow: hidden; } .sc-hbars .tr i { display: block; height: 100%; border-radius: 6px; } .sc-hbars b { min-width: 26px; text-align: right; }
+.sc-hbars .lb { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; } .sc-hbars .tr { height: 10px; background: var(--sc-soft); border-radius: 6px; overflow: hidden; } .sc-hbars .tr i { display: block; height: 100%; border-radius: 6px; } .sc-hbars b { min-width: 26px; text-align: right; }
 .sc-net { background: var(--sc-soft); border-radius: 14px; touch-action: manipulation; }
 .sc-net .pitch rect, .sc-net .pitch circle { fill: none; stroke: var(--sc-line); stroke-width: 1.5; } .sc-net .pitch line { stroke: var(--sc-line); stroke-width: 1.5; }
 .sc-net .nl { fill: var(--sc-txt); font: 600 9px 'Poppins', sans-serif; } .sc-net .nn { fill: #fff; font: 700 9px 'Poppins', sans-serif; pointer-events: none; }
