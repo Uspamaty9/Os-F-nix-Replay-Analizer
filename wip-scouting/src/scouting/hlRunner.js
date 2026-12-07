@@ -93,7 +93,7 @@ function paint(g, W, H, canvas, seg, job, L, fade, now) {
     // Tarjeta de gol: aparece un instante después del gol (goleador, asistencia, resultado y minuto) y se retira antes del corte
     const gg = (job.goals || []).find((q) => now - q.ms >= 700 && now - q.ms <= 3300 && !slow && cur.t1 - now > 500);
     if (gg) {
-      const sc2 = scoreAt(job, cur, gg.ms + 1); const nm2 = job.names || {}; const cw = Math.min(W - 40 * u, 520 * u), ch = 118 * u, cx = (W - cw) / 2, cy = (vert ? H * 0.2 : H * 0.62);
+      const sc2 = scoreAt(job, cur, gg.ms + 1); const nm2 = job.names || {}; const cw = Math.min(W - 40 * u, 440 * u), ch = 118 * u, cx = (W - cw) / 2, cy = (vert ? H * 0.2 : H * 0.72); /* abajo del cartel del motor, sin taparlo */
       g.fillStyle = 'rgba(10,10,10,.88)'; g.fillRect(cx, cy, cw, ch); g.fillStyle = '#C89A3D'; g.fillRect(cx, cy, cw, 6 * u); g.textAlign = 'center';
       g.fillStyle = '#C89A3D'; g.font = '800 ' + 24 * u + 'px Poppins, Arial, sans-serif'; g.fillText((gg.own ? 'AUTOGOL · ' : 'GOL · ') + String(gg.who || '').slice(0, 20) + (gg.clock ? "  " + gg.clock : ''), W / 2, cy + 40 * u);
       g.fillStyle = '#ddd'; g.font = '600 ' + 18 * u + 'px Poppins, Arial, sans-serif'; g.fillText(gg.assist ? 'Asistencia: ' + String(gg.assist).slice(0, 22) : 'Sin asistencia', W / 2, cy + 68 * u);
@@ -154,10 +154,10 @@ async function runFast(job, item, ui, prog) {
       ui.set('Clip ' + (i + 1) + ' de ' + segs.length + ' · ' + lab + ' · buscando el momento…', prog(i / segs.length)); emit({ phase: 'seek', i, n: segs.length });
       rep.seek(t0); let guard = 0; while (!cancelled && guard < 1500 && (me.Fd >= 0 || rep.t < t0 - 40 || rep.t > t0 + 800)) { await wait(60); guard++; if (me.Fd < 0 && (rep.t < t0 - 40 || rep.t > t0 + 800) && guard % 8 === 0) rep.seek(t0); }
       if (cancelled) break; if (rep.t < t0 - 200 || rep.t > t0 + 1500) { ent.note = 'no se pudo llegar al inicio (en ' + Math.round(rep.t) + ' ms)'; continue; }
-      const s0 = rep.t; const step = (1000 / fps) * (sg.slow ? SLOW : 1); const nMax = Math.ceil((t1 - s0) / step) * 2 + 60; let stall = 0, last = rep.t;
+      window.__fenixBannerReset = true; /* se vacía el cartel de gol del motor (si no, sale el del clip anterior) */ const s0 = rep.t; const step = (1000 / fps) * (sg.slow ? SLOW : 1); const nMax = Math.ceil((t1 - s0) / step) * 2 + 60; let stall = 0, last = rep.t;
       ui.set('Clip ' + (i + 1) + ' de ' + segs.length + ' · ' + lab + ' · procesando', prog((i + 0.5) / segs.length)); emit({ phase: 'rec', i, n: segs.length });
             for (let f = 0; f < nMax && !cancelled && rep.t < t1 - 2; f++) {
-        frame(step); stall = rep.t - last < step * 0.25 ? stall + 1 : 0; last = rep.t; if (stall > 45) break; // la repetición no avanza: se da por terminada
+        frame(step, 1000 / fps); stall = rep.t - last < step * 0.25 ? stall + 1 : 0; last = rep.t; if (stall > 45) break; // la repetición no avanza: se da por terminada
         if (pausedNow()) { // PAUSA del partido: se avanza sin pintar ni codificar hasta que el juego se reanude
           let n = 0; const pt0 = rep.t; while (rep.t < t1 - 2 && n < 40000 && !cancelled && pausedNow()) { frame(50); n++; if (n % 30 === 0) await tick(); }
           if (DBG) (DBG.skips = DBG.skips || []).push({ clip: c.id, slow: sg.slow, from: Math.round(pt0), to: Math.round(rep.t) });

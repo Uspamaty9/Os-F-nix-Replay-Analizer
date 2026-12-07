@@ -1,0 +1,28 @@
+--- a/src/game2.js
++++ b/src/game2.js
+@@ -7069,13 +7069,14 @@
+   },
+   bf: function () {
+     this.De = window.requestAnimationFrame(G(this, this.bf));
+-    try { if (window.__fenixScr !== this) { var me = this; window.__fenixScr = this; window.__fenixFrame = function (dt) { me.fenixFrame(dt); }; } } catch (e) { }  // permite avanzar la repetición cuadro a cuadro (highlights rápidos)
++    try { if (window.__fenixScr !== this) { var me = this; window.__fenixScr = this; window.__fenixFrame = function (dt, vdt) { me.fenixFrame(dt, vdt); }; } } catch (e) { }  // permite avanzar la repetición cuadro a cuadro (highlights rápidos)
+     this.ya.C();
+     this.Kc()
+   },
+-  fenixFrame: function (dt) {
++  fenixFrame: function (dt, vdt) {
++    window.__fenixStepSec = (vdt || dt) / 1000;  // el cartel de gol avanza con el tiempo del VIDEO (antes quedaba congelado entre clips y salía el gol anterior)
+     this.ya.fenixDt = dt; try { this.ya.C(); } finally { this.ya.fenixDt = 0; }
+-    this.$c = window.performance.now(); this.sd++; this.uf(n.A.Tb.L()); 0 < this.ya.Fd || this.j.C(this.ya)
++    this.$c = window.performance.now(); this.sd++; try { this.uf(n.A.Tb.L()); } finally { window.__fenixStepSec = 0; } 0 < this.ya.Fd || this.j.C(this.ya)
+   },
+   Kc: function () {
+     this.je.C();
+@@ -10778,6 +10779,7 @@
+       this.c.resetTransform();
+       this.c.translate(this.sa.width / 2, this.sa.height / 2);
+       this.Oq(c);
++      try { if (window.__fenixBannerReset) { this.td.Nn(); window.__fenixBannerReset = false; } if (window.__fenixStepSec > 0) d = window.__fenixStepSec; } catch (e) { }  // cartel de gol: se vacía al saltar a otro clip y avanza con el cuadro grabado
+       0 >= c.Oa && (this.td.C(d), this.td.Kc(this.c));
+       this.Jg.clear();
+       this.Kq(a)

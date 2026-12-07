@@ -24,4 +24,5 @@ python3 "$R/wip-tactics/integrate.py" "$P/index.js"               # pizarra sobr
 ( cd "$PRJ" && patch -p1 < "$R/wip-scouting/patches/game2-pausas.patch" )   # huella de posiciones: detectar pausas de la repetición (highlights las saltan)
 ( cd "$PRJ" && patch -p1 < "$R/wip-scouting/patches/game2-pista.patch" )   # velocidad del balón tras cada toque, fotograma en cada muestra, sonidos y cámara de director expuestos
 ( cd "$PRJ" && patch -p1 < "$R/wip-scouting/patches/game2-gol-tiempo.patch" )   # cada gol guarda su tick y fotograma exactos (también los autogoles, que no tienen toque)
+( cd "$PRJ" && patch -p1 < "$R/wip-scouting/patches/game2-cartel-tiempo.patch" )   # el cartel de gol del motor avanza con el tiempo del video y se vacía al cambiar de clip
 rm -f "$OUT"; zip -qr "$OUT" haxball-replay-analyzer.github.io-react; echo "OK $OUT"; echo "$T" > /tmp/build-zip-last
