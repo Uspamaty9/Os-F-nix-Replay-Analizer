@@ -137,10 +137,11 @@ function directorOn(job) {
 // Es determinista y no depende de la velocidad del celular: cada tramo acaba cuando la repetición llega de verdad a su instante final (no hay tope de tiempo).
 async function runFast(job, item, ui, prog) {
   const rep = window.__fenixRep; const frame = window.__fenixFrame; const host = document.querySelector('.fenix-fit'); const canvas = host && host.parentElement && host.parentElement.querySelector('canvas');
-  if (!rep || !frame || !canvas || typeof VideoEncoder === 'undefined') return null;
+  const DBG = window.__fenixHLDbg || null; // diagnóstico (solo CI): sin codificar, guarda hojas de fotogramas de cada gol y comprueba que el balón entra en lo grabado
+  if (!rep || !frame || !canvas || (typeof VideoEncoder === 'undefined' && !(DBG && DBG.dry))) return null;
   const q = QUALITY[job.opts.quality] || QUALITY.hd; const vert = job.opts.fmt === 'v'; const W = vert ? q.h : q.w, H = vert ? q.w : q.h;
   const out = document.createElement('canvas'); out.width = W; out.height = H; const g = out.getContext('2d'); const L = layout(job, W, H);
-  const want = job.opts.fps === 60 ? 60 : 30; const ses = await openSession(out, q.bps * (want === 60 ? 1.5 : 1), want); if (!ses) return null; const fps = ses.fps;
+  const want = job.opts.fps === 60 ? 60 : 30; const ses = DBG && DBG.dry ? { fps: want, frame: async () => {}, addAudio: async () => null, finish: async () => ({ bytes: new Uint8Array(30000) }), abort() {} } : await openSession(out, q.bps * (want === 60 ? 1.5 : 1), want); if (!ses) return null; const fps = ses.fps;
   const me = rep.me; const speed0 = me.pl; me.pl = 0; let cancelled = false; ui.onCancel(() => { cancelled = true; });
   const tick = () => new Promise((r) => setTimeout(r, 0)); const report = []; window.__fenixHLReport = report; let frames = 0;
   const segs = segsOf(item, job); job.goals = item.goals; job.base = item.base; const tl = []; let prevSnap = null; const camOff = directorOn(job);
@@ -157,13 +158,15 @@ async function runFast(job, item, ui, prog) {
             for (let f = 0; f < nMax && !cancelled && rep.t < t1 - 2; f++) {
         frame(step); stall = rep.t - last < step * 0.25 ? stall + 1 : 0; last = rep.t; if (stall > 45) break; // la repetición no avanza: se da por terminada
         if (pausedNow()) { // PAUSA del partido: se avanza sin pintar ni codificar hasta que el juego se reanude
-          let n = 0; while (rep.t < t1 - 2 && n < 40000 && !cancelled && pausedNow()) { frame(50); n++; if (n % 30 === 0) await tick(); }
+          let n = 0; const pt0 = rep.t; while (rep.t < t1 - 2 && n < 40000 && !cancelled && pausedNow()) { frame(50); n++; if (n % 30 === 0) await tick(); }
+          if (DBG) (DBG.skips = DBG.skips || []).push({ clip: c.id, slow: sg.slow, from: Math.round(pt0), to: Math.round(rep.t) });
           last = rep.t; stall = 0; continue;
         }
         { const first = i === 0, lastSeg = i === segs.length - 1; // Spike: fundido desde negro de 0,5 s al empezar y al acabar el video; entre tramos, fundido cruzado de 0,35 s con zoom leve del tramo que sale
           const fv = Math.min(first ? Math.min(1, f / (fps * 0.5)) : 1, lastSeg ? Math.max(0, Math.min(1, (t1 - rep.t) / 500)) : 1);
           paint(g, W, H, canvas, sg, job, L, fv, rep.t);
           if (prevSnap && f < fps * 0.35) { const p = f / (fps * 0.35), z = 1 + 0.05 * p; g.save(); g.globalAlpha = 1 - p; g.translate(W / 2, H / 2); g.scale(z, z); g.drawImage(prevSnap, -W / 2, -H / 2, W, H); g.restore(); } }
+        if (DBG && !sg.slow) { try { const bl = window.__fenixBallAt && window.__fenixBallAt(); const D = (DBG.clips = DBG.clips || {}), cd = D[c.id] || (D[c.id] = { type: c.type, t0, t1, goals: c.goals, painted: 0, beyond: 0, shots: [] }); cd.painted++; const ln = DBG.line; if (bl && ln && Math.abs(bl[0]) >= ln) cd.beyond++; if (c.type === 'goal' && f % Math.round(fps / 2.5) === 0 && cd.shots.length < 25) { const th = document.createElement('canvas'); th.width = 256; th.height = 144; const tg = th.getContext('2d'); tg.drawImage(out, 0, 0, 256, 144); tg.fillStyle = 'rgba(0,0,0,.7)'; tg.fillRect(0, 0, 256, 16); tg.fillStyle = '#ff0'; tg.font = '11px monospace'; tg.fillText((rep.t / 1000).toFixed(2) + 's F' + (window.__fenixF | 0) + ' bx=' + (bl ? Math.round(bl[0]) : '?'), 3, 12); cd.shots.push(th); } } catch (e) { /* diagnóstico */ } }
         await ses.frame(); tseg.t.push(rep.t); frames++;
         if (f % (fps / 2.5) < 1) await tick(); if (rep.t >= rep.len - 50) break;
       }
@@ -322,6 +325,6 @@ export async function autoHighlights(rec) {
 async function currentInfo(mode) {
   const id = window.__fenixCurrentId; const rec = id && (await db.get('matches', id)); if (!rec || !rec.parts) return null;
   const part = rec.parts[rec.partIdx]; const det = detectEvents(part, analyzePart(part)); const clips = selectClips(det.events, optionsFor(mode || 'full'), null);
-  window.__fenixHLRec = rec; window.__fenixHLEvents = det.events; return { id, exact: det.exact, counts: det.counts, events: det.events, clips, gx: part.hl && part.hl.gx, score: [rec.parts[rec.partIdx].scoreRed, rec.parts[rec.partIdx].scoreBlue], kicks: (part.kicks || []).length, withFrame: (part.kicks || []).filter((k) => k[4] != null).length, withSpeed: (part.kicks || []).filter((k) => k.length > 5).length, trk: part.trk ? part.trk.t.length : 0, trkF: part.trk && part.trk.f ? part.trk.f.length : 0 };
+  window.__fenixHLRec = rec; window.__fenixHLEvents = det.events; return { id, exact: det.exact, counts: det.counts, events: det.events, clips, gx: part.hl && part.hl.gx, score: [rec.parts[rec.partIdx].scoreRed, rec.parts[rec.partIdx].scoreBlue], kicks: (part.kicks || []).length, withFrame: (part.kicks || []).filter((k) => k[4] != null).length, withSpeed: (part.kicks || []).filter((k) => k.length > 5).length, trk: part.trk ? part.trk.t.length : 0, trkF: part.trk && part.trk.f ? part.trk.f.length : 0, pauses: pauseRanges(part) };
 }
 try { window.__fenixHLApi = { current: currentInfo, start: (clips, opts) => startHighlights({ goals: window.__fenixHLEvents, clips, rec: window.__fenixHLRec, name: 'prueba', openReplay: () => {}, names: { R: 'Rojo', B: 'Azul' }, opts }) }; } catch (e) { /* sin ventana */ }

@@ -552,6 +552,29 @@ const [,, url, outDir, sampleDir] = process.argv;
         const want = pick.reduce((s, c) => s + (c.t1 - c.t0), 0) / 1000;
         T('HL6 El video exportado se genera, se puede reproducir y dura lo previsto', !!res && res.dur > 0 && Math.abs(res.dur - want) < Math.max(2, want * 0.2), JSON.stringify({ dur: res && res.dur, want }));
         T('HL7 Cada clip empieza y termina en su instante (±0,5 s)', !!res && res.rep.length === pick.length && res.rep.every((r, i) => r.ok && r.got && Math.abs(r.got[0] - r.want[0]) <= 500 && Math.abs(r.got[1] - r.want[1]) <= 600), JSON.stringify(res && res.rep));
+        // HL8: ¿SALE el gol en el video? Se renderiza por la ruta rápida (sin codificar) cada clip de gol de la repetición real y se cuenta en cuántos cuadros pintados el balón ya cruzó la línea; además se guardan hojas de fotogramas para verlas.
+        try {
+          const d8 = await page.evaluate(async () => {
+            const r = await window.__fenixHLApi.current('spike'); const gs = r.clips.filter(c => c.type === 'goal');
+            window.__fenixHLDbg = { dry: true, line: Math.min(Math.abs(r.gx[0]), Math.abs(r.gx[1])) };
+            const ch = gs.map(c => Object.assign({}, c, { selected: true }));
+            const st = await window.__fenixHLApi.start(ch, { fmt: 'h', quality: 'sd', container: 'mp4', sound: false, slow: false, fps: 30 });
+            return { st: st && st.error ? st : 'ok', n: ch.length, pauses: r.pauses, goals: r.events.filter(e => e.type === 'goal').map(e => ({ ms: Math.round(e.ms), crossed: e.crossed, who: e.who, kickF: e.kickF, f: e.f })), clips: ch.map(c => ({ id: c.id, t0: Math.round(c.t0), t1: Math.round(c.t1), goals: c.goals.map(Math.round) })) };
+          });
+          log('HL8 datos: ' + JSON.stringify(d8));
+          let m8 = false; for (let i = 0; i < 150 && !m8; i++) { await page.waitForTimeout(2000); m8 = await page.evaluate(() => !!document.querySelector('[data-hl=result]')); }
+          const r8 = await page.evaluate(() => {
+            const D = window.__fenixHLDbg || {}; const out = { skips: D.skips || [], clips: {}, sheets: {}, report: window.__fenixHLReport || [] };
+            Object.keys(D.clips || {}).forEach((id) => { const c = D.clips[id]; out.clips[id] = { type: c.type, t0: Math.round(c.t0), t1: Math.round(c.t1), goals: (c.goals || []).map(Math.round), painted: c.painted, beyond: c.beyond };
+              if (c.shots.length) { const cols = 5, rows = Math.ceil(c.shots.length / cols), sh = document.createElement('canvas'); sh.width = cols * 256; sh.height = rows * 144; const g = sh.getContext('2d'); c.shots.forEach((t, i) => g.drawImage(t, (i % cols) * 256, Math.floor(i / cols) * 144)); out.sheets[id] = sh.toDataURL('image/jpeg', 0.7); } });
+            const m = document.querySelector('[data-hl=result]'); const b = m && Array.from(m.querySelectorAll('button')).find(x => /Descartar|Cerrar/.test(x.textContent)); if (b) b.click(); window.__fenixHLDbg = null; return out;
+          });
+          let k8 = 0; Object.keys(r8.sheets).forEach((id, i) => { fs.writeFileSync(path.join(outDir, 'shot-HL8-gol-' + (i + 1) + '.jpg'), Buffer.from(r8.sheets[id].split(',')[1], 'base64')); k8++; });
+          log('HL8 resultado: ' + JSON.stringify({ skips: r8.skips, clips: r8.clips, report: r8.report }));
+          const gl = Object.keys(r8.clips).map(id => r8.clips[id]).filter(c => c.type === 'goal');
+          T('HL8 En cada clip de gol el balón cruza la línea dentro de lo grabado', m8 && gl.length > 0 && gl.length === d8.n && gl.every(c => c.beyond > 0), JSON.stringify(gl.map(c => ({ g: c.goals, painted: c.painted, beyond: c.beyond }))));
+          T('HL9 Ninguna pausa «saltada» se come el gol', !r8.skips.some(z => (d8.goals || []).some(g => g.ms >= z.from - 200 && g.ms <= z.to + 200)), JSON.stringify(r8.skips.slice(0, 6)));
+        } catch (e) { T('HL8 Gol en el video', false, String(e.message).slice(0, 220)); }
       } catch (e) { T('HL Highlights', false, String(e.message).slice(0, 220)); }
       await page.evaluate(() => document.getElementById('button_staty').click()); await page.waitForTimeout(2500);
       await page.screenshot({ path: path.join(outDir, 'shot-11-estadisticas.png') });
