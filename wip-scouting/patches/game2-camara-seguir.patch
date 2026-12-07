@@ -1,6 +1,6 @@
 --- a/src/game2.js
 +++ b/src/game2.js
-@@ -10697,6 +10697,16 @@
+@@ -10697,6 +10697,17 @@
            // Seguir a la pelota
            translatetoDisc.x = e.F[0].a.x;
            translatetoDisc.y = e.F[0].a.y;
@@ -11,7 +11,8 @@
 +              else { sm.x += (translatetoDisc.x - sm.x) * sk; sm.y += (translatetoDisc.y - sm.y) * sk; }
 +              var cbx = Math.max(c.S.$b || 0, c.S.Td || 0, 1) + 40, cby = Math.max(c.S.qc || 0, c.S.Sd || 0, 1) + 40;
 +              translatetoDisc.x = n / 2 >= cbx ? 0 : Math.max(-cbx + n / 2, Math.min(cbx - n / 2, sm.x));
-+              translatetoDisc.y = m / 2 >= cby ? 0 : Math.max(-cby + m / 2, Math.min(cby - m / 2, sm.y));
++              var mv = Math.min(m, n * (window.__fenixCropAspect || 99));  // alto visible en el VIDEO (recorte 16:9 del canvas vertical), no el del canvas
++              translatetoDisc.y = mv / 2 >= cby ? 0 : Math.max(-cby + mv / 2, Math.min(cby - mv / 2, sm.y));
 +            }
 +          } catch (x) { }
          }

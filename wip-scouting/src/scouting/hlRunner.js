@@ -136,7 +136,7 @@ function directorOn(job) {
     if (mode === 'director') sf('cine');
     else { sf('ball'); window.__fenixSmooth = true; window.__fenixSmoothReset = true; if (fv) fv.zoom = 1.45; } // sigue al balón: se ve la jugada y buena parte de la cancha
   } catch (e) { return () => {}; }
-  return () => { try { window.__fenixSmooth = false; if (fv) fv.zoom = z0; sf(prev === 'cine' ? 0 : prev); } catch (e) { /* ya restaurada */ } };
+  return () => { try { window.__fenixSmooth = false; window.__fenixCropAspect = 0; if (fv) fv.zoom = z0; sf(prev === 'cine' ? 0 : prev); } catch (e) { /* ya restaurada */ } };
 }
 
 // Camino RÁPIDO (MP4 real): se avanza la repetición real cuadro a cuadro con paso fijo (sin esperar al tiempo real) y cada cuadro se codifica con WebCodecs.
@@ -146,7 +146,7 @@ async function runFast(job, item, ui, prog) {
   const DBG = window.__fenixHLDbg || null; // diagnóstico (solo CI): sin codificar, guarda hojas de fotogramas de cada gol y comprueba que el balón entra en lo grabado
   if (!rep || !frame || !canvas || (typeof VideoEncoder === 'undefined' && !(DBG && DBG.dry))) return null;
   const q = QUALITY[job.opts.quality] || QUALITY.hd; const vert = job.opts.fmt === 'v'; const W = vert ? q.h : q.w, H = vert ? q.w : q.h;
-  const out = document.createElement('canvas'); out.width = W; out.height = H; const g = out.getContext('2d'); const L = layout(job, W, H);
+  window.__fenixCropAspect = H / W; const out = document.createElement('canvas'); out.width = W; out.height = H; const g = out.getContext('2d'); const L = layout(job, W, H);
   const want = job.opts.fps === 60 ? 60 : 30; const ses = DBG && DBG.dry ? { fps: want, frame: async () => {}, addAudio: async () => null, finish: async () => ({ bytes: new Uint8Array(30000) }), abort() {} } : await openSession(out, q.bps * (want === 60 ? 1.5 : 1), want); if (!ses) return null; const fps = ses.fps;
   const me = rep.me; const speed0 = me.pl; me.pl = 0; let cancelled = false; ui.onCancel(() => { cancelled = true; });
   const tick = () => new Promise((r) => setTimeout(r, 0)); const report = []; window.__fenixHLReport = report; let frames = 0;
@@ -194,7 +194,7 @@ async function runOne(job, item, ui, prog) {
   const sup = recorderSupport(); if (!sup.can) throw new Error('Este dispositivo no permite grabar video desde la app (MediaRecorder no disponible).');
   const q = QUALITY[job.opts.quality] || QUALITY.hd; const vert = job.opts.fmt === 'v'; const W = vert ? q.h : q.w, H = vert ? q.w : q.h;
   const pm = pickMime(job.opts.container); if (!pm.mime) throw new Error('El dispositivo no soporta ningún formato de grabación.');
-  const out = document.createElement('canvas'); out.width = W; out.height = H; const g = out.getContext('2d'); const L = layout(job, W, H);
+  window.__fenixCropAspect = H / W; const out = document.createElement('canvas'); out.width = W; out.height = H; const g = out.getContext('2d'); const L = layout(job, W, H);
   let cur = null, raf = 0, drawing = true, fade = 1;
   const draw = () => { if (!drawing) return; const fo = cur ? Math.min(1, Math.max(0, (cur.t1 - rep.t) / (450 * (cur.slow ? 2 : 1)))) : 1; paint(g, W, H, canvas, cur, job, L, Math.min(fade, fo), rep.t); raf = requestAnimationFrame(draw); };
   draw();
