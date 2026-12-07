@@ -1,7 +1,7 @@
 // Análisis extra del Centro de análisis: mapa de calor acumulado, xG estimado y rendimiento por duplas.
 // Todo sale de los datos ya guardados de cada partido (sin tocar el motor). Lo estimado se rotula como "estimado".
 import React, { useMemo } from 'react';
-import { Card, Empty } from './ui';
+import { Card, Empty, SortTable } from './ui';
 import { normNick } from './ingest';
 import { partXg } from './xg';
 import { fmtNum, fmtDur, outcomeOf, ownTeamId } from './model';
@@ -81,7 +81,7 @@ export function PairsCard({ model, matches }) {
   const nm = (id) => { const p = model.playerById.get(id); return p ? p.nick : '—'; };
   return (
     <Card title="Duplas que mejor funcionan" right={<span className="sc-sub">mín. 2 partidos juntos</span>}>
-      {!rows.length ? <Empty small>Hacen falta al menos 2 partidos de tu equipo con los mismos dos jugadores.</Empty> : <div className="sc-scrollx"><table className="sc-table"><thead><tr><th>Dupla</th><th>PJ</th><th>V-E-D</th><th>Dif.</th></tr></thead><tbody>{rows.map((e) => <tr key={e.a + e.b}><td>{nm(e.a)} + {nm(e.b)}</td><td>{e.n}</td><td>{e.W}-{e.D}-{e.L}</td><td>{e.gf - e.ga > 0 ? '+' : ''}{e.gf - e.ga}</td></tr>)}</tbody></table></div>}
+      {!rows.length ? <Empty small>Hacen falta al menos 2 partidos de tu equipo con los mismos dos jugadores.</Empty> : <div className="sc-scrollx"><SortTable def={1} rowKey={(e) => e.a + e.b} cols={[{ label: 'Dupla', text: true, get: (e) => nm(e.a) + ' + ' + nm(e.b) }, { label: 'PJ', get: (e) => e.n }, { label: 'V-E-D', get: (e) => (e.W * 3 + e.D) / Math.max(1, e.n), cell: (e) => e.W + '-' + e.D + '-' + e.L }, { label: 'Dif.', get: (e) => e.gf - e.ga, cell: (e) => (e.gf - e.ga > 0 ? '+' : '') + (e.gf - e.ga) }]} rows={rows} /></div>}
     </Card>
   );
 }

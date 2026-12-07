@@ -2,13 +2,13 @@
 // Todas las pantallas (panel, jugadores, partidos, red de pases, informes) leen de aquí => mismas cifras en todas partes.
 import { criteriaFor } from './analysis';
 import { analyzePart, aggregateRows, quickRatings, mvpOf, autoRatings, finalRatings, CRITERIA, GK_CRITERIA } from './analysis';
-import { playerIndex, normNick } from './ingest';
+import { playerIndex, normNick, cleanNick } from './ingest';
 
 const memo = new WeakMap();
 function analysisOf(rec) {
   const part = rec.parts && rec.parts[rec.partIdx]; if (!part) return null;
   let m = memo.get(rec.parts); if (!m) { m = {}; memo.set(rec.parts, m); }
-  if (!m[rec.partIdx]) m[rec.partIdx] = analyzePart(part);
+  if (!m[rec.partIdx]) { (part.players || []).forEach((p) => { if (p && p.nick != null) p.nick = cleanNick(p.nick); }); m[rec.partIdx] = analyzePart(part); }
   return m[rec.partIdx];
 }
 
@@ -18,7 +18,7 @@ export const outcomeOf = (gf, ga) => (gf > ga ? 'W' : gf < ga ? 'L' : 'D');
 export function buildModel(store) {
   const { teams = [], players: allPlayers = [], seasons = [], competitions = [], fixtures = [], matches = [], ratings = [], trash = [] } = store;
   // Jugadores "ignorados" (no elegidos para analizar): siguen reconocidos por su nick, pero no cuentan en ninguna cifra ni lista.
-  const players = allPlayers.filter((p) => !p.ignored);
+  const players = allPlayers.filter((p) => !p.ignored).map((p) => (cleanNick(p.nick) === p.nick ? p : Object.assign({}, p, { nick: cleanNick(p.nick) })));
   const idx = playerIndex(allPlayers);
   const teamById = new Map(teams.map((t) => [t.id, t]));
   const playerById = new Map(players.map((p) => [p.id, p]));

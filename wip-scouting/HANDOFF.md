@@ -224,3 +224,8 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 - Autogoles: no traen toque (`shot`) → `ki = -1` y se descartaban. Ahora salen, con `gt/gf`. Análisis antiguos sin `gt/gf` y sin toque se avisan en `notes`.
 - CI: HL8/HL9 renderizan en seco (sin codificar) los clips de gol de la repetición real, cuentan cuadros con el balón pasada la línea y guardan hojas `shot-HL8-gol-N.png`.
 - Cartel de gol del motor: su temporizador usaba el reloj real; con `__fenixFrame` (cuadro a cuadro) quedaba congelado y salía «GOL <anterior>» tapando la cancha en el clip siguiente. Parche `game2-cartel-tiempo.patch`: `__fenixFrame(dt, vdt)` pasa el tiempo del video al cartel y `window.__fenixBannerReset` lo vacía al cambiar de clip. La tarjeta propia (marcador/minuto) baja a 72 % del alto para no taparlo.
+
+## Claude A — Red: tablas ordenables, nicks legibles, mapa de pases por tamaño de cancha
+- ui.js `SortTable` (toca columna: mayor→menor, otra vez invierte). Usada en Network (2 tablas), Matches (Jugadores), insights (Duplas).
+- ingest.js `cleanNick` (NFKC: 𝓜𝓸𝓷𝓽𝓸𝔶𝓪→Montoya); `normNick` lo usa; model.js limpia nicks de partes y jugadores al construir el modelo.
+- movement.js: `passLines` devuelve `half` y `hy` reales por partido; el mapa normaliza por partido y la cancha toma su proporción media (antes alto fijo 0.46·largo).

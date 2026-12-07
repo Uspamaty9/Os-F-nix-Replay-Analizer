@@ -6,7 +6,14 @@ import { compactPart, mainPartIndex, mergeParts } from './analysis';
 import { autoHighlights } from './hlRunner';
 import { getMeta, listReplays } from '../storage/history';
 
-export const normNick = (s) => String(s == null ? '' : s).trim().toLowerCase();
+// Nicks con letras "decoradas" (𝓜𝓸𝓷𝓽𝓸𝔶𝓪, 𝕍𝕒𝕝𝕓…) se pasan a letras normales para que se lean; si no queda ninguna letra/número se conserva el original.
+export function cleanNick(s) {
+  const o = String(s == null ? '' : s); let c = o;
+  try { c = o.normalize('NFKC'); } catch (e) { c = o; }
+  c = c.replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '').trim();
+  return /[A-Za-z0-9\u00C0-\u024F]/.test(c) ? c : o;
+}
+export const normNick = (s) => cleanNick(s).toLowerCase();
 
 export function playerIndex(players) {
   const m = new Map();

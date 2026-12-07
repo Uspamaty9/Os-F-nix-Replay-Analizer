@@ -116,3 +116,20 @@ export function toast(msg, action) {
 }
 
 export const POSITIONS = ['Portero', 'Defensa', 'Mediocentro', 'Delantero', 'Polivalente'];
+
+// Tabla ordenable: al tocar una columna se ordena de mayor a menor (texto: A→Z); al tocarla otra vez se invierte.
+// cols: [{ label, get: (row) => valor, cell?: (row) => nodo, text?: bool }]
+export function SortTable({ cols, rows, rowKey, rowProps, className = '', def = null }) {
+  const [st, setSt] = useState(def == null ? null : { i: def, dir: cols[def] && cols[def].text ? 1 : -1 });
+  const sorted = useMemo(() => {
+    if (!st || !cols[st.i]) return rows; const g = cols[st.i].get; const nul = (v) => v == null || (typeof v === 'number' && isNaN(v));
+    return rows.map((r, k) => [r, k]).sort((a, b) => { const x = g(a[0]), y = g(b[0]); if (nul(x) !== nul(y)) return nul(x) ? 1 : -1; if (nul(x)) return a[1] - b[1]; const c = typeof x === 'string' || typeof y === 'string' ? String(x).localeCompare(String(y), 'es', { sensitivity: 'base' }) : x - y; return c ? c * st.dir : a[1] - b[1]; }).map((p) => p[0]);
+  }, [rows, st, cols]);
+  const tap = (i) => setSt((s) => (s && s.i === i ? { i, dir: -s.dir } : { i, dir: cols[i].text ? 1 : -1 }));
+  return (
+    <table className={'sc-table sortable ' + className}>
+      <thead><tr>{cols.map((c, i) => <th key={i} onClick={() => tap(i)} className={st && st.i === i ? 'on' : ''} aria-sort={st && st.i === i ? (st.dir < 0 ? 'descending' : 'ascending') : 'none'}>{c.label}{st && st.i === i ? (st.dir < 0 ? ' ▼' : ' ▲') : ''}</th>)}</tr></thead>
+      <tbody>{sorted.map((r, k) => <tr key={rowKey ? rowKey(r) : k} {...(rowProps ? rowProps(r) : {})}>{cols.map((c, i) => <td key={i}>{c.cell ? c.cell(r) : c.get(r)}</td>)}</tr>)}</tbody>
+    </table>
+  );
+}

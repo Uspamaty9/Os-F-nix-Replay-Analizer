@@ -21,17 +21,22 @@ export function passLines(part, side, nick) {
     if (nick && pa.nick !== nick) continue;
     lines.push({ x1: a[1] * d, y1: a[2], x2: b[1] * d, y2: b[2], a: pa.nick, b: pb.nick });
   }
-  return { lines, half: gx ? Math.max(Math.abs(gx[0]), Math.abs(gx[1])) : 370 };
+  // Tamaño real de la cancha de este partido: largo = línea de gol, alto = mayor |y| visto (toques y posiciones).
+  let ym = 0; K.forEach((k) => { if (k[2] != null && Math.abs(k[2]) > ym) ym = Math.abs(k[2]); });
+  if (part.pos && part.pos.p) Object.keys(part.pos.p).forEach((k) => part.pos.p[k].forEach((v, i) => { if (i % 2 && v != null && Math.abs(v) > ym) ym = Math.abs(v); }));
+  const half = gx ? Math.max(Math.abs(gx[0]), Math.abs(gx[1]), 50) : 370;
+  return { lines, half, hy: Math.max(ym, 0.3 * half, 60) };
 }
 
-function Pitch({ half, children }) {
-  const W = 480, H = 270, hy = Math.round(half * 0.46); const sx = (W - 20) / (2 * half), sy = (H - 20) / (2 * hy);
-  const X = (x) => 10 + (x + half) * sx, Y = (y) => 10 + (Math.max(-hy, Math.min(hy, y)) + hy) * sy;
+// Las coordenadas llegan normalizadas (-1..1 en cada eje, por partido); `ratio` = alto/largo medio de las canchas.
+function Pitch({ ratio = 0.46, children }) {
+  const W = 480, H = Math.round(Math.max(200, Math.min(340, (W - 20) * ratio + 20))); const sx = (W - 20) / 2, sy = (H - 20) / 2;
+  const X = (x) => 10 + (Math.max(-1, Math.min(1, x)) + 1) * sx, Y = (y) => 10 + (Math.max(-1, Math.min(1, y)) + 1) * sy;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="sc-heat" role="img" aria-label="Campo">
       <rect width={W} height={H} rx="10" fill="#1d2a22" />
       <rect x="10" y="10" width={W - 20} height={H - 20} fill="none" stroke="rgba(255,255,255,.35)" strokeWidth="1.5" />
-      <line x1={W / 2} y1="10" x2={W / 2} y2={H - 10} stroke="rgba(255,255,255,.35)" strokeWidth="1.5" /><circle cx={W / 2} cy={H / 2} r={60 * sx} fill="none" stroke="rgba(255,255,255,.35)" strokeWidth="1.5" />
+      <line x1={W / 2} y1="10" x2={W / 2} y2={H - 10} stroke="rgba(255,255,255,.35)" strokeWidth="1.5" /><circle cx={W / 2} cy={H / 2} r={Math.min(sy, 0.16 * (W - 20))} fill="none" stroke="rgba(255,255,255,.35)" strokeWidth="1.5" />
       {children(X, Y)}
       <text x="14" y={H - 14} fill="rgba(255,255,255,.55)" fontSize="10">Su portería</text><text x={W - 14} y={H - 14} fill="rgba(255,255,255,.55)" fontSize="10" textAnchor="end">Ataca →</text>
     </svg>
@@ -44,13 +49,13 @@ function mine(model, scope) { return scope.map((m) => ({ m, side: ownSideOf(mode
 function PassMapCard({ model, scope }) {
   const list = useMemo(() => mine(model, scope), [model, scope]); const [nick, setNick] = useState('');
   const names = useMemo(() => { const s = new Set(); list.forEach(({ m, side }) => partOf(m).players.forEach((p) => { if (p.team === side) s.add(p.nick); })); return Array.from(s).sort(); }, [list]);
-  const agg = useMemo(() => { const lines = []; let half = 370; list.forEach(({ m, side }) => { const r = passLines(partOf(m), side, nick); half = Math.max(half, r.half); r.lines.forEach((l) => lines.push(l)); }); return { lines, half }; }, [list, nick]);
+  const agg = useMemo(() => { const lines = []; let rs = 0, nr = 0; list.forEach(({ m, side }) => { const r = passLines(partOf(m), side, nick); rs += r.hy / r.half; nr++; r.lines.forEach((l) => lines.push(Object.assign({}, l, { x1: l.x1 / r.half, x2: l.x2 / r.half, y1: l.y1 / r.hy, y2: l.y2 / r.hy }))); }); return { lines, ratio: nr ? rs / nr : 0.46 }; }, [list, nick]);
   const col = (n) => PALETTE[Math.max(0, names.indexOf(n)) % PALETTE.length];
   return (
     <Card title="Mapa de pases en el campo" right={<span className="sc-sub">{agg.lines.length} pases · {list.length} {list.length === 1 ? 'partido' : 'partidos'}</span>}>
       {!list.length ? <Empty small>Elige un equipo en la barra «Analizando» y asigna el bando en cada partido para ver sus pases.</Empty> : <>
         <Select label="Jugador que pasa" value={nick} onChange={setNick} placeholder="Todos los jugadores" options={names.map((n) => [n, n])} />
-        <Pitch half={agg.half}>{(X, Y) => agg.lines.slice(0, 600).map((l, i) => (<g key={i}><line x1={X(l.x1)} y1={Y(l.y1)} x2={X(l.x2)} y2={Y(l.y2)} stroke={nick ? '#C89A3D' : col(l.a)} strokeOpacity=".4" strokeWidth="1.4" /><circle cx={X(l.x2)} cy={Y(l.y2)} r="2" fill={nick ? '#C89A3D' : col(l.a)} fillOpacity=".7" /></g>))}</Pitch>
+        <Pitch ratio={agg.ratio}>{(X, Y) => agg.lines.slice(0, 600).map((l, i) => (<g key={i}><line x1={X(l.x1)} y1={Y(l.y1)} x2={X(l.x2)} y2={Y(l.y2)} stroke={nick ? '#C89A3D' : col(l.a)} strokeOpacity=".4" strokeWidth="1.4" /><circle cx={X(l.x2)} cy={Y(l.y2)} r="2" fill={nick ? '#C89A3D' : col(l.a)} fillOpacity=".7" /></g>))}</Pitch>
         {!nick && <div className="sc-chips" style={{ marginTop: 8 }}>{names.slice(0, 8).map((n) => <span key={n} className="sc-chip on" style={{ borderColor: col(n) }}>{n}</span>)}</div>}
         <Hint>Cada línea va desde donde un jugador tocó el balón hasta donde lo tocó el compañero que lo recibió (pase completado). El punto marca dónde llegó. Todos los equipos se dibujan atacando a la derecha.</Hint>
       </>}
