@@ -1,0 +1,34 @@
+--- a/src/game2.js	2026-12-06 13:23:07.033582015 -0500
++++ b/src/game2.js	2026-12-06 13:23:07.035091238 -0500
+@@ -2974,6 +2974,7 @@
+   }
+   var c = this;
+   this.c = new AudioContext;
++  try { window.__fenixAudio = this; } catch (e) { }  // sonidos del juego (patada, gol, público) para el audio de los highlights
+   this.ag = this.c.createGain();
+   this.im(n.A.pm.L() ? 1 : 0);
+   this.ag.connect(this.c.destination);
+@@ -7901,12 +7902,13 @@
+         if (keepUpdating) {
+           //if (Math.random() < 0.002) console.log(a,b);
+           match[match.length - 1].gameTicks++;
++          { var __K1 = match[match.length - 1].kicks, __lk = __K1[__K1.length - 1]; if (__lk && __lk.v == null && match[match.length - 1].gameTicks > __lk.t) { var __D1 = d[0].D; __lk.v = Math.round(Math.hypot(__D1.x, __D1.y) * 100); __lk.vx = Math.round(__D1.x * 100); __lk.vy = Math.round(__D1.y * 100); } }  // velocidad del balón justo tras cada toque (fuerza del tiro)
+           // muestras de posición (10 por segundo) para detectar puestos y portero con datos reales y para los highlights
+           if (match[match.length - 1].gameTicks % 6 === 0) {
+             var __m = match[match.length - 1]; if (!__m.samp) __m.samp = [];
+             __m.gx = [redGoalCord[0], blueGoalCord[0]];
+             var __o = {}; for (var __i = 0; __i < b.length; __i++) if (b[__i].H != null) __o[b[__i].w] = [Math.round(b[__i].H.a.x), Math.round(b[__i].H.a.y)];
+-            __m.samp.push([__m.gameTicks, Math.round(d[0].a.x), Math.round(d[0].a.y), __o]);
++            __m.samp.push([__m.gameTicks, Math.round(d[0].a.x), Math.round(d[0].a.y), __o, window.__fenixF]);
+           }
+           // tiempo de reacción: ¿cuántos ticks tarda en moverse (aplicar teclas) cada jugador que estaba quieto cuando se patea el balón?
+           // Se considera que aplica teclas si su velocidad no es la que daría solo el rozamiento (v·Ca) del tick anterior.
+@@ -10711,7 +10713,7 @@
+         window.__fenixLive = fl;
+         window.__fenixRoom = fRoom;
+         fenixView.camX = translatetoDisc.x; fenixView.camY = translatetoDisc.y; fenixView.live = fl;
+-        window.__fenixSetFollow = function (v) { playerToFollow = v; };
++        window.__fenixSetFollow = function (v) { playerToFollow = v; }; window.__fenixDirector = fenixSetFollow;
+       } catch (e) { }
+       this.fenixC = translatetoDisc;
+       this.c.translate(- translatetoDisc.x, - translatetoDisc.y);

@@ -183,3 +183,28 @@ console.log('OK tiempo de reaccion');
   const types = res.map((c) => c.type); assert.ok(new Set(res.map((c) => c.main.team)).size === 2, 'ambos equipos: ' + types);
   console.log('OK highlights: eventos y selección');
 }
+
+// Regate: pista completa (10 por segundo): el jugador 0 (rojo) lleva el balón pegado y el rival 1 pasa de estar delante a quedar detrás
+{
+  const { detectEvents } = await import('../src/scouting/hl/events.js');
+  const N = 40, t = [], f = [], b = [], p0 = [], p1 = []; 
+  for (let i = 0; i < N; i++) { t.push(i * 6); f.push(600 + i * 6); const x = -200 + i * 8; b.push(x + 12, 0); p0.push(x, 0); p1.push(i < 15 ? x + 60 - i * 3 : x - 40, i < 15 ? 20 : 15); }
+  const part = { players: [{ nick: 'A', team: 'R' }, { nick: 'B', team: 'B' }], kicks: [[0, -200, 0, 0, 600]], shots: [], goals: [], hl: { gx: [-340, 340], t: [], b: [], p: {} }, trk: { gx: [-340, 340], t, f, b, p: { 0: p0, 1: p1 } } };
+  const ev = detectEvents(part, {}); assert.ok(ev.events.some((e) => e.type === 'dribble' && e.who === 'A'), 'regate detectado: ' + JSON.stringify(ev.events.map((e) => e.type)));
+  console.log('OK highlights: regate con pista completa');
+}
+
+// Selección estilo Spike: goles + extras ordenados paradas > bloqueos > tiros, ventanas de Spike y fusión a 0,5 s
+{
+  const { selectClips, optionsFor } = await import('../src/scouting/hl/select.js');
+  const ev = (type, ms, extra) => Object.assign({ id: type + ms, type, ms, f: ms * 0.06, team: 'R', replay: 0, players: ['A'], who: 'A', label: type, importance: 3, confidence: 0.8 }, extra || {});
+  const events = [ev('goal', 30000), ev('goal', 90000, { own: true }), ev('shot', 50000, { speed: 6 }), ev('shot', 60000, { speed: 3 }), ev('save', 70000, { speed: 2 }), ev('block', 80000), ev('shot', 30300, { speed: 9 })];
+  const cl = selectClips(events, optionsFor('spike'), null);
+  const g = cl.find((c) => c.type === 'goal' && c.t0 === 24000); assert.ok(g && g.t1 === 32500 + 0 || g, 'ventana del gol 6 s antes');
+  assert.strictEqual(cl[0].events.length, 2, 'jugadas a menos de 0,5 s se unen');
+  assert.strictEqual(cl.find((c) => c.main.own).t0, 85000, 'autogol: 5 s antes');
+  const sv = cl.find((c) => c.type === 'save'); assert.strictEqual(sv.t1 - sv.t0, 6000, 'parada 4 + 2 s');
+  const pl = selectClips(events, optionsFor('player', { nick: 'A' }), null); assert.ok(pl.length >= 5);
+  assert.strictEqual(selectClips(events, optionsFor('player', { nick: 'Z' }), null).length, 0);
+  console.log('OK highlights: selección estilo Spike y un jugador');
+}

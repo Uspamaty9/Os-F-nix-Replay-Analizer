@@ -6,7 +6,7 @@ import { pauseRanges } from './analysis';
 import { selectClips, optionsFor, MODES, LENGTHS, totalCost, budgetFor } from './hl/select';
 import { startHighlights, previewClip, recorderSupport, QUALITY } from './hlRunner';
 
-const TYPE_KEYS = ['goal', 'save', 'chance', 'counter', 'attack', 'combo', 'block', 'shot'];
+const TYPE_KEYS = ['goal', 'save', 'chance', 'counter', 'attack', 'combo', 'dribble', 'block', 'shot'];
 const fmtS = (s) => { s = Math.round(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
 function Stepper({ label, value, onChange, min, max, step, unit }) {
@@ -17,16 +17,17 @@ export default function HighlightsPanel({ model, m, rn, bn, openReplay }) {
   const { rec, an } = m; const part = rec.parts[rec.partIdx];
   const [mode, setMode] = useState('best'); const [length, setLength] = useState('normal'); const [custom, setCustom] = useState({ types: ['goal', 'save', 'chance'], maxClips: 10, maxSeconds: 120, pre: 5, post: 3, team: 'both' });
   const [fmt, setFmt] = useState('h'); const [quality, setQuality] = useState('hd'); const fastOk = typeof VideoEncoder !== 'undefined'; const [container, setContainer] = useState('mp4');
-  const [off, setOff] = useState({}); const [adj, setAdj] = useState({}); const [fps, setFps] = useState(30); const [frame, setFrame] = useState('mid'); const [slow, setSlow] = useState(true); const [order, setOrder] = useState('chrono'); const [err, setErr] = useState(''); const [starting, setStarting] = useState(false);
+  const [nick, setNick] = useState(''); const [camera, setCamera] = useState('fixed'); const [sound, setSound] = useState(true); const [off, setOff] = useState({}); const [adj, setAdj] = useState({}); const [fps, setFps] = useState(30); const [frame, setFrame] = useState('mid'); const [slow, setSlow] = useState(true); const [order, setOrder] = useState('chrono'); const [err, setErr] = useState(''); const [starting, setStarting] = useState(false);
   const det = useMemo(() => { try { return detectEvents(part, an); } catch (e) { return { events: [], counts: {}, exact: false, notes: [], error: String((e && e.message) || e) }; } }, [part, an]);
   const matchSec = (part.ticks || (part.kicks && part.kicks.length ? part.kicks[part.kicks.length - 1][3] : 0)) / 60;
-  const opts = useMemo(() => Object.assign(optionsFor(mode, custom), { loose: !det.exact, length, matchSec, slow, pauses: pauseRanges(part) }), [mode, custom, det, length, matchSec, slow]);
+  const opts = useMemo(() => Object.assign(optionsFor(mode, mode === 'player' ? { nick } : custom), { loose: !det.exact, length, matchSec, slow, pauses: pauseRanges(part) }), [mode, custom, nick, det, length, matchSec, slow]);
   const repLens = null; const base = useMemo(() => selectClips(det.events, opts, repLens), [det, opts]);
   // ajustes por clip: segundos extra al inicio (a) y al final (b)
   const clips = useMemo(() => base.map((c) => { const a = adj[c.id]; if (!a) return c; const t0 = Math.max(0, c.t0 - (a.a || 0) * 1000), t1 = c.t1 + (a.b || 0) * 1000; return Object.assign({}, c, { t0, t1, seconds: (t1 - t0) / 1000 }); }), [base, adj]);
   const sel = clips.filter((c) => !off[c.id]); const secs = totalCost(sel); const sizeMB = Math.max(1, Math.round((secs * (QUALITY[quality].bps * (fps === 60 ? 1.5 : 1))) / 8 / 1e6)); const target = mode === 'best' ? budgetFor(length, matchSec) : 0;
   const bump = (id, k, d) => setAdj((o) => { const c = o[id] || { a: 0, b: 0 }; return { ...o, [id]: { ...c, [k]: Math.max(0, Math.min(10, (c[k] || 0) + d)) } }; });
   const sup = useMemo(() => recorderSupport(), []);
+  const players = useMemo(() => { const c = {}; det.events.forEach((e) => (e.players || []).forEach((n) => { c[n] = (c[n] || 0) + 1; })); return Object.keys(c).map((n) => ({ n, c: c[n] })).sort((a, b) => b.c - a.c); }, [det]);
   const nReplays = rec.replayIds && rec.replayIds.length > 1 ? rec.replayIds.length : 1;
   const setC = (p) => setCustom((c) => Object.assign({}, c, p));
   async function go() {
@@ -35,7 +36,7 @@ export default function HighlightsPanel({ model, m, rn, bn, openReplay }) {
     if (!sup.can) { setErr('Este dispositivo no permite grabar video desde la app.'); return; }
     if (!(await askExport('Se generará el video con ' + sel.length + ' clips (~' + fmtS(secs) + ', ' + QUALITY[quality].name + (fmt === 'v' ? ' vertical' : ' horizontal') + ', ' + fps + ' fps, ~' + sizeMB + ' MB). ' + (container === 'mp4' && fastOk ? 'Se procesa de inmediato; deja la app abierta hasta que termine.' : 'Se graba en tiempo real: deja la app abierta y en pantalla hasta que termine.') + ' Al final podrás verlo antes de guardarlo.', 'Sí, generar'))) return;
     setStarting(true);
-    const r = startHighlights({ clips: sel.map((c) => Object.assign({}, c, { selected: true })), rec, name: slug(rn + '-' + bn), openReplay, names: { R: rn, B: bn }, opts: { fmt, quality, container, slow, order, frame, fps }, goals: det.events });
+    const r = startHighlights({ clips: sel.map((c) => Object.assign({}, c, { selected: true })), rec, name: slug(rn + '-' + bn), openReplay, names: { R: rn, B: bn }, opts: { fmt, quality, container, slow, order, frame, fps, camera, sound }, goals: det.events });
     if (r && r.error) { setErr(r.error); toast(r.error); }
     setStarting(false);
   }
@@ -46,6 +47,8 @@ export default function HighlightsPanel({ model, m, rn, bn, openReplay }) {
       <p className="sc-note"><b>Análisis:</b> {det.error ? 'falló (' + det.error + ')' : typeCounts ? typeCounts : 'sin jugadas detectables'}. {det.exact ? 'Sincronía exacta con la repetición.' : <span className="warn">Esta repetición se analizó con una versión anterior: los tiempos son aproximados, por eso los clips se alargan solos (+1,5 s antes y +3 s después). Ábrela de nuevo para volver a analizarla y sincronizar los clips con exactitud.</span>}</p>
       <Seg value={mode} onChange={setMode} options={MODES} />
       {mode === 'best' && <><p className="sc-note">Duración del resumen (partido de {fmtS(matchSec)}): se llena con los goles y lo mejor del resto, contando cámara lenta y fundidos.</p><Seg value={length} onChange={setLength} options={LENGTHS.map(([k, n]) => [k, n + ' · ' + fmtS(budgetFor(k, matchSec))])} /></>}
+      {mode === 'spike' && <p className="sc-note">Como Spike: todos los goles + hasta 14 jugadas extra (paradas, luego bloqueos, luego tiros; primero los más fuertes), con 6 s antes y 2,5 s después en goles. Jugadas a menos de 0,5 s se unen.</p>}
+      {mode === 'player' && <><p className="sc-note">Elige al jugador: entran sus goles, asistencias, tiros, paradas y bloqueos.</p><div className="sc-row wrap">{players.map((p) => <button key={p.n} className={'sc-btn small' + (nick === p.n ? '' : ' ghost')} onClick={() => setNick(p.n)}>{p.n} ({p.c})</button>)}</div>{!nick && <p className="sc-note warn">Elige un jugador para ver sus jugadas.</p>}</>}
       {mode === 'full' && secs > 300 && <p className="sc-note warn">El modo Completo incluye todas las jugadas y dura ~{fmtS(secs)} ({Math.round((secs / Math.max(1, matchSec)) * 100)} % del partido). Usa «Resumen» para uno corto.</p>}
       {mode === 'custom' && <div className="sc-hl-custom">
         <p className="sc-note">Tipos de jugada</p>
@@ -78,10 +81,12 @@ export default function HighlightsPanel({ model, m, rn, bn, openReplay }) {
         <p className="sc-note">Calidad (≈ {sizeMB} MB con lo seleccionado)</p><Seg value={quality} onChange={setQuality} options={Object.keys(QUALITY).map((k) => [k, QUALITY[k].name])} />
         <p className="sc-note">Fluidez</p><Seg value={fps} onChange={setFps} options={[[30, '30 fps'], [60, '60 fps (si el dispositivo puede)']]} />
         <p className="sc-note">Encuadre (cuánto campo se ve)</p><Seg value={frame} onChange={setFrame} options={[['near', 'Cerca (llena)'], ['mid', 'Cancha entera (arriba y abajo)'], ['far', 'Imagen completa']]} />
+        <p className="sc-note">Cámara</p><Seg value={camera} onChange={setCamera} options={[['fixed', 'Fija (cancha entera)'], ['director', 'Director (sigue y se acerca)']]} />
+        <p className="sc-note">Sonido del juego (patadas, gol, público)</p><Seg value={sound ? 'on' : 'off'} onChange={(v) => setSound(v === 'on')} options={[['on', 'Sí'], ['off', 'No']]} />
         <p className="sc-note">Cámara lenta en los goles</p><Seg value={slow ? 'on' : 'off'} onChange={(v) => setSlow(v === 'on')} options={[['on', 'Sí (repite cada gol a 0,5×)'], ['off', 'No']]} />
         <p className="sc-note">Orden de los clips</p><Seg value={order} onChange={setOrder} options={[['chrono', 'Cronológico'], ['tv', 'Estilo TV (goles al final)']]} />
         <p className="sc-note">Archivo</p><Seg value={container} onChange={setContainer} options={[['mp4', fastOk ? 'MP4 · inmediato' : 'MP4'], ['webm', 'WebM · en tiempo real']]} />
-        <p className="sc-note">{container === 'mp4' && fastOk ? 'Se genera de inmediato: la repetición se procesa cuadro a cuadro, sin esperar a que se reproduzca (cuesta una fracción de lo que dura el video).' : ''}{container === 'mp4' && fastOk ? '' : sup.can ? (container === 'mp4' && !sup.mp4 ? 'Este dispositivo no graba MP4: se guardará en WebM.' : 'Grabación disponible en ' + [sup.mp4 && 'MP4', sup.webm && 'WebM'].filter(Boolean).join(' y ') + '.') : 'Este dispositivo no permite grabar video desde la app.'} El video no lleva audio.</p>
+        <p className="sc-note">{container === 'mp4' && fastOk ? 'Se genera de inmediato: la repetición se procesa cuadro a cuadro, sin esperar a que se reproduzca (cuesta una fracción de lo que dura el video).' : ''}{container === 'mp4' && fastOk ? '' : sup.can ? (container === 'mp4' && !sup.mp4 ? 'Este dispositivo no graba MP4: se guardará en WebM.' : 'Grabación disponible en ' + [sup.mp4 && 'MP4', sup.webm && 'WebM'].filter(Boolean).join(' y ') + '.') : 'Este dispositivo no permite grabar video desde la app.'} El sonido y la cámara de director solo van en MP4 inmediato (en WebM en tiempo real no hay sonido).</p>
       </Fold>
       <p className="sc-note">{NOT_DETECTABLE}{nReplays > 1 ? ' Es un partido unido: se graba un video por repetición.' : ''}</p>
       {err && <p className="sc-note warn" role="alert">{err}</p>}

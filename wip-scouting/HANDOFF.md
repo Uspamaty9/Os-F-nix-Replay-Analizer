@@ -210,3 +210,10 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 - game2-pausas.patch: en el tick del juego registra intervalos de fotogramas en pausa (`K.Oa>0`) en `match.pz` y expone `window.__fenixPaused()`.
 - analysis.js: `pz` en compactPart/mergeParts, `pauseRanges(part)`, `pausedMs`. select.js: `c.skipMs` se resta de `c.seconds`.
 - hlRunner.js: rápido y tiempo real saltan mientras `pausedNow()`. Sin verificar en dispositivo real.
+## Claude B — fase «como Spike» (v4s)
+- Parche nuevo `game2-pista.patch` (tras pausas): muestras con fotograma (5.º elemento), velocidad del balón en cada toque (`v,vx,vy`), `window.__fenixAudio` (sonidos del motor), `window.__fenixDirector`.
+- analysis.js: `trk` (pista completa 10/s con fotograma `f`) y velocidad en `kicks`. events.js: regates, bloqueos, tiros, `speed`. select.js: modos `spike` (goles + hasta 14 extras atajada>bloqueo>tiro, ventanas Spike, fusión <0,5 s, nunca cruza partes) y `player` («Un jugador»).
+- hl/sound.js + mp4mux/hlfast: audio (patada/gol/público) mezclado sin conexión y metido en el MP4 (AAC u Opus). Solo en el camino rápido; el de tiempo real (WebM) sigue sin sonido.
+- hlRunner: cámara «director» opcional (por defecto fija; su aspecto con cuadro a cuadro NO está verificado), etiqueta abajo-izquierda, fundido cruzado, tarjeta de gol.
+- Claude A: tus pausas por estado real (`__fenixPaused`) se respetan; mi código no usa `__fenixSig`.
+- Sin verificar en dispositivo real. Falta: teclas H/N/P en el reproductor y comparar con el replay de Spike (pendiente de que el usuario lo adjunte).

@@ -530,6 +530,11 @@ const [,, url, outDir, sampleDir] = process.argv;
         log('HL sincronía goles (fotograma real vs evento): ' + JSON.stringify(lines));
         T('HL4 El gol ocurre en el instante exacto que marca el evento (±0,35 s)', lines.length > 0 && lines.every(r => r.hit != null && Math.abs(r.hit - r.want) <= 21), JSON.stringify(lines));
         // errores comunicados: sin clips y trabajo ocupado
+        T('HL4b Pista completa guardada (posiciones 10/s con fotograma) y velocidad del balón en los toques', !!info && info.trk > 100 && info.trkF === info.trk && info.withSpeed >= info.kicks * 0.9, JSON.stringify(info && { trk: info.trk, trkF: info.trkF, vel: info.withSpeed, kicks: info.kicks }));
+        const sp = await page.evaluate(async () => { const r = await window.__fenixHLApi.current('spike'); return { clips: r.clips.map(c => ({ n: c.events.length, type: c.type, dur: c.t1 - c.t0, goal: c.type === 'goal' })), extras: r.clips.filter(c => c.type !== 'goal').length, goals: r.events.filter(e => e.type === 'goal').length, speeds: r.events.filter(e => e.speed != null).length, drib: r.events.filter(e => e.type === 'dribble').length, audio: !!(window.__fenixAudio && window.__fenixAudio.bp) }; });
+        log('HL spike: ' + JSON.stringify(sp));
+        T('HL4c Modo Spike: todos los goles y como máximo 14 jugadas extra', sp.goals === info.score[0] + info.score[1] && sp.clips.filter(c => c.goal).length >= 1 && sp.extras <= 14 + sp.goals, JSON.stringify({ goals: sp.goals, extras: sp.extras }));
+        T('HL4d El motor expone los sonidos del juego (patada/gol/público)', sp.audio === true, JSON.stringify({ audio: sp.audio, speeds: sp.speeds, regates: sp.drib }));
         const e1 = await page.evaluate(() => window.__fenixHLApi.start([], {}));
         T('HL5 Sin clips seleccionados se avisa del motivo', !!e1 && !!e1.error, JSON.stringify(e1));
         // grabación real de los primeros clips

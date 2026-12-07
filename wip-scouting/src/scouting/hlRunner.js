@@ -10,6 +10,7 @@ import { selectClips, optionsFor } from './hl/select';
 import { ownTeamId } from './model';
 import { openSession } from './hlfast';
 import { installEventBar } from './eventBar';
+import { mixAudio } from './hl/sound';
 
 export const QUALITY = { sd: { w: 854, h: 480, bps: 4e6, name: 'SD 480p' }, hd: { w: 1280, h: 720, bps: 8e6, name: 'HD 720p' }, fhd: { w: 1920, h: 1080, bps: 14e6, name: 'Full HD 1080p' } };
 const pausedNow = () => { try { return window.__fenixPaused ? !!window.__fenixPaused() : false; } catch (e) { return false; } }; // el juego está en pausa (o en la cuenta atrás de reanudar): lo da el propio motor
@@ -80,9 +81,23 @@ function paint(g, W, H, canvas, seg, job, L, fade, now) {
   } catch (e) { /* sin copia posible */ }
   if (cur) {
     const m = cur.main || {}; const col = (m.type === 'goal' && '#C89A3D') || (m.type === 'save' && '#4CAF7A') || (m.type === 'block' && '#5B8DEF') || (m.type === 'chance' && '#E0803A') || (m.type === 'counter' && '#B06BD6') || (m.type === 'attack' && '#F29E4C') || (m.type === 'combo' && '#26A69A') || '#9aa0a6';
-    const bw = (vert ? W - 40 * u : 380 * u), bx = vert ? 20 * u : 24 * u, by = vert ? 40 * u : 22 * u, bh = 84 * u;
-    g.fillStyle = 'rgba(10,10,10,.8)'; g.fillRect(bx, by, bw, bh); g.fillStyle = slow ? '#fff' : col; g.fillRect(bx, by, 8 * u, bh);
-    g.fillStyle = '#fff'; g.font = '800 ' + 30 * u + 'px Poppins, Arial, sans-serif'; g.fillText(slow ? 'Repetición · cámara lenta' : cur.label, bx + 22 * u, by + 36 * u); g.font = '600 ' + 20 * u + 'px Poppins, Arial, sans-serif'; g.fillStyle = '#ddd'; g.fillText(((slow ? cur.label + ' · ' : '') + (m.clock || '') + (m.who ? ' · ' + m.who : '')).slice(0, 34), bx + 22 * u, by + 64 * u);
+    const bx = vert ? 20 * u : 24 * u, by = vert ? 40 * u : 22 * u, bh = 84 * u;
+    // Etiqueta de la jugada (abajo a la izquierda, como Spike): GOL / ATAJADA / BLOQUEO / REMATE + protagonista (en paradas y bloqueos, quien detuvo; debajo, el tirador)
+    const NAMES = { goal: m.own ? 'AUTOGOL' : 'GOL', save: 'ATAJADA', block: 'BLOQUEO', shot: 'REMATE', chance: 'REMATE', counter: 'CONTRAATAQUE', attack: 'ATAQUE', combo: 'PARED', dribble: 'REGATE' };
+    const lab = slow ? 'REPETICIÓN' : (NAMES[m.type] || 'JUGADA'); const lw = Math.min(W - 40 * u, 400 * u), lh = (m.shooter && !slow ? 96 : 74) * u, lx = 24 * u, ly = H - lh - (vert ? 150 * u : 26 * u);
+    g.fillStyle = 'rgba(10,10,10,.82)'; g.fillRect(lx, ly, lw, lh); g.fillStyle = slow ? '#fff' : col; g.fillRect(lx, ly, 8 * u, lh);
+    g.fillStyle = slow ? '#fff' : col; g.font = '800 ' + 26 * u + 'px Poppins, Arial, sans-serif'; g.fillText(lab, lx + 22 * u, ly + 32 * u);
+    g.fillStyle = '#fff'; g.font = '700 ' + 22 * u + 'px Poppins, Arial, sans-serif'; g.fillText(String(m.who || '').slice(0, 22), lx + 22 * u, ly + 60 * u);
+    if (m.shooter && !slow) { g.fillStyle = '#ccc'; g.font = '600 ' + 17 * u + 'px Poppins, Arial, sans-serif'; g.fillText(('Tiro de ' + m.shooter).slice(0, 30), lx + 22 * u, ly + 84 * u); }
+    // Tarjeta de gol: aparece un instante después del gol (goleador, asistencia, resultado y minuto) y se retira antes del corte
+    const gg = (job.goals || []).find((q) => now - q.ms >= 700 && now - q.ms <= 3300 && !slow && cur.t1 - now > 500);
+    if (gg) {
+      const sc2 = scoreAt(job, cur, gg.ms + 1); const nm2 = job.names || {}; const cw = Math.min(W - 40 * u, 520 * u), ch = 118 * u, cx = (W - cw) / 2, cy = (vert ? H * 0.2 : H * 0.62);
+      g.fillStyle = 'rgba(10,10,10,.88)'; g.fillRect(cx, cy, cw, ch); g.fillStyle = '#C89A3D'; g.fillRect(cx, cy, cw, 6 * u); g.textAlign = 'center';
+      g.fillStyle = '#C89A3D'; g.font = '800 ' + 24 * u + 'px Poppins, Arial, sans-serif'; g.fillText((gg.own ? 'AUTOGOL · ' : 'GOL · ') + String(gg.who || '').slice(0, 20) + (gg.clock ? "  " + gg.clock : ''), W / 2, cy + 40 * u);
+      g.fillStyle = '#ddd'; g.font = '600 ' + 18 * u + 'px Poppins, Arial, sans-serif'; g.fillText(gg.assist ? 'Asistencia: ' + String(gg.assist).slice(0, 22) : 'Sin asistencia', W / 2, cy + 68 * u);
+      g.fillStyle = '#fff'; g.font = '800 ' + 24 * u + 'px Poppins, Arial, sans-serif'; g.fillText(String(nm2.R || 'Rojo').slice(0, 10) + '  ' + sc2.r + ' – ' + sc2.b + '  ' + String(nm2.B || 'Azul').slice(0, 10), W / 2, cy + 100 * u); g.textAlign = 'left';
+    }
     // marcador + reloj
     const sc = scoreAt(job, cur, now); const nm = job.names || {}; const sbw = 330 * u, sbh = 46 * u; const sbx = vert ? (W - sbw) / 2 : W - sbw - 24 * u, sby = vert ? by + bh + 12 * u : 22 * u;
     g.fillStyle = 'rgba(10,10,10,.8)'; g.fillRect(sbx, sby, sbw, sbh); g.fillStyle = '#E5484D'; g.fillRect(sbx, sby, 6 * u, sbh); g.fillStyle = '#3E8EF7'; g.fillRect(sbx + sbw - 6 * u, sby, 6 * u, sbh);
@@ -111,6 +126,13 @@ export function segsOf(item, job) {
   return out;
 }
 
+// Cámara de DIRECTOR (modo «Cine» del motor): sigue al balón en plano abierto y se acerca en las jugadas. Devuelve la función que la deja como estaba.
+function directorOn(job) {
+  if (!job.opts || job.opts.camera !== 'director' || typeof window.__fenixDirector !== 'function') return () => {};
+  const prev = window.__fenixFollow ? window.__fenixFollow.id : 0; try { window.__fenixDirector('cine'); } catch (e) { return () => {}; }
+  return () => { try { window.__fenixDirector(prev === 'cine' ? 0 : prev); } catch (e) { /* ya restaurada */ } };
+}
+
 // Camino RÁPIDO (MP4 real): se avanza la repetición real cuadro a cuadro con paso fijo (sin esperar al tiempo real) y cada cuadro se codifica con WebCodecs.
 // Es determinista y no depende de la velocidad del celular: cada tramo acaba cuando la repetición llega de verdad a su instante final (no hay tope de tiempo).
 async function runFast(job, item, ui, prog) {
@@ -121,10 +143,10 @@ async function runFast(job, item, ui, prog) {
   const want = job.opts.fps === 60 ? 60 : 30; const ses = await openSession(out, q.bps * (want === 60 ? 1.5 : 1), want); if (!ses) return null; const fps = ses.fps;
   const me = rep.me; const speed0 = me.pl; me.pl = 0; let cancelled = false; ui.onCancel(() => { cancelled = true; });
   const tick = () => new Promise((r) => setTimeout(r, 0)); const report = []; window.__fenixHLReport = report; let frames = 0;
-  const segs = segsOf(item, job); job.goals = item.goals; job.base = item.base;
+  const segs = segsOf(item, job); job.goals = item.goals; job.base = item.base; const tl = []; let prevSnap = null; const camOff = directorOn(job);
   try {
     for (let i = 0; i < segs.length && !cancelled; i++) {
-      const sg = segs[i], c = sg.c; const t0 = Math.max(0, sg.t0), t1 = Math.min(rep.len - END_GUARD, sg.t1); const ent = sg.slow ? { note: '' } : { id: c.id, want: [Math.round(t0), Math.round(t1)], got: null, ok: false, note: '' }; if (!sg.slow) report.push(ent);
+      const sg = segs[i], c = sg.c; const tseg = { f0: frames, f1: frames - 1, t: [] }; const t0 = Math.max(0, sg.t0), t1 = Math.min(rep.len - END_GUARD, sg.t1); const ent = sg.slow ? { note: '' } : { id: c.id, want: [Math.round(t0), Math.round(t1)], got: null, ok: false, note: '' }; if (!sg.slow) report.push(ent);
       if (t1 <= t0) { ent.note = 'fuera de la repetición'; continue; }
       const lab = sg.slow ? 'repetición lenta' : c.label;
       ui.set('Clip ' + (i + 1) + ' de ' + segs.length + ' · ' + lab + ' · buscando el momento…', prog(i / segs.length)); emit({ phase: 'seek', i, n: segs.length });
@@ -138,16 +160,22 @@ async function runFast(job, item, ui, prog) {
           let n = 0; while (rep.t < t1 - 2 && n < 40000 && !cancelled && pausedNow()) { frame(50); n++; if (n % 30 === 0) await tick(); }
           last = rep.t; stall = 0; continue;
         }
-        paint(g, W, H, canvas, sg, job, L, Math.min(1, 0.3 + f / (fps / 3), (t1 - rep.t) / (step * (fps * 0.4))), rep.t); await ses.frame(); frames++;
+        { const first = i === 0, lastSeg = i === segs.length - 1; // Spike: fundido desde negro de 0,5 s al empezar y al acabar el video; entre tramos, fundido cruzado de 0,35 s con zoom leve del tramo que sale
+          const fv = Math.min(first ? Math.min(1, f / (fps * 0.5)) : 1, lastSeg ? Math.max(0, Math.min(1, (t1 - rep.t) / 500)) : 1);
+          paint(g, W, H, canvas, sg, job, L, fv, rep.t);
+          if (prevSnap && f < fps * 0.35) { const p = f / (fps * 0.35), z = 1 + 0.05 * p; g.save(); g.globalAlpha = 1 - p; g.translate(W / 2, H / 2); g.scale(z, z); g.drawImage(prevSnap, -W / 2, -H / 2, W, H); g.restore(); } }
+        await ses.frame(); tseg.t.push(rep.t); frames++;
         if (f % (fps / 2.5) < 1) await tick(); if (rep.t >= rep.len - 50) break;
       }
       ent.got = [Math.round(s0), Math.round(rep.t)]; ent.ok = rep.t >= t1 - 150; if (!ent.ok) ent.note = 'terminó antes de tiempo (en ' + Math.round(rep.t) + ' ms)';
+      if (tseg.t.length) { tseg.f1 = tseg.f0 + tseg.t.length - 1; tl.push(tseg); prevSnap = prevSnap || document.createElement('canvas'); prevSnap.width = W; prevSnap.height = H; prevSnap.getContext('2d').drawImage(out, 0, 0); }
     }
-  } catch (e) { ses.abort(); me.pl = speed0; throw e; }
-  me.pl = speed0; if (cancelled) { ses.abort(); return false; }
+  } catch (e) { ses.abort(); me.pl = speed0; camOff(); throw e; }
+  me.pl = speed0; camOff(); if (cancelled) { ses.abort(); return false; }
+  let soundInfo = 'sin sonido'; if (job.opts.sound !== false) { try { ui.set('Mezclando el sonido…', 0.97); const mix = await mixAudio(tl, fps, item.sounds || {}); if (mix) { const codec = await ses.addAudio(mix.pcm, mix.sampleRate); if (codec) soundInfo = 'con sonido (' + codec.toUpperCase() + ')'; } } catch (e) { soundInfo = 'sin sonido (' + String((e && e.message) || e).slice(0, 60) + ')'; } }
   const res = await ses.finish(); const okN = report.filter((r) => r.ok).length;
   if (!res || res.bytes.length < 20000 || !okN) throw new Error('El video salió vacío. ' + (report.map((r) => r.note).filter(Boolean)[0] || 'Inténtalo de nuevo.'));
-  return { blob: new Blob([res.bytes], { type: 'video/mp4' }), type: 'video/mp4', ext: 'mp4', seconds: frames / fps, ok: okN, total: report.length, fallback: false, q, vert, report, fast: true };
+  return { blob: new Blob([res.bytes], { type: 'video/mp4' }), type: 'video/mp4', ext: 'mp4', seconds: frames / fps, ok: okN, total: report.length, fallback: false, q, vert, report, fast: true, soundInfo };
 }
 
 async function runOne(job, item, ui, prog) {
@@ -205,7 +233,7 @@ async function runOne(job, item, ui, prog) {
 
 async function finish(job, item, res, ui) {
   const name = 'Highlights-' + job.name + (job.queue.length > 1 || job.parts > 1 ? '-parte' + (item.part + 1) : '') + '-' + stamp() + '.' + res.ext;
-  const info = res.ok + ' de ' + res.total + ' clips · ' + Math.round(res.seconds) + ' s · ' + res.q.name + (res.vert ? ' vertical' : ' horizontal') + ' · ' + res.ext.toUpperCase() + ' · ' + Math.round(res.blob.size / 1024 / 1024 * 10) / 10 + ' MB · sin audio' + (res.fallback ? '. Este dispositivo no graba MP4: se guardó en WebM.' : '') + (res.ok < res.total ? '. ' + (res.total - res.ok) + ' clip(s) no se pudieron grabar.' : '');
+  const info = res.ok + ' de ' + res.total + ' clips · ' + Math.round(res.seconds) + ' s · ' + res.q.name + (res.vert ? ' vertical' : ' horizontal') + ' · ' + res.ext.toUpperCase() + ' · ' + Math.round(res.blob.size / 1024 / 1024 * 10) / 10 + ' MB · ' + (res.soundInfo || 'sin sonido') + '' + (res.fallback ? '. Este dispositivo no graba MP4: se guardó en WebM.' : '') + (res.ok < res.total ? '. ' + (res.total - res.ok) + ' clip(s) no se pudieron grabar.' : '');
   let save = true;
   if (!job.auto) { const url = URL.createObjectURL(res.blob); ui.hide(); save = await resultModal({ url, info }); try { URL.revokeObjectURL(url); } catch (e) { /* nada */ } }
   if (save) await saveFile(name, res.type, new Uint8Array(await res.blob.arrayBuffer()));
@@ -243,17 +271,25 @@ export function installHlRunner() {
 export const hlBusy = () => !!window.__fenixHL;
 
 // Prepara el trabajo y abre la primera repetición. clips = salida de selectClips (con .replay y tiempos en ms de repetición).
+// Instantes (ms de repetición) de los sonidos del juego: cada patada del motor, cada gol y cada remate (para bajar el público)
+function soundsOf(part, events, ri) {
+  const out = { kicks: [], goals: [], shots: [] }; if (!part || !part.kicks) return out; const offs = part.offs || null;
+  const rIdx = (tick) => { let r = 0; if (offs) offs.forEach((o, i) => { if (o <= tick) r = i; }); return r; };
+  part.kicks.forEach((k) => { if (k[4] != null && rIdx(k[3]) === ri) out.kicks.push((k[4] * 1000) / 60); });
+  (events || []).forEach((e) => { if ((e.replay || 0) !== ri) return; if (e.type === 'goal') out.goals.push(e.ms); else if (e.type === 'shot' || e.type === 'save' || e.type === 'block' || e.type === 'chance') out.shots.push(e.ms); });
+  return out;
+}
 export function startHighlights({ clips, rec, name, openReplay, names, opts, auto, goals }) {
   const ids = rec.replayIds && rec.replayIds.length ? rec.replayIds : [rec.replayId];
   const part = rec.parts[rec.partIdx];
-  const gl = (goals || []).filter((e) => e.type === 'goal'); const by = ids.map((id, i) => ({ replayId: id, part: i, clips: [], goals: gl.filter((e) => (e.replay || 0) === i).map((e) => ({ ms: e.ms, team: e.team })), base: [gl.filter((e) => (e.replay || 0) < i && e.team === 'R').length, gl.filter((e) => (e.replay || 0) < i && e.team === 'B').length] }));
-  clips.filter((c) => c.selected !== false).forEach((c) => { const b = by[c.replay] || by[0]; b.clips.push({ id: c.id, t0: c.t0, t1: c.t1, label: c.label, type: c.type, score: c.score, goals: c.goals || [], slowGoals: c.slowGoals, main: { type: c.main.type, clock: c.main.clock, who: c.main.who, ms: c.main.ms, tick: c.main.tick, sc: c.main.type === 'goal' ? c.main.sc : null } }); });
+  const gl = (goals || []).filter((e) => e.type === 'goal'); const by = ids.map((id, i) => ({ replayId: id, part: i, clips: [], goals: gl.filter((e) => (e.replay || 0) === i).map((e) => ({ ms: e.ms, team: e.team, who: e.who, assist: e.assist, own: e.own, sc: e.sc, clock: e.clock })), sounds: soundsOf(part, goals || [], i), base: [gl.filter((e) => (e.replay || 0) < i && e.team === 'R').length, gl.filter((e) => (e.replay || 0) < i && e.team === 'B').length] }));
+  clips.filter((c) => c.selected !== false).forEach((c) => { const b = by[c.replay] || by[0]; b.clips.push({ id: c.id, t0: c.t0, t1: c.t1, label: c.label, type: c.type, score: c.score, goals: c.goals || [], slowGoals: c.slowGoals, main: { type: c.main.type, clock: c.main.clock, who: c.main.who, shooter: c.main.shooter, own: c.main.own, ms: c.main.ms, tick: c.main.tick, sc: c.main.type === 'goal' ? c.main.sc : null } }); });
   const queue = by.filter((b) => b.clips.length);
   if (!queue.length) return { error: 'No hay clips seleccionados.' };
   if (!recorderSupport().can) return { error: 'Este dispositivo no permite grabar video desde la app.' };
   if (window.__fenixHL) return { error: 'Ya hay un video grabándose.' };
   void part;
-  window.__fenixHL = { name, queue, names, opts: Object.assign({ fmt: 'h', quality: 'hd', container: 'mp4', frame: 'mid', fps: 30, slow: false, order: 'chrono' }, opts || {}), auto: !!auto, done: 0, parts: queue.length, since: Date.now() };
+  window.__fenixHL = { name, queue, names, opts: Object.assign({ fmt: 'h', quality: 'hd', container: 'mp4', frame: 'mid', fps: 30, slow: false, order: 'chrono', sound: true, camera: 'fixed' }, opts || {}), auto: !!auto, done: 0, parts: queue.length, since: Date.now() };
   const job = window.__fenixHL; job.leave = !auto && typeof navigator !== 'undefined' && !navigator.webdriver; // el usuario no ve la repetición: se cubre con la pantalla de progreso y al acabar se sale de ella
   if (!auto) { const ui0 = overlay(true); window.__fenixHLUi = ui0; ui0.set('Preparando la repetición…', 0); ui0.onCancel(() => { window.__fenixHL = null; emit({ phase: 'cancel' }); leaveReplay(job); closeCover(); }); }
   emit({ phase: 'open' });
@@ -286,6 +322,6 @@ export async function autoHighlights(rec) {
 async function currentInfo(mode) {
   const id = window.__fenixCurrentId; const rec = id && (await db.get('matches', id)); if (!rec || !rec.parts) return null;
   const part = rec.parts[rec.partIdx]; const det = detectEvents(part, analyzePart(part)); const clips = selectClips(det.events, optionsFor(mode || 'full'), null);
-  window.__fenixHLRec = rec; window.__fenixHLEvents = det.events; return { id, exact: det.exact, counts: det.counts, events: det.events, clips, gx: part.hl && part.hl.gx, score: [rec.parts[rec.partIdx].scoreRed, rec.parts[rec.partIdx].scoreBlue], kicks: (part.kicks || []).length, withFrame: (part.kicks || []).filter((k) => k[4] != null).length };
+  window.__fenixHLRec = rec; window.__fenixHLEvents = det.events; return { id, exact: det.exact, counts: det.counts, events: det.events, clips, gx: part.hl && part.hl.gx, score: [rec.parts[rec.partIdx].scoreRed, rec.parts[rec.partIdx].scoreBlue], kicks: (part.kicks || []).length, withFrame: (part.kicks || []).filter((k) => k[4] != null).length, withSpeed: (part.kicks || []).filter((k) => k.length > 5).length, trk: part.trk ? part.trk.t.length : 0, trkF: part.trk && part.trk.f ? part.trk.f.length : 0 };
 }
 try { window.__fenixHLApi = { current: currentInfo, start: (clips, opts) => startHighlights({ goals: window.__fenixHLEvents, clips, rec: window.__fenixHLRec, name: 'prueba', openReplay: () => {}, names: { R: 'Rojo', B: 'Azul' }, opts }) }; } catch (e) { /* sin ventana */ }

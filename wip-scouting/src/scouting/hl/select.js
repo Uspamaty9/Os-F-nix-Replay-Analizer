@@ -5,12 +5,16 @@ import { TYPES } from './events.js';
 import { pausedMs } from '../analysis.js';
 
 export const MODES = [
-  ['best', 'Resumen'], ['goals', 'Solo goles'], ['full', 'Completo (largo)'], ['custom', 'Personalizado'],
+  ['best', 'Resumen'], ['spike', 'Estilo Spike'], ['player', 'Un jugador'], ['goals', 'Solo goles'], ['full', 'Completo (largo)'], ['custom', 'Personalizado'],
 ];
 // Segundos antes y después por tipo (se pueden cambiar en el modo personalizado)
-export const DEFAULT_WIN = { goal: [6, 5], save: [4, 3.5], chance: [4.5, 3.5], counter: [3, 3.5], attack: [5.5, 3.5], combo: [4, 3], block: [4, 3.5], shot: [4, 3.5] };
+export const DEFAULT_WIN = { goal: [6, 5], save: [4, 3.5], chance: [4.5, 3.5], counter: [3, 3.5], attack: [5.5, 3.5], combo: [4, 3], dribble: [4, 3.5], block: [4, 3.5], shot: [4, 3.5] };
 // Colchón al final de cada clip (s) y cuánto puede alargarse un clip mientras la jugada sigue viva (s). Con tiempos aproximados (`loose`) las ventanas se agrandan.
 export const TAIL = 1.2, MAX_EXT = 6, LOOSE = [1.5, 3];
+// Estilo Spike: todos los goles + hasta 14 jugadas extra (paradas > bloqueos > tiros, dentro de cada tipo el tiro más fuerte primero), con las ventanas de Spike
+// (segundos antes/después) y jugadas a menos de 0,5 s = un solo clip. «Un jugador»: sus goles, asistencias, tiros, paradas y bloqueos.
+export const SPIKE_WIN = { goal: [6, 2.5], own: [5, 2.5], save: [4, 2], block: [3.5, 1.5], shot: [3.5, 1.5] };
+const SPIKE_RANK = { save: 3, block: 2, chance: 1, shot: 1 };
 export const DEFAULTS = { mode: 'best', types: ['goal', 'save', 'chance', 'counter', 'block'], maxClips: 12, maxSeconds: 150, pre: null, post: null, team: 'both', gap: 2.5 };
 
 const score = (e) => e.importance * 10 + e.confidence * 5 + (e.xg || 0) * 4 + (e.tag ? 3 : 0);
@@ -25,15 +29,31 @@ export const totalCost = (clips) => clips.reduce((s, c) => s + clipCost(c), 0);
 
 export function optionsFor(mode, custom) {
   const base = Object.assign({}, DEFAULTS, { mode });
+  if (mode === 'spike' || mode === 'player') return Object.assign(base, { team: 'both', slow: false, maxClips: 99, maxSeconds: 0 }, custom || {});
   if (mode === 'goals') return Object.assign(base, { types: ['goal'], maxClips: 99, maxSeconds: 0 });
-  if (mode === 'full') return Object.assign(base, { types: ['goal', 'save', 'chance', 'counter', 'attack', 'combo', 'block', 'shot'], maxClips: 60, maxSeconds: 0 });
-  if (mode === 'best') return Object.assign(base, { types: ['goal', 'save', 'chance', 'counter', 'attack', 'combo', 'block', 'shot'], maxClips: 99, maxSeconds: 0, length: 'normal', slow: true });
+  if (mode === 'full') return Object.assign(base, { types: ['goal', 'save', 'chance', 'counter', 'attack', 'combo', 'dribble', 'block', 'shot'], maxClips: 60, maxSeconds: 0 });
+  if (mode === 'best') return Object.assign(base, { types: ['goal', 'save', 'chance', 'counter', 'attack', 'combo', 'dribble', 'block', 'shot'], maxClips: 99, maxSeconds: 0, length: 'normal', slow: true });
   return Object.assign(base, custom || {});
 }
 
 // events: salida de detectEvents. Devuelve clips ordenados: { id, replay, t0, t1 (ms de repetición), seconds, main, events, type, label, score, selected }
+function selectSpike(events, o, repLens) {
+  const win = (e) => SPIKE_WIN[e.type === 'goal' && e.own ? 'own' : e.type === 'chance' ? 'shot' : e.type] || null;
+  let list = (events || []).filter((e) => win(e) && (o.team === 'both' || e.team === o.team)); const player = o.mode === 'player';
+  if (player) list = list.filter((e) => (e.players || []).includes(o.nick));
+  const goals = list.filter((e) => e.type === 'goal'); const rest = list.filter((e) => e.type !== 'goal').sort((a, b) => (SPIKE_RANK[b.type] - SPIKE_RANK[a.type]) || ((b.speed || 0) - (a.speed || 0)) || (score(b) - score(a)));
+  const pick = goals.concat(rest.slice(0, player ? 60 : 14)); const cl = [];
+  pick.sort((a, b) => (a.replay - b.replay) || (a.ms - b.ms)).forEach((e) => {
+    const [a, b] = win(e); const c = { replay: e.replay, t0: Math.max(0, e.ms - a * 1000), t1: e.ms + b * 1000, events: [e] }; const last = cl[cl.length - 1];
+    if (last && last.replay === c.replay && c.t0 <= last.t1 + 500) { last.t1 = Math.max(last.t1, c.t1); last.events.push(e); } else cl.push(c);
+  });
+  cl.forEach((c) => { const L = repLens && repLens[c.replay]; if (L) c.t1 = Math.min(c.t1, L - 500); c.main = c.events.slice().sort((a, b) => (b.type === 'goal') - (a.type === 'goal') || (SPIKE_RANK[b.type] || 0) - (SPIKE_RANK[a.type] || 0) || score(b) - score(a))[0]; c.type = c.main.type; c.label = c.main.label + (c.events.length > 1 ? ' · ' + c.events.length + ' jugadas' : ''); c.seconds = (c.t1 - c.t0) / 1000; c.score = Math.max(...c.events.map(score)); c.goals = c.events.filter((e) => e.type === 'goal').map((e) => e.ms); c.slowGoals = o.slow ? c.goals.slice(0, 3) : []; c.id = 'c' + c.replay + '-' + Math.round(c.t0); c.selected = true; });
+  return cl.filter((c) => c.seconds >= 2);
+}
+
 export function selectClips(events, opts, repLens) {
-  const o = Object.assign({}, DEFAULTS, opts || {}); const want = new Set(o.types);
+  const o = Object.assign({}, DEFAULTS, opts || {});
+  if (o.mode === 'spike' || o.mode === 'player') return selectSpike(events, o, repLens); const want = new Set(o.types);
   let list = (events || []).filter((e) => want.has(e.type) && (o.team === 'both' || e.team === o.team || (e.players || []).includes(o.nick)));
   if (o.mode === 'goals') list = list.filter((e) => e.type === 'goal');
   const win = (e) => { const d = DEFAULT_WIN[e.type] || [4, 3]; return [o.pre != null ? o.pre : d[0], o.post != null ? o.post : d[1]]; };

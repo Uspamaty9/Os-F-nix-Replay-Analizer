@@ -60,7 +60,7 @@ export function compactPart(m) {
   const names = [], idx = {};
   const pi = (n) => { n = String(n); if (!(n in idx)) { idx[n] = names.length; names.push(n); } return idx[n]; };
   red.forEach(pi); blue.forEach(pi);
-  const kicks = (m.kicks || []).map((k) => (k.t != null ? (k.f != null ? [pi(k.player), r1(k.x), r1(k.y), k.t | 0, k.f | 0] : [pi(k.player), r1(k.x), r1(k.y), k.t | 0]) : [pi(k.player), r1(k.x), r1(k.y)]));
+  const kicks = (m.kicks || []).map((k) => (k.t != null ? (k.f != null ? [pi(k.player), r1(k.x), r1(k.y), k.t | 0, k.f | 0].concat(k.v != null ? [k.v | 0, k.vx | 0, k.vy | 0] : []) : [pi(k.player), r1(k.x), r1(k.y), k.t | 0]) : [pi(k.player), r1(k.x), r1(k.y)]));
   // tiros a puerta: se enlazan con su toque (mismo jugador y misma posición del balón)
   const shots = []; let ptr = 0;
   (m.shots || []).forEach((s) => {
@@ -92,13 +92,13 @@ export function compactPart(m) {
   // Formato: t = ticks, b = balón [x,y,…], p[jugador] = [x,y,x,y,…] (null = no estaba en cancha)
   const track = (S, keep) => {
     const tr = { gx: [m.gx[0], m.gx[1]], t: [], b: [], p: {} }; const sel = S.filter((q) => keep(q[0]));
-    sel.forEach((q) => { tr.t.push(q[0]); tr.b.push(q[1], q[2]); });
+    sel.forEach((q) => { tr.t.push(q[0]); tr.b.push(q[1], q[2]); if (q[4] != null) (tr.f = tr.f || []).push(q[4] | 0); });
     names.forEach((n, i) => { const arr = []; let any = false; sel.forEach((q) => { const v = q[3] && q[3][n]; if (v) { arr.push(v[0], v[1]); any = true; } else arr.push(null, null); }); if (any) tr.p[i] = arr; });
     return tr;
   };
-  let pos = null, hl = null;
+  let pos = null, hl = null, trk = null;
   if (Array.isArray(m.samp) && m.samp.length >= 5 && Array.isArray(m.gx) && isFinite(m.gx[0]) && isFinite(m.gx[1]) && m.gx[0] !== m.gx[1]) {
-    pos = track(m.samp, (t) => t % 60 === 0);
+    pos = track(m.samp, (t) => t % 60 === 0); trk = track(m.samp, () => true); // trk: pista completa del partido (10 por segundo) con fotograma de la repetición
     const W = []; const win = (ki, pre, post) => { const k = kicks[ki]; if (k && k.length > 3) W.push([k[3] - pre * 60, k[3] + post * 60]); };
     goals.forEach((g) => win(g.ki, 5, 4)); shots.forEach((sh) => win(sh[1], 5.5, 3));
     W.sort((a, b) => a[0] - b[0]); const U = []; W.forEach((w) => { const l = U[U.length - 1]; if (l && w[0] <= l[1]) l[1] = Math.max(l[1], w[1]); else U.push(w.slice()); });
@@ -120,7 +120,7 @@ export function compactPart(m) {
     scoreRed: m.scoreRed | 0, scoreBlue: m.scoreBlue | 0, possRed: m.possRed | 0, possBlue: m.possBlue | 0,
     thirds: (m.thirds || [0, 0, 0]).slice(0, 3), kicksRed: m.kicksRed | 0, kicksBlue: m.kicksBlue | 0, passesRed: m.passesRed | 0, passesBlue: m.passesBlue | 0,
     players: players.concat(names.slice(players.length).map((n) => ({ nick: n, nation: nat[n] || '', team: '' }))).slice(0, names.length),
-    kicks, shots, goals, ep, ...(pos ? { pos } : {}), ...(hl ? { hl } : {}), ...(react ? { react } : {}),
+    kicks, shots, goals, ep, ...(pos ? { pos } : {}), ...(hl ? { hl } : {}), ...(trk ? { trk } : {}), ...(react ? { react } : {}),
   };
 }
 
@@ -143,12 +143,12 @@ export function mergeParts(parts, swaps) {
     const off = out.kicks.length;
     if (off) out.breaks.push(off - 1);
     const offT = out.ticks | 0;
-    pt.kicks.forEach((k) => out.kicks.push(k.length > 3 ? (k.length > 4 ? [map[k[0]], k[1] * (flip ? -1 : 1), k[2] * (flip ? -1 : 1), k[3] + offT, k[4]] : [map[k[0]], k[1] * (flip ? -1 : 1), k[2] * (flip ? -1 : 1), k[3] + offT]) : [map[k[0]], k[1] * (flip ? -1 : 1), k[2] * (flip ? -1 : 1)]));
+    pt.kicks.forEach((k) => out.kicks.push(k.length > 3 ? (k.length > 4 ? [map[k[0]], k[1] * (flip ? -1 : 1), k[2] * (flip ? -1 : 1), k[3] + offT, k[4]].concat(k.length > 5 ? [k[5], k[6] * (flip ? -1 : 1), k[7]] : []) : [map[k[0]], k[1] * (flip ? -1 : 1), k[2] * (flip ? -1 : 1), k[3] + offT]) : [map[k[0]], k[1] * (flip ? -1 : 1), k[2] * (flip ? -1 : 1)]));
     if (pt.react) { out.react = out.react || {}; Object.keys(pt.react).forEach((k) => { const i = map[k]; const o = out.react[i] || (out.react[i] = { m: new Array(14).fill(0), r: new Array(14).fill(0) }); ['m', 'r'].forEach((c) => pt.react[k][c].forEach((v, q) => { o[c][q] += v; })); }); }
-    ['pos', 'hl'].forEach((key) => {
+    ['pos', 'hl', 'trk'].forEach((key) => {
       const tr = pt[key]; if (!tr) return; const f = flip ? -1 : 1, n0 = out[key] ? out[key].t.length : 0;
       if (!out[key]) out[key] = { gx: tr.gx.slice(), t: [], b: [], p: {} };
-      const o = out[key]; tr.t.forEach((t) => o.t.push(t + offT));
+      const o = out[key]; tr.t.forEach((t) => o.t.push(t + offT)); if (tr.f) o.f = (o.f || []).concat(tr.f);
       for (let q = 0; q < tr.b.length; q += 2) o.b.push(tr.b[q] * f, tr.b[q + 1]);
       Object.keys(tr.p).forEach((k) => { const i = map[k]; const dst = o.p[i] || (o.p[i] = []); while (dst.length < n0 * 2) dst.push(null); const src = tr.p[k]; for (let q = 0; q < src.length; q += 2) dst.push(src[q] == null ? null : src[q] * f, src[q + 1]); });
       Object.keys(o.p).forEach((i) => { while (o.p[i].length < o.t.length * 2) o.p[i].push(null); });
