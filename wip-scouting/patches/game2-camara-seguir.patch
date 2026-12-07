@@ -1,0 +1,19 @@
+--- a/src/game2.js
++++ b/src/game2.js
+@@ -10697,6 +10697,16 @@
+           // Seguir a la pelota
+           translatetoDisc.x = e.F[0].a.x;
+           translatetoDisc.y = e.F[0].a.y;
++          try {  // cámara de highlights: suave (por cuadro grabado), sin salirse del mapa y con salto limpio al empezar cada clip
++            if (window.__fenixSmooth) {
++              var sk = window.__fenixStepSec > 0 ? 1 - Math.exp(-window.__fenixStepSec / 0.4) : 1, sm = fv.sm;
++              if (!sm || window.__fenixSmoothReset) { sm = fv.sm = { x: translatetoDisc.x, y: translatetoDisc.y }; window.__fenixSmoothReset = false; }
++              else { sm.x += (translatetoDisc.x - sm.x) * sk; sm.y += (translatetoDisc.y - sm.y) * sk; }
++              var cbx = Math.max(c.S.$b || 0, c.S.Td || 0, 1) + 40, cby = Math.max(c.S.qc || 0, c.S.Sd || 0, 1) + 40;
++              translatetoDisc.x = n / 2 >= cbx ? 0 : Math.max(-cbx + n / 2, Math.min(cbx - n / 2, sm.x));
++              translatetoDisc.y = m / 2 >= cby ? 0 : Math.max(-cby + m / 2, Math.min(cby - m / 2, sm.y));
++            }
++          } catch (x) { }
+         }
+       }
+       try {

@@ -129,9 +129,14 @@ export function segsOf(item, job) {
 
 // Cámara de DIRECTOR (modo «Cine» del motor): sigue al balón en plano abierto y se acerca en las jugadas. Devuelve la función que la deja como estaba.
 function directorOn(job) {
-  if (!job.opts || job.opts.camera !== 'director' || typeof window.__fenixDirector !== 'function') return () => {};
-  const prev = window.__fenixFollow ? window.__fenixFollow.id : 0; try { window.__fenixDirector('cine'); } catch (e) { return () => {}; }
-  return () => { try { window.__fenixDirector(prev === 'cine' ? 0 : prev); } catch (e) { /* ya restaurada */ } };
+  const mode = job.opts && job.opts.camera; const fv = window.__fenixView; const sf = window.__fenixDirector;
+  if ((mode !== 'director' && mode !== 'follow') || typeof sf !== 'function') return () => {};
+  const prev = window.__fenixFollow ? window.__fenixFollow.id : 0; const z0 = fv ? fv.zoom : 1;
+  try {
+    if (mode === 'director') sf('cine');
+    else { sf('ball'); window.__fenixSmooth = true; window.__fenixSmoothReset = true; if (fv) fv.zoom = 1.45; } // sigue al balón: se ve la jugada y buena parte de la cancha
+  } catch (e) { return () => {}; }
+  return () => { try { window.__fenixSmooth = false; if (fv) fv.zoom = z0; sf(prev === 'cine' ? 0 : prev); } catch (e) { /* ya restaurada */ } };
 }
 
 // Camino RÁPIDO (MP4 real): se avanza la repetición real cuadro a cuadro con paso fijo (sin esperar al tiempo real) y cada cuadro se codifica con WebCodecs.
@@ -154,7 +159,7 @@ async function runFast(job, item, ui, prog) {
       ui.set('Clip ' + (i + 1) + ' de ' + segs.length + ' · ' + lab + ' · buscando el momento…', prog(i / segs.length)); emit({ phase: 'seek', i, n: segs.length });
       rep.seek(t0); let guard = 0; while (!cancelled && guard < 1500 && (me.Fd >= 0 || rep.t < t0 - 40 || rep.t > t0 + 800)) { await wait(60); guard++; if (me.Fd < 0 && (rep.t < t0 - 40 || rep.t > t0 + 800) && guard % 8 === 0) rep.seek(t0); }
       if (cancelled) break; if (rep.t < t0 - 200 || rep.t > t0 + 1500) { ent.note = 'no se pudo llegar al inicio (en ' + Math.round(rep.t) + ' ms)'; continue; }
-      window.__fenixBannerReset = true; /* se vacía el cartel de gol del motor (si no, sale el del clip anterior) */ const s0 = rep.t; const step = (1000 / fps) * (sg.slow ? SLOW : 1); const nMax = Math.ceil((t1 - s0) / step) * 2 + 60; let stall = 0, last = rep.t;
+      window.__fenixBannerReset = true; window.__fenixSmoothReset = true; /* se vacía el cartel de gol del motor (si no, sale el del clip anterior) */ const s0 = rep.t; const step = (1000 / fps) * (sg.slow ? SLOW : 1); const nMax = Math.ceil((t1 - s0) / step) * 2 + 60; let stall = 0, last = rep.t;
       ui.set('Clip ' + (i + 1) + ' de ' + segs.length + ' · ' + lab + ' · procesando', prog((i + 0.5) / segs.length)); emit({ phase: 'rec', i, n: segs.length });
             for (let f = 0; f < nMax && !cancelled && rep.t < t1 - 2; f++) {
         frame(step, 1000 / fps); stall = rep.t - last < step * 0.25 ? stall + 1 : 0; last = rep.t; if (stall > 45) break; // la repetición no avanza: se da por terminada
@@ -196,7 +201,7 @@ async function runOne(job, item, ui, prog) {
   const rec = new MediaRecorder(out.captureStream(30), { videoBitsPerSecond: q.bps, mimeType: pm.mime });
   const chunks = []; rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
   const stopped = new Promise((res) => { rec.onstop = res; });
-  const me = rep.me; const speed0 = me.pl; me.pl = 1; let cancelled = false; ui.onCancel(() => { cancelled = true; });
+  const me = rep.me; const speed0 = me.pl; me.pl = 1; const camOff1 = directorOn(job); let cancelled = false; ui.onCancel(() => { cancelled = true; });
   let lock = null; try { if (navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); } catch (e) { lock = null; }
   const away = async () => { if (!document.hidden) return 0; const a0 = performance.now(); ui.set('Vuelve a la app para seguir grabando…'); while (document.hidden && !cancelled) await wait(300); try { if (navigator.wakeLock && !lock) lock = await navigator.wakeLock.request('screen'); } catch (e) { /* sin bloqueo */ } return performance.now() - a0; };
   const report = []; window.__fenixHLReport = report; let recMs = 0;
@@ -226,7 +231,7 @@ async function runOne(job, item, ui, prog) {
       rec.pause(); recMs += performance.now() - rt0; ent.got = [Math.round(s0), Math.round(rep.t)]; ent.ok = rep.t >= t1 - 150;
       if (!ent.ok) ent.note = 'terminó antes de tiempo (en ' + Math.round(rep.t) + ' ms)';
     }
-  } finally { me.pl = speed0; drawing = false; cancelAnimationFrame(raf); try { if (lock) lock.release(); } catch (e) { /* ya liberado */ } }
+  } finally { me.pl = speed0; camOff1(); drawing = false; cancelAnimationFrame(raf); try { if (lock) lock.release(); } catch (e) { /* ya liberado */ } }
   try { rec.resume(); } catch (e) { /* ya parado */ }
   rec.stop(); await stopped;
   if (cancelled) return null;
@@ -293,7 +298,7 @@ export function startHighlights({ clips, rec, name, openReplay, names, opts, aut
   if (!recorderSupport().can) return { error: 'Este dispositivo no permite grabar video desde la app.' };
   if (window.__fenixHL) return { error: 'Ya hay un video grabándose.' };
   void part;
-  window.__fenixHL = { name, queue, names, opts: Object.assign({ fmt: 'h', quality: 'hd', container: 'mp4', frame: 'mid', fps: 30, slow: false, order: 'chrono', sound: true, camera: 'fixed' }, opts || {}), auto: !!auto, done: 0, parts: queue.length, since: Date.now() };
+  window.__fenixHL = { name, queue, names, opts: Object.assign({ fmt: 'h', quality: 'hd', container: 'mp4', frame: 'mid', fps: 30, slow: false, order: 'chrono', sound: true, camera: 'follow' }, opts || {}), auto: !!auto, done: 0, parts: queue.length, since: Date.now() };
   const job = window.__fenixHL; job.leave = !auto && typeof navigator !== 'undefined' && !navigator.webdriver; // el usuario no ve la repetición: se cubre con la pantalla de progreso y al acabar se sale de ella
   if (!auto) { const ui0 = overlay(true); window.__fenixHLUi = ui0; ui0.set('Preparando la repetición…', 0); ui0.onCancel(() => { window.__fenixHL = null; emit({ phase: 'cancel' }); leaveReplay(job); closeCover(); }); }
   emit({ phase: 'open' });

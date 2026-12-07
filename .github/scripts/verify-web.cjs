@@ -556,7 +556,7 @@ const [,, url, outDir, sampleDir] = process.argv;
         try {
           const d8 = await page.evaluate(async () => {
             const r = await window.__fenixHLApi.current('spike'); const gs = r.clips.filter(c => c.type === 'goal');
-            window.__fenixHLDbg = { dry: true, line: Math.min(Math.abs(r.gx[0]), Math.abs(r.gx[1])) };
+            try { window.__fenixView.zoom = 1.8; window.__fenixDirector(0); } catch (e) { } /* como el celular del usuario: zoom 1.8× y cámara libre */ window.__fenixHLDbg = { dry: true, line: Math.min(Math.abs(r.gx[0]), Math.abs(r.gx[1])) };
             const ch = gs.map(c => Object.assign({}, c, { selected: true }));
             const st = await window.__fenixHLApi.start(ch, { fmt: 'h', quality: 'sd', container: 'mp4', sound: false, slow: false, fps: 30 });
             const P = window.__fenixHLRec.parts[window.__fenixHLRec.partIdx], K = P.kicks; const raw = r.events.filter(e => e.type === 'goal').map(e => { if (e.ki < 0) return null; const k0 = K[e.ki][3]; const pick = (T) => { const o = []; for (let i = 0; i < T.t.length; i++) if (T.t[i] >= k0 - 30 && T.t[i] <= k0 + 420) o.push(T.t[i] - k0 + ':' + T.b[2 * i]); return o; }; return { kick: k0, line: window.__fenixHLDbg.line, hl: pick(P.hl || { t: [], b: [] }), trk: pick(P.trk || { t: [], b: [] }) }; });
