@@ -69,7 +69,7 @@ let bgc = null;
 function paint(g, W, H, canvas, seg, job, L, fade, now) {
   const u = W / 1280, vert = L.vert; const cur = seg && seg.c; const slow = !!(seg && seg.slow);
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-  const sw = canvas.width || 1, sh = canvas.height || 1; const kc = Math.max(W / sw, H / sh), kf = Math.min(W / sw, H / sh); const fr = job.opts.frame || 'mid'; const k = fr === 'near' ? kc : fr === 'far' ? kf : Math.min(kc, H / sh); // cerca: llena el video (recorta); normal: NUNCA recorta arriba ni abajo (se ven las dos bandas/líneas laterales de la cancha); lejos: imagen entera
+  const sw = canvas.width || 1, sh = canvas.height || 1; const kc = Math.max(W / sw, H / sh), kf = Math.min(W / sw, H / sh); const fr = job.opts.frame || 'mid'; const portrait = sw < sh * 0.9; /* canvas vertical (celular): la cancha ocupa todo el ancho en una franja horizontal; meter el canvas ENTERO la deja diminuta */ const k = fr === 'near' ? kc : fr === 'far' ? kf : (portrait ? kc : Math.min(kc, H / sh)); // cerca: llena el video (recorta); normal: NUNCA recorta arriba ni abajo (se ven las dos bandas/líneas laterales de la cancha); lejos: imagen entera
   const Z = k >= kc - 1e-6 ? 1 : 0; const dw = sw * k, dh = sh * k; // encuadre: «cerca» llena todo el video (recorta), «lejos» muestra todo el campo; en medio se aleja un poco
   try {
     g.imageSmoothingQuality = 'high';
@@ -77,7 +77,8 @@ function paint(g, W, H, canvas, seg, job, L, fade, now) {
       bgc = bgc || document.createElement('canvas'); bgc.width = 48; bgc.height = Math.max(8, Math.round(48 * H / W)); const bg = bgc.getContext('2d'); bg.drawImage(canvas, (bgc.width - sw * kc * bgc.width / W) / 2, (bgc.height - sh * kc * bgc.width / W) / 2, sw * kc * bgc.width / W, sh * kc * bgc.width / W);
       g.drawImage(bgc, 0, 0, W, H); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, W, H);
     }
-    g.drawImage(canvas, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    const fvh = (window.__fenixView && window.__fenixView.h) || 0; /* la cancha está centrada sobre la barra inferior del motor: se corrige para que no quede corrida hacia arriba */ const oy = dh > H + 1 ? Math.min((dh - H) / 2, (fvh / 2) * k) : 0;
+    g.drawImage(canvas, (W - dw) / 2, (H - dh) / 2 + oy, dw, dh);
   } catch (e) { /* sin copia posible */ }
   if (cur) {
     const m = cur.main || {}; const col = (m.type === 'goal' && '#C89A3D') || (m.type === 'save' && '#4CAF7A') || (m.type === 'block' && '#5B8DEF') || (m.type === 'chance' && '#E0803A') || (m.type === 'counter' && '#B06BD6') || (m.type === 'attack' && '#F29E4C') || (m.type === 'combo' && '#26A69A') || '#9aa0a6';
@@ -166,7 +167,7 @@ async function runFast(job, item, ui, prog) {
           const fv = Math.min(first ? Math.min(1, f / (fps * 0.5)) : 1, lastSeg ? Math.max(0, Math.min(1, (t1 - rep.t) / 500)) : 1);
           paint(g, W, H, canvas, sg, job, L, fv, rep.t);
           if (prevSnap && f < fps * 0.35) { const p = f / (fps * 0.35), z = 1 + 0.05 * p; g.save(); g.globalAlpha = 1 - p; g.translate(W / 2, H / 2); g.scale(z, z); g.drawImage(prevSnap, -W / 2, -H / 2, W, H); g.restore(); } }
-        if (DBG && !sg.slow) { try { const bl = window.__fenixBallAt && window.__fenixBallAt(); const D = (DBG.clips = DBG.clips || {}), cd = D[c.id] || (D[c.id] = { type: c.type, t0, t1, goals: c.goals, painted: 0, beyond: 0, shots: [] }); cd.painted++; const ln = DBG.line; if (bl && ln && Math.abs(bl[0]) >= ln) { cd.beyond++; if (cd.first == null) cd.first = Math.round(rep.t); cd.last = Math.round(rep.t); } if (c.type === 'goal' && f % Math.round(fps / 2.5) === 0 && cd.shots.length < 25) { const th = document.createElement('canvas'); th.width = 256; th.height = 144; const tg = th.getContext('2d'); tg.drawImage(out, 0, 0, 256, 144); tg.fillStyle = 'rgba(0,0,0,.7)'; tg.fillRect(0, 0, 256, 16); tg.fillStyle = '#ff0'; tg.font = '11px monospace'; tg.fillText((rep.t / 1000).toFixed(2) + 's F' + (window.__fenixF | 0) + ' bx=' + (bl ? Math.round(bl[0]) : '?'), 3, 12); cd.shots.push(th); } } catch (e) { /* diagnóstico */ } }
+        if (DBG && !sg.slow) { try { const bl = window.__fenixBallAt && window.__fenixBallAt(); const D = (DBG.clips = DBG.clips || {}), cd = D[c.id] || (D[c.id] = { type: c.type, t0, t1, goals: c.goals, painted: 0, beyond: 0, shots: [] }); cd.painted++; const ln = DBG.line; if (bl && ln && Math.abs(bl[0]) >= ln) { cd.beyond++; if (cd.first == null) cd.first = Math.round(rep.t); cd.last = Math.round(rep.t); } if (c.type === 'goal' && f % Math.round(fps / 3) === 0 && cd.shots.length < 16 && Math.abs(rep.t - ((c.goals && c.goals[0]) || 0)) < 2800) { const th = document.createElement('canvas'); th.width = 384; th.height = 216; const tg = th.getContext('2d'); tg.drawImage(out, 0, 0, 384, 216); tg.fillStyle = 'rgba(0,0,0,.7)'; tg.fillRect(0, 0, 384, 16); tg.fillStyle = '#ff0'; tg.font = '12px monospace'; tg.fillText((rep.t / 1000).toFixed(2) + 's F' + (window.__fenixF | 0) + ' bx=' + (bl ? Math.round(bl[0]) : '?'), 3, 12); cd.shots.push(th); } } catch (e) { /* diagnóstico */ } }
         await ses.frame(); tseg.t.push(rep.t); frames++;
         if (f % (fps / 2.5) < 1) await tick(); if (rep.t >= rep.len - 50) break;
       }

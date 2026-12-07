@@ -77,7 +77,7 @@ export function compactPart(m) {
     const as = g.assist; const aName = as ? (as.player || (typeof as === 'string' ? as : null)) : null;
     let ki = -1;
     if (g.shot) { ki = rawKicks.indexOf(g.shot); if (ki < 0) { for (let j = kicks.length - 1; j >= 0; j--) if (kicks[j][0] === pi(sName) && kicks[j][1] === r1(g.shot.x) && kicks[j][2] === r1(g.shot.y)) { ki = j; break; } } }
-    return { ki, s: pi(sName), a: aName != null ? pi(aName) : -1, f: g.for === 'Red' ? 'R' : 'B', own, sc: g.currentScore ? [g.currentScore[0] | 0, g.currentScore[1] | 0] : null };
+    return { ki, s: pi(sName), a: aName != null ? pi(aName) : -1, f: g.for === 'Red' ? 'R' : 'B', own, sc: g.currentScore ? [g.currentScore[0] | 0, g.currentScore[1] | 0] : null, ...(g.t != null && g.fr != null ? { gt: g.t | 0, gf: g.fr | 0 } : {}) }; // gt/gf: tick y fotograma EXACTOS del gol (los autogoles no tienen toque)
   });
   // Minutos jugados: se deducen de los cambios de equipo con su hora ("m:ss"); sin cambios = todo el partido
   const totalSec = (m.gameTicks | 0) / 60; const tsec = (t) => { const q = String(t || '').split(':'); return q.length === 2 ? (+q[0]) * 60 + (+q[1]) : null; };
@@ -154,7 +154,7 @@ export function mergeParts(parts, swaps) {
       Object.keys(o.p).forEach((i) => { while (o.p[i].length < o.t.length * 2) o.p[i].push(null); });
     });
     const scR = flip ? pt.scoreBlue : pt.scoreRed, scB = flip ? pt.scoreRed : pt.scoreBlue;
-    pt.goals.forEach((g) => out.goals.push({ ki: g.ki >= 0 ? g.ki + off : -1, s: map[g.s], a: g.a >= 0 ? map[g.a] : -1, f: flip ? sw(g.f) : g.f, own: g.own, sc: g.sc ? (flip ? [accR + g.sc[1], accB + g.sc[0]] : [accR + g.sc[0], accB + g.sc[1]]) : null }));
+    pt.goals.forEach((g) => out.goals.push({ ki: g.ki >= 0 ? g.ki + off : -1, s: map[g.s], a: g.a >= 0 ? map[g.a] : -1, f: flip ? sw(g.f) : g.f, own: g.own, sc: g.sc ? (flip ? [accR + g.sc[1], accB + g.sc[0]] : [accR + g.sc[0], accB + g.sc[1]]) : null, ...(g.gt != null ? { gt: g.gt + offT, gf: g.gf } : {}) }));
     Object.keys(pt.ep || {}).forEach((k) => { const i = map[k]; out.ep[i] = (out.ep[i] || 0) + pt.ep[k]; });
     (out.offs = out.offs || []).push(offT);
     (pt.pz || []).forEach((x) => (out.pz = out.pz || []).push([n, x[0], x[1]])); // pausas: [repetición, fotograma inicial, fotograma final]

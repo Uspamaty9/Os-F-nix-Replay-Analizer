@@ -559,7 +559,7 @@ const [,, url, outDir, sampleDir] = process.argv;
             window.__fenixHLDbg = { dry: true, line: Math.min(Math.abs(r.gx[0]), Math.abs(r.gx[1])) };
             const ch = gs.map(c => Object.assign({}, c, { selected: true }));
             const st = await window.__fenixHLApi.start(ch, { fmt: 'h', quality: 'sd', container: 'mp4', sound: false, slow: false, fps: 30 });
-            const P = window.__fenixHLRec.parts[window.__fenixHLRec.partIdx], K = P.kicks; const raw = r.events.filter(e => e.type === 'goal').map(e => { const k0 = K[e.ki][3]; const pick = (T) => { const o = []; for (let i = 0; i < T.t.length; i++) if (T.t[i] >= k0 - 30 && T.t[i] <= k0 + 420) o.push(T.t[i] - k0 + ':' + T.b[2 * i]); return o; }; return { kick: k0, line: window.__fenixHLDbg.line, hl: pick(P.hl || { t: [], b: [] }), trk: pick(P.trk || { t: [], b: [] }) }; });
+            const P = window.__fenixHLRec.parts[window.__fenixHLRec.partIdx], K = P.kicks; const raw = r.events.filter(e => e.type === 'goal').map(e => { if (e.ki < 0) return null; const k0 = K[e.ki][3]; const pick = (T) => { const o = []; for (let i = 0; i < T.t.length; i++) if (T.t[i] >= k0 - 30 && T.t[i] <= k0 + 420) o.push(T.t[i] - k0 + ':' + T.b[2 * i]); return o; }; return { kick: k0, line: window.__fenixHLDbg.line, hl: pick(P.hl || { t: [], b: [] }), trk: pick(P.trk || { t: [], b: [] }) }; });
             return { raw, st: st && st.error ? st : 'ok', n: ch.length, pauses: r.pauses, goals: r.events.filter(e => e.type === 'goal').map(e => ({ ms: Math.round(e.ms), crossed: e.crossed, who: e.who, kickF: e.kickF, f: e.f })), clips: ch.map(c => ({ id: c.id, t0: Math.round(c.t0), t1: Math.round(c.t1), goals: c.goals.map(Math.round) })) };
           });
           log('HL8 datos: ' + JSON.stringify(d8));
@@ -567,7 +567,7 @@ const [,, url, outDir, sampleDir] = process.argv;
           const r8 = await page.evaluate(() => {
             const D = window.__fenixHLDbg || {}; const out = { skips: D.skips || [], clips: {}, sheets: {}, report: window.__fenixHLReport || [] };
             Object.keys(D.clips || {}).forEach((id) => { const c = D.clips[id]; out.clips[id] = { type: c.type, t0: Math.round(c.t0), t1: Math.round(c.t1), goals: (c.goals || []).map(Math.round), painted: c.painted, beyond: c.beyond, first: c.first, last: c.last };
-              if (c.shots.length) { const cols = 5, rows = Math.ceil(c.shots.length / cols), sh = document.createElement('canvas'); sh.width = cols * 256; sh.height = rows * 144; const g = sh.getContext('2d'); c.shots.forEach((t, i) => g.drawImage(t, (i % cols) * 256, Math.floor(i / cols) * 144)); out.sheets[id] = sh.toDataURL('image/png'); } });
+              if (c.shots.length) { const cols = 4, rows = Math.ceil(c.shots.length / cols), sh = document.createElement('canvas'); sh.width = cols * 384; sh.height = rows * 216; const g = sh.getContext('2d'); c.shots.forEach((t, i) => g.drawImage(t, (i % cols) * 384, Math.floor(i / cols) * 216)); out.sheets[id] = sh.toDataURL('image/png'); } });
             const m = document.querySelector('[data-hl=result]'); const b = m && Array.from(m.querySelectorAll('button')).find(x => /Descartar|Cerrar/.test(x.textContent)); if (b) b.click(); window.__fenixHLDbg = null; return out;
           });
           let k8 = 0; Object.keys(r8.sheets).forEach((id, i) => { fs.writeFileSync(path.join(outDir, 'shot-HL8-gol-' + (i + 1) + '.png'), Buffer.from(r8.sheets[id].split(',')[1], 'base64')); k8++; });

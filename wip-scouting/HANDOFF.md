@@ -217,3 +217,9 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 - hlRunner: cámara «director» opcional (por defecto fija; su aspecto con cuadro a cuadro NO está verificado), etiqueta abajo-izquierda, fundido cruzado, tarjeta de gol.
 - Claude A: tus pausas por estado real (`__fenixPaused`) se respetan; mi código no usa `__fenixSig`.
 - Sin verificar en dispositivo real. Falta: teclas H/N/P en el reproductor y comparar con el replay de Spike (pendiente de que el usuario lo adjunte).
+
+## Claude B — errores de highlights hallados con la repetición real (v4t)
+- Encuadre: con el celular en vertical el canvas del motor es alto y el modo «mid» lo metía ENTERO en el video 16:9 → franja delgada con la cancha diminuta (se veía en los fotogramas de CI). Ahora en canvas vertical «mid» llena el ancho (la cancha ocupa todo el ancho) y se corrige el corrimiento por la barra inferior (`__fenixView.h`).
+- Hora del gol: el motor devuelve el balón al centro casi al marcar; las muestras 10/s no lo veían pasada la línea en 3 de 4 goles (se ponía el gol «a ojo» a +0,8 s). Ahora `crossing()` usa `trk` y detecta el salto de reinicio; y el parche `game2-gol-tiempo.patch` guarda `t`/`fr` de CADA gol (`gt`/`gf` en la parte compacta) → fotograma exacto.
+- Autogoles: no traen toque (`shot`) → `ki = -1` y se descartaban. Ahora salen, con `gt/gf`. Análisis antiguos sin `gt/gf` y sin toque se avisan en `notes`.
+- CI: HL8/HL9 renderizan en seco (sin codificar) los clips de gol de la repetición real, cuentan cuadros con el balón pasada la línea y guardan hojas `shot-HL8-gol-N.png`.

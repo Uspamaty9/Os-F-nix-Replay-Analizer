@@ -1,0 +1,10 @@
+--- a/src/game2.js	2026-12-06 20:50:40.545052193 -0500
++++ b/src/game2.js	2026-12-06 20:50:40.546516434 -0500
+@@ -6275,6 +6275,7 @@
+         }
+         match[match.length - 1].goals[match[match.length - 1].goals.length - 1].for = a.w;
+         match[match.length - 1].goals[match[match.length - 1].goals.length - 1].goalIndex = goalParsed;
++        try { var __Gq = match[match.length - 1].goals[match[match.length - 1].goals.length - 1]; __Gq.t = match[match.length - 1].gameTicks; __Gq.fr = window.__fenixF; } catch (e) { }  // instante EXACTO del gol (tick y fotograma de la repetición): también para autogoles, que no tienen toque
+         goalParsed++;
+       }
+     };

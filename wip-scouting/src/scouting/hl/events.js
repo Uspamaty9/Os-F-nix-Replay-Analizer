@@ -27,14 +27,29 @@ function frameOfKick(k, offs) {
 }
 function replayIdx(tick, offs) { let r = 0; if (offs) offs.forEach((o, i) => { if (o <= tick) r = i; }); return r; }
 
-// Momento exacto en que el balón cruza la línea de gol (usa las muestras 10/s), por defecto 1 s tras el último toque.
+// Momento en que el balón cruza la línea de gol. Se usa la pista completa (10 muestras/s). OJO: el motor recoloca el balón en el centro casi al instante de marcar,
+// así que muchas veces NINGUNA muestra lo ve pasada la línea: entonces el gol es el hueco entre la última muestra pegada a la línea y la siguiente (ya en el centro).
 function crossing(part, k) {
-  const hl = part.hl; const dflt = 50; if (!hl || !hl.t || !hl.gx) return { dt: dflt, found: false };
-  const line = Math.min(Math.abs(hl.gx[0]), Math.abs(hl.gx[1]));
-  for (let i = 0; i < hl.t.length; i++) {
-    if (hl.t[i] < k[3] - 6) continue; if (hl.t[i] > k[3] + 360) break;
-    const x = hl.b[2 * i]; if (x == null) continue;
-    if (Math.abs(x) >= line) return { dt: Math.max(0, hl.t[i] - k[3]), found: true };
+  const T = part.trk || part.hl; const dflt = 50; if (!T || !T.t || !T.gx) return { dt: dflt, found: false };
+  const line = Math.min(Math.abs(T.gx[0]), Math.abs(T.gx[1]));
+  let prev = null;
+  for (let i = 0; i < T.t.length; i++) {
+    if (T.t[i] < k[3] - 6) continue; if (T.t[i] > k[3] + 900) break;
+    const x = T.b[2 * i]; if (x == null) continue;
+    if (Math.abs(x) >= line) { // el balón ya está pasada la línea: se afina con la velocidad entre la muestra anterior y esta
+      let dt = T.t[i] - k[3];
+      if (prev && Math.abs(prev.x) < line && Math.abs(x) > Math.abs(prev.x)) { const v = (Math.abs(x) - Math.abs(prev.x)) / (T.t[i] - prev.t); if (v > 0) dt = prev.t + Math.min(T.t[i] - prev.t, (line - Math.abs(prev.x)) / v) - k[3]; }
+      return { dt: Math.max(0, dt), found: true };
+    }
+    // salto de vuelta al centro (reinicio tras el gol) desde pegado a la línea: el cruce fue en ese hueco
+    if (prev && Math.abs(prev.x) > line * 0.8 && Math.abs(prev.x) - Math.abs(x) > 250) {
+      const v = Math.max(0.5, Math.abs(prev.x) - (prev.px != null ? Math.abs(prev.px) : Math.abs(prev.x) - 3 * (T.t[i] - prev.t))) / Math.max(1, prev.t - (prev.pt != null ? prev.pt : prev.t - (T.t[i] - prev.t)));
+      const need = Math.max(0, line - Math.abs(prev.x)) / v; return { dt: Math.max(0, prev.t + Math.min(T.t[i] - prev.t - 1, need) - k[3]), found: true, estimated: true };
+    }
+    prev = { x, t: T.t[i], px: prev ? prev.x : null, pt: prev ? prev.t : null };
+  }
+  if (prev && prev.px != null && Math.abs(prev.x) > line * 0.9 && Math.abs(prev.x) > Math.abs(prev.px)) { // la repetición acaba justo al marcar: se extrapola desde la última muestra
+    const v = (Math.abs(prev.x) - Math.abs(prev.px)) / Math.max(1, prev.t - prev.pt); if (v > 0.5) return { dt: Math.max(0, prev.t + Math.min(6, Math.max(0, line - Math.abs(prev.x)) / v) - k[3]), found: true, estimated: true };
   }
   return { dt: dflt, found: false };
 }
@@ -53,12 +68,16 @@ export function detectEvents(part, an) {
   const endFrame = (ki) => { let j = ki, n = 0; while (j + 1 < K.length && !brk.has(j) && K[j + 1][3] != null && K[j][3] != null && K[j + 1][3] - K[j][3] <= 150 && n < 14) { j++; n++; } return frameOfKick(K[j], offs).f + 60; };
   const nGoals = (part.goals || []).length; let lead = 0; // diferencia de goles (rojo - azul) para marcar goles decisivos
   (part.goals || []).forEach((g, gi) => {
-    const k = K[g.ki]; if (g.ki < 0 || !k || k[3] == null) return; goalKi.add(g.ki);
-    const fr = frameOfKick(k, offs); const cr = crossing(part, k); const f = fr.f + cr.dt;
+    const k = g.ki >= 0 ? K[g.ki] : null; if (k && k[3] == null) return; // sin toque (autogol o gol sin toque registrado) el instante sale del propio gol
+    let fr, cr, f;
+    if (g.gf != null && g.gt != null) { fr = { f: k ? frameOfKick(k, offs).f : g.gf - 60, replay: replayIdx(g.gt, offs), exact: true }; cr = { dt: g.gt - (k ? k[3] : g.gt - 60), found: true }; f = g.gf; } // dato exacto del motor
+    else if (k) { fr = frameOfKick(k, offs); cr = crossing(part, k); f = fr.f + cr.dt; }
+    else { out.notes.push('Un gol sin toque ni instante registrado (análisis antiguo): no se puede ubicar en la repetición; vuelve a importar la repetición.'); return; }
+    if (k) goalKi.add(g.ki);
     const scorer = P[g.s] && P[g.s].nick; const assist = g.a >= 0 && P[g.a] ? P[g.a].nick : '';
     const before = lead; lead += g.f === 'R' ? 1 : -1; const mine = g.f === 'R' ? 1 : -1;
     let tag = ''; if (!g.own) { if (before === 0 && Math.abs(lead) === 1) tag = 'Gol que abre el marcador'; else if (lead === 0) tag = 'Gol del empate'; else if (before * mine < 0 && lead * mine > 0) tag = 'Gol de la remontada'; else if (gi === nGoals - 1 && Math.abs(lead) === 1) tag = 'Gol de la victoria'; }
-    push({ id: 'g' + gi + '-' + f, type: 'goal', f, ms: (f * 1000) / TPS, tick: k[3] + cr.dt, team: side(g.f), players: [scorer, assist].filter(Boolean), who: scorer || '', assist, own: !!g.own, sc: g.sc, tag, importance: g.own ? 4 : 5, confidence: 1, exact: fr.exact, replay: fr.replay, label: g.own ? 'Autogol' : 'Gol', detail: (scorer || '') + (assist ? ' · asistencia de ' + assist : ''), x: k[1], kickF: fr.f, crossed: cr.found, ki: g.ki, speed: spd(k), fEnd: f + 150 });
+    push({ id: 'g' + gi + '-' + f, type: 'goal', f, ms: (f * 1000) / TPS, tick: g.gt != null ? g.gt : k[3] + cr.dt, team: side(g.f), players: [scorer, assist].filter(Boolean), who: scorer || '', assist, own: !!g.own, sc: g.sc, tag, importance: g.own ? 4 : 5, confidence: 1, exact: fr.exact, replay: fr.replay, label: g.own ? 'Autogol' : 'Gol', detail: (scorer || '') + (assist ? ' · asistencia de ' + assist : ''), x: k ? k[1] : null, kickF: fr.f, crossed: cr.found, ki: g.ki, speed: spd(k), fEnd: f + 150 });
   });
   const shots = part.shots || [];
   shots.forEach((sh, si) => {
