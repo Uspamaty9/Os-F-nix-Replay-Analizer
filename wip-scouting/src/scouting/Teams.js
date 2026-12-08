@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import * as db from './db';
 import { Card, Empty, Seg, Select, Input, Sheet, Avatar, useConfirm, useLocal, toast } from './ui';
 import { PlayerEditor } from './Players';
+import StandingsImport, { ImportedTable } from './StandingsImport';
 import Matches from './Matches';
 import { toInputDate, standings, ownTeamId, teamName, fmtDate, fmtNum, ratingAverage } from './model';
 
@@ -152,13 +153,14 @@ function Bracket({ model, compId }) {
 }
 
 function CompsTab({ model }) {
-  const [edit, setEdit] = useState(null); const [open, setOpen] = useState(null);
+  const [edit, setEdit] = useState(null); const [open, setOpen] = useState(null); const [imp, setImp] = useState(null);
   return <><Card title="Ligas y torneos" right={<button className="sc-btn small" onClick={() => setEdit({})}>+ Nueva</button>}>{!model.competitions.length ? <Empty>Crea una liga o torneo, añade equipos y programa jornadas.</Empty> : <ul className="sc-list">{model.competitions.map((c) => { const st = open === c.id ? standings(model, c.id) : null; return (
     <li key={c.id} className="col"><div className="row" onClick={() => setOpen(open === c.id ? null : c.id)}><div className="mid"><b>{c.name}</b><small>{(TYPES.find((t) => t[0] === c.type) || [0, TYPE_LABEL[c.type] || 'Competición'])[1]}{c.seasonId ? ' · ' + ((model.seasons.find((s) => s.id === c.seasonId) || {}).name || '') : ''} · {(c.teamIds || []).length} equipos</small></div><span className="chev">{open === c.id ? '⌄' : '›'}</span></div>
-      {open === c.id && <div className="sc-roster"><button className="sc-btn small" onClick={() => setEdit(c)}>Editar</button>
+      {open === c.id && <div className="sc-roster"><div className="sc-row wrap"><button className="sc-btn small" onClick={() => setEdit(c)}>Editar</button><button className="sc-btn small ghost" onClick={() => setImp(c)}>Clasificación desde imagen</button></div>
         {c.type === 'copa' ? <><h4>Cuadro</h4><Bracket model={model} compId={c.id} /></> : null}
-        <h4>Clasificación</h4>{st && st.length ? <div className="sc-scrollx"><table className="sc-table"><thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>GF</th><th>GC</th><th>DG</th><th>Pts</th></tr></thead><tbody>{st.map((r, i) => <tr key={r.teamId}><td>{i + 1}</td><td>{teamName(model, r.teamId)}</td><td>{r.pj}</td><td>{r.g}</td><td>{r.e}</td><td>{r.p}</td><td>{r.gf}</td><td>{r.gc}</td><td>{r.gf - r.gc}</td><td><b>{r.pts}</b></td></tr>)}</tbody></table></div> : <Empty small>Sin resultados todavía.</Empty>}</div>}
-    </li>); })}</ul>}</Card>{edit && <CompEditor model={model} comp={edit.id ? edit : null} onClose={() => setEdit(null)} />}</>;
+        <h4>Clasificación</h4>{st && st.length ? <div className="sc-scrollx"><table className="sc-table"><thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>GF</th><th>GC</th><th>DG</th><th>Pts</th></tr></thead><tbody>{st.map((r, i) => <tr key={r.teamId}><td>{i + 1}</td><td>{teamName(model, r.teamId)}</td><td>{r.pj}</td><td>{r.g}</td><td>{r.e}</td><td>{r.p}</td><td>{r.gf}</td><td>{r.gc}</td><td>{r.gf - r.gc}</td><td><b>{r.pts}</b></td></tr>)}</tbody></table></div> : <Empty small>Sin resultados todavía.</Empty>}
+        <ImportedTable comp={c} onChange={async (a) => { if (a === 'edit') setImp(c); else { const { imported, ...rest } = c; await db.put('competitions', { ...rest, updatedAt: Date.now() }); } }} /></div>}
+    </li>); })}</ul>}</Card>{edit && <CompEditor model={model} comp={edit.id ? edit : null} onClose={() => setEdit(null)} />}{imp && <StandingsImport comp={imp} onClose={() => setImp(null)} />}</>;
 }
 function CompEditor({ model, comp, onClose }) {
   const [f, setF] = useState(comp || { name: '', type: 'liga', seasonId: '', teamIds: [] });

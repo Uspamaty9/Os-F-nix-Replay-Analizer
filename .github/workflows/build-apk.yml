@@ -75,6 +75,13 @@ jobs:
                 for w in 300 400 700; do echo "@font-face{font-family:'Roboto';font-weight:$w;font-display:swap;src:url(roboto-latin-$w-normal.woff2) format('woff2')}"; done
                 echo "@font-face{font-family:'Material Icons';font-style:normal;font-weight:400;src:url(material-icons.woff2) format('woff2')}"; } > public/fonts/fonts.css
               ls public/fonts | tee -a "$ROOT/out/report.txt"
+              # Lector de imágenes sin internet (Tesseract): se empaqueta dentro de la app (clasificación desde captura)
+              mkdir -p public/offline/ocr
+              npm install --no-save --legacy-peer-deps --no-audit --no-fund tesseract.js@5 tesseract.js-core@5 2>&1 | tail -2
+              cp node_modules/tesseract.js/dist/tesseract.min.js node_modules/tesseract.js/dist/worker.min.js public/offline/ocr/ 2>&1 | tail -1
+              cp node_modules/tesseract.js-core/tesseract-core*lstm*.js public/offline/ocr/ 2>&1 | tail -1
+              for l in eng spa; do get "public/offline/ocr/$l.traineddata" "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/$l.traineddata" || true; done
+              ls -la public/offline/ocr | tee -a "$ROOT/out/report.txt"
               GENERATE_SOURCEMAP=false npm run build > "$ROOT/build.log" 2>&1 && BST=0 || BST=$?
               tail -15 "$ROOT/build.log" | tee -a "$ROOT/out/report.txt"
               [ $BST -eq 0 ] || { echo "FALLO npm build $n" | tee -a "$ROOT/out/report.txt"; cd "$ROOT"; continue; }

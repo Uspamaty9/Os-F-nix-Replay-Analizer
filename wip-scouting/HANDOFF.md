@@ -236,3 +236,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 ## Claude A — nombres completos, ranking simple
 - scss: nombres en listas/barras ya no se cortan con «…» (salto de línea). Scouting Ranking: sin columnas de criterios (solo Nota y PJ); los criterios por puesto van en Jugadores (tabla bajo cada radar 'Perfil como …').
 - Tarjeta «Jugadores analizados» (elegir/añadir/quitar) movida del Panel (Dashboard.js) a Jugadores (Players.js).
+
+## Claude A — clasificación desde imagen (OCR en la app)
+- ocr.js (Tesseract empaquetado en /offline/ocr por el CI: tesseract.js@5 + core lstm + tessdata_fast eng/spa; se carga bajo demanda), StandingsImport.js (hoja editable), Teams.js CompsTab: botón «Clasificación desde imagen» y tabla «Clasificación propia» en comp.imported. parseRows/guessLayout/buildTable son puros. Sin verificar el OCR real (el sandbox no tiene red para bajar tesseract).
