@@ -16,7 +16,8 @@ const { chromium } = require('playwright'); const assert = require('assert');
   await page.reload(); await page.waitForSelector('.sc-root'); await page.waitForTimeout(700);
   const s2 = await state(); assert.deepStrictEqual(s2.players.sort(), s1.players.sort()); assert.ok(!(await page.locator('text=Jugadores nuevos').count()), 'la hoja no vuelve a salir');
   await page.screenshot({ path: 'shots/persist-2.png', fullPage: true });
-  // gestionar desde el Panel
+  // gestionar desde Jugadores
+  await page.click('.sc-tabs >> text=Jugadores'); await page.waitForTimeout(300);
   await page.click('button:has-text("Elegir / añadir / quitar jugadores")'); await page.waitForTimeout(300); await page.click('.sc-list li:has-text("Mati")'); await page.click('button:has-text("Guardar (4)")'); await page.waitForTimeout(500);
   const s3 = await state(); assert.strictEqual(s3.players.length, 4);
   console.log('OK persistencia + gestión desde el panel', JSON.stringify(errors)); await b.close();
