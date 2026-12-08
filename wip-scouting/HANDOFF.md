@@ -239,3 +239,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## Claude A — clasificación desde imagen (OCR en la app)
 - ocr.js (Tesseract empaquetado en /offline/ocr por el CI: tesseract.js@5 + core lstm + tessdata_fast eng/spa; se carga bajo demanda), StandingsImport.js (hoja editable), Teams.js CompsTab: botón «Clasificación desde imagen» y tabla «Clasificación propia» en comp.imported. parseRows/guessLayout/buildTable son puros. Sin verificar el OCR real (el sandbox no tiene red para bajar tesseract).
+
+## Claude A — OCR de clasificación por posición de carácter
+- ocr.js `parseSymbols(chars)`: filas por altura, columnas por proyección de caracteres (separa números pegados, celdas vacías, GF:GC), encabezado→claves, escudos/posición fuera del nombre; `buildTable` corrige DG/PJ/Pts por coherencia. readText prueba psm 6 y 4 y devuelve símbolos. Probado con tesseract CLI + imágenes de wip-scouting/tests/ocr/gen.py (A/B perfectas, C apretada 7/8 filas). Sin probar con tesseract.js real en el teléfono.
