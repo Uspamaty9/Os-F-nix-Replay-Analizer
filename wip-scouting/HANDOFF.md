@@ -243,3 +243,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 ## Claude A — OCR de clasificación por posición de carácter
 - ocr.js `parseSymbols(chars)`: filas por altura, columnas por proyección de caracteres (separa números pegados, celdas vacías, GF:GC), encabezado→claves, escudos/posición fuera del nombre; `buildTable` corrige DG/PJ/Pts por coherencia. readText prueba psm 6 y 4 y devuelve símbolos. Probado con tesseract CLI + imágenes de wip-scouting/tests/ocr/gen.py (A/B perfectas, C apretada 7/8 filas). Sin probar con tesseract.js real en el teléfono.
 - parseRows entiende el formato con etiquetas «N. Equipo | PJ: 1 | PG: 1 | PE | PP | GF | GC | DG | Pts | Rend.».
+
+## Claude A — clasificación solo texto
+- Quitado OCR/imagen (ocr.js solo parsea texto; CI ya no empaqueta tesseract) y quitada la «Clasificación» calculada de Teams.js. StandingsImport: pegar texto, vista previa, guardar; «Actualizar clasificación» abre el texto actual para editarlo.
