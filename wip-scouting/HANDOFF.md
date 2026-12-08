@@ -251,3 +251,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 - LeagueExtras.js: «Partidos de la liga» (vincula/desvincula rec.competitionId; no afecta la clasificación de texto) y «Goleadores» (solo filas del equipo propio en partidos de esa liga, SortTable). Montado en Teams.js bajo la clasificación.
 - Pestaña inferior «Partidos» renombrada a «Equipo» con icono de mini fénix (relleno, `TABS[...][3] = true`).
 - Icono de la pestaña «Equipo»: escudo con estrella (trazo, como las demás).
+
+## Claude A — Red: ficha del jugador junto al grafo, matriz sin scroll, sin chips
+- Network.js: tarjeta del jugador seleccionado justo debajo de «Red de pases». charts.js/scss: PassMatrix .fit (columnas iguales, nombres verticales). movement.js: quitados los chips de nombres del mapa de pases.

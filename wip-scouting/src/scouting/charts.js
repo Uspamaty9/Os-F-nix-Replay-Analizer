@@ -187,7 +187,7 @@ export function PassMatrix({ nodes, edges }) {
   const get = (a, b) => (edges.find((e) => e.a === a && e.b === b) || { n: 0 }).n;
   const mx = Math.max.apply(null, edges.map((e) => e.n).concat([1]));
   return (
-    <div className="sc-scrollx"><table className="sc-matrix"><thead><tr><th>De ↓ a →</th>{list.map((n) => <th key={n.id}>{n.nick}</th>)}</tr></thead>
+    <div><table className="sc-matrix fit"><thead><tr><th>De ↓ a →</th>{list.map((n) => <th key={n.id} title={n.nick}><span className="vh">{n.nick}</span></th>)}</tr></thead>
       <tbody>{list.map((a) => <tr key={a.id}><th>{a.nick}</th>{list.map((b) => { const v = a.id === b.id ? null : get(a.id, b.id); return <td key={b.id} style={v ? { background: 'color-mix(in srgb, var(--sc-acc) ' + Math.round(15 + (v / mx) * 70) + '%, transparent)' } : undefined}>{v == null ? '·' : v || ''}</td>; })}</tr>)}</tbody></table></div>
   );
 }

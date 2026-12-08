@@ -56,7 +56,6 @@ function PassMapCard({ model, scope }) {
       {!list.length ? <Empty small>Elige un equipo en la barra «Analizando» y asigna el bando en cada partido para ver sus pases.</Empty> : <>
         <Select label="Jugador que pasa" value={nick} onChange={setNick} placeholder="Todos los jugadores" options={names.map((n) => [n, n])} />
         <Pitch ratio={agg.ratio}>{(X, Y) => agg.lines.slice(0, 600).map((l, i) => (<g key={i}><line x1={X(l.x1)} y1={Y(l.y1)} x2={X(l.x2)} y2={Y(l.y2)} stroke={nick ? '#C89A3D' : col(l.a)} strokeOpacity=".4" strokeWidth="1.4" /><circle cx={X(l.x2)} cy={Y(l.y2)} r="2" fill={nick ? '#C89A3D' : col(l.a)} fillOpacity=".7" /></g>))}</Pitch>
-        {!nick && <div className="sc-chips" style={{ marginTop: 8 }}>{names.slice(0, 8).map((n) => <span key={n} className="sc-chip on" style={{ borderColor: col(n) }}>{n}</span>)}</div>}
         <Hint>Cada línea va desde donde un jugador tocó el balón hasta donde lo tocó el compañero que lo recibió (pase completado). El punto marca dónde llegó. Todos los equipos se dibujan atacando a la derecha.</Hint>
       </>}
     </Card>
