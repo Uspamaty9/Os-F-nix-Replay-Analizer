@@ -45,7 +45,7 @@ export default function StandingsImport({ comp, onClose }) {
             <tbody>{table.map((r, i) => { const idx = rows.findIndex((x) => x.name === r.name); return <tr key={i} style={r.ok ? null : { outline: '1px solid #E56B6F' }}><td>{i + 1}</td><td><input className="sc-input" style={{ minWidth: 120 }} value={r.name} onChange={(e) => setName(idx, e.target.value)} /></td>{layout.keys.map((k) => <td key={k}><input className="sc-input" inputMode="numeric" style={{ width: 46, padding: '6px 4px', textAlign: 'center' }} value={r.v[k] == null ? '' : r.v[k]} onChange={(e) => setNum(idx, k, e.target.value)} /></td>)}</tr>; })}</tbody></table></div>
           <p className="sc-note">Las filas con borde rojo tienen distinta cantidad de números que las demás: revísalas. Si las columnas no coinciden, cambia «Columnas de la tabla».</p>
         </>}
-        <details><summary className="sc-sub">Pegar el texto a mano</summary><textarea rows={5} placeholder={'1 Boca de cali 1 1 0 0 7 0 7 3\n2 Os Fênix 1 0 0 1 0 7 -7 0'} value={raw} onChange={(e) => { setRaw(e.target.value); const r = parseRows(e.target.value); setHk(null); setRows(r.length ? r : null); setLayoutId(''); }} style={{ width: '100%' }} /></details>
+        <details open><summary className="sc-sub">Pegar el texto (también con etiquetas: «1. Equipo | PJ: 1 | PG: 1 …»)</summary><textarea rows={5} placeholder={'1 Boca de cali 1 1 0 0 7 0 7 3\n2 Os Fênix 1 0 0 1 0 7 -7 0'} value={raw} onChange={(e) => { setRaw(e.target.value); const r = parseRows(e.target.value); setHk(null); setRows(r.length ? r : null); setLayoutId(''); }} style={{ width: '100%' }} /></details>
         {!rows && !busy && !err && <Empty small>Aún no hay datos.</Empty>}
       </div>
     </Sheet>

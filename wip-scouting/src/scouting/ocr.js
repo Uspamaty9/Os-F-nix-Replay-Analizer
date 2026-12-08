@@ -61,6 +61,13 @@ const isNum = (t, loose) => (loose ? /^[+-]?\d{1,3}$/.test(fixDigits(t)) : /^[+�
 export function parseRows(text) {
   const rows = [];
   String(text || '').split(/\r?\n/).forEach((raw) => {
+    // Formato con etiquetas: «1. Boca de Cali | PJ: 1 | PG: 1 | PE: 0 | PP: 0 | GF: 7 | GC: 0 | DG: +7 | Pts: 3 | Rend.: 100,0%»
+    const lab = {}; let nl = 0; raw.replace(/\b(PJ|PG|PE|PP|GF|GC|DG|PTS|G|E|P|J)\s*[:=]\s*([+\-−–]?\d+)/gi, (m, k, v) => { const K = k.toLowerCase(); const key = { pg: 'g', pe: 'e', pp: 'p', j: 'pj' }[K] || K; if (!(key in lab)) { lab[key] = parseInt(v.replace(/[−–]/, '-'), 10); nl++; } return m; });
+    if (nl >= 3) {
+      const nm = cleanNick(raw.split(/\s*[|;\t]\s*|\s+(?=\b(?:PJ|PG|PE|PP|GF|GC|DG|PTS)\s*[:=])/i)[0].replace(/^\s*#?\d{1,2}\s*[.)\-:]?\s*/, '').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N})\]!.]+$/gu, '').trim());
+      if (/\p{L}/u.test(nm)) rows.push({ name: nm, nums: ['pj', 'g', 'e', 'p', 'gf', 'gc', 'dg', 'pts'].filter((k) => k in lab).map((k) => lab[k]), labeled: true });
+      return;
+    }
     let line = raw.replace(/[\t|]+/g, ' ').replace(/(\d)\s*:\s*(\d)/g, '$1 $2').replace(/(\d)\s*[-–]\s+(?=\d)/g, '$1 ').replace(/(\d)-(?=\d)/g, '$1 ').trim(); if (!line) return;
     const tk = line.split(/\s+/); const nums = [];
     const loose = tk.slice(-10).filter((t) => isNum(t)).length >= 3; // «O»→0, «l»→1 solo si la línea ya parece una fila de tabla
