@@ -6,7 +6,7 @@ const { chromium } = require('playwright'); const assert = require('assert');
   await page.goto('http://localhost:8765/index.html'); await page.waitForSelector('.sc-root');
   await page.evaluate(async () => { const n1 = ['Matheus', 'Kevin', 'Santi'], n2 = ['Rojas', 'Lopez', 'Nico']; for (let i = 0; i < 2; i++) await window.__ingest.ingestStats('r' + i, [window.__gen(100 + i * 7, n1, n2, 160)]); });
   await page.waitForTimeout(500);
-  await page.click('.sc-tabs button:has-text("Partidos")'); await page.waitForTimeout(200);
+  await page.click('.sc-tabs button:has-text("Equipo")'); await page.waitForTimeout(200);
   await page.click('button:has-text("Seleccionar")'); await page.click('.sc-list li >> nth=0');
   assert.ok(await page.$('button:has-text("Unir (1)"):disabled'), 'con 1 no se puede unir');
   await page.click('.sc-list li >> nth=1'); await page.click('button:has-text("Unir (2)")'); await page.waitForSelector('.sc-sheet');

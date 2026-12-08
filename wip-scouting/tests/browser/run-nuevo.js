@@ -22,6 +22,6 @@ const { chromium } = require('playwright');
   const shot = async (name) => { await page.waitForTimeout(400); await page.screenshot({ path: out + '/' + name + '.png', fullPage: true }); };
   await page.click('.sc-tabs button:has-text("Scouting")'); await shot('nuevo-1-evaluar');
   await page.click('.sc-tabs button:has-text("Jugadores")'); await page.waitForTimeout(300); await page.click('.sc-list li:has-text("Kevin")'); await shot('nuevo-2-perfil');
-  await page.click('.sc-tabs button:has-text("Partidos")'); await page.waitForTimeout(300); await page.click('.sc-list li:first-child'); await shot('nuevo-3-partido');
+  await page.click('.sc-tabs button:has-text("Equipo")'); await page.waitForTimeout(300); await page.click('.sc-list li:first-child'); await shot('nuevo-3-partido');
   console.log('ERRORS', JSON.stringify(errors)); await b.close();
 })();

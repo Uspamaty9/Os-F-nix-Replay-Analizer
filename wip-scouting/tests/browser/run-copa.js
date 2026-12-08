@@ -4,7 +4,7 @@ const { chromium } = require('playwright'); const assert = require('assert');
   const b = await chromium.launch(); const page = await (await b.newContext({ viewport: { width: 390, height: 900 } })).newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('http://localhost:8765/index.html'); await page.waitForSelector('.sc-root');
   await page.evaluate(async () => { const db = window.__db; const T = ['A', 'B', 'C', 'D'].map((n) => ({ id: 't' + n, name: 'Eq ' + n, color: '#888', own: n === 'A', createdAt: 1 })); await db.putMany('teams', T); await db.put('seasons', { id: 's1', name: 'Temporada 1', createdAt: 1 }); await db.put('competitions', { id: 'c1', name: 'Copa', type: 'copa', seasonId: 's1', teamIds: T.map((t) => t.id), createdAt: 1 }); });
-  await page.click('.sc-tabs button:has-text("Partidos")'); await page.click('.sc-seg button:has-text("Temporadas")'); await page.waitForTimeout(300);
+  await page.click('.sc-tabs button:has-text("Equipo")'); await page.click('.sc-seg button:has-text("Temporadas")'); await page.waitForTimeout(300);
   assert.ok((await page.locator('.sc-view').innerText()).includes('Temporada 1'));
   await page.click('.sc-seg button:has-text("Ligas/Torneos")'); await page.waitForTimeout(300); await page.click('.sc-list li:has-text("Copa")'); await page.click('button:has-text("Generar ronda 1")'); await page.waitForTimeout(500);
   let fx = await page.evaluate(() => window.__db.all('fixtures')); assert.strictEqual(fx.length, 2);

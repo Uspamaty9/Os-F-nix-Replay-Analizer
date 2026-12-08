@@ -6,7 +6,7 @@ const { chromium } = require('playwright'); const assert = require('assert');
   await page.goto('http://localhost:8765/index.html'); await page.waitForSelector('.sc-root');
   await page.evaluate(async () => { await window.__ingest.ingestStats('r0', [window.__gen(100, ['Matheus', 'Kevin', 'Santi'], ['Rojas', 'Lopez', 'Nico'], 200)]); });
   await page.waitForTimeout(500);
-  await page.click('.sc-tabs button:has-text("Partidos")'); await page.waitForTimeout(200); await page.click('.sc-list li'); await page.waitForTimeout(400);
+  await page.click('.sc-tabs button:has-text("Equipo")'); await page.waitForTimeout(200); await page.click('.sc-list li'); await page.waitForTimeout(400);
   const card = page.locator('section.sc-card:has(h3:has-text("Highlights"))'); await card.scrollIntoViewIfNeeded();
   const txt = await card.innerText(); console.log(txt.slice(0,400)); assert.ok(/Análisis/.test(txt), 'estado del análisis'); assert.ok(/exacta/.test(txt), 'sincronía exacta');
   for (const m of ['Resumen', 'Completo (largo)', 'Solo goles', 'Personalizado']) assert.ok(await card.locator('button:has-text("' + m + '")').count(), 'modo ' + m);

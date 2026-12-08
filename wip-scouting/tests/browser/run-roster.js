@@ -1,7 +1,7 @@
 const { chromium } = require('playwright'); const assert = require('assert');
 (async () => {
   const b = await chromium.launch(); const page = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5 })).newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('http://localhost:8765/index.html'); await page.waitForSelector('.sc-root'); await page.click('.sc-tabs button:has-text("Partidos")'); await page.waitForTimeout(300);
+  await page.goto('http://localhost:8765/index.html'); await page.waitForSelector('.sc-root'); await page.click('.sc-tabs button:has-text("Equipo")'); await page.waitForTimeout(300);
   assert.strictEqual(await page.locator('.sc-seg button:has-text("Equipos")').count(), 0, 'ya no hay pestaña Equipos'); await page.click('.sc-seg button:has-text("Integrantes")'); await page.waitForTimeout(300);
   await page.screenshot({ path: 'shots/roster-0.png' });
   await page.fill('input[maxlength="30"]', 'Os Fênix'); await page.click('button:has-text("Crear mi equipo")'); await page.waitForTimeout(500);
