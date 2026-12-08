@@ -246,3 +246,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## Claude A — clasificación solo texto
 - Quitado OCR/imagen (ocr.js solo parsea texto; CI ya no empaqueta tesseract) y quitada la «Clasificación» calculada de Teams.js. StandingsImport: pegar texto, vista previa, guardar; «Actualizar clasificación» abre el texto actual para editarlo.
+
+## Claude A — liga: partidos vinculados + goleadores
+- LeagueExtras.js: «Partidos de la liga» (vincula/desvincula rec.competitionId; no afecta la clasificación de texto) y «Goleadores» (solo filas del equipo propio en partidos de esa liga, SortTable). Montado en Teams.js bajo la clasificación.

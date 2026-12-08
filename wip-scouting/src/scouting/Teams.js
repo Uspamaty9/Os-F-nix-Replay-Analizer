@@ -3,6 +3,7 @@ import * as db from './db';
 import { Card, Empty, Seg, Select, Input, Sheet, Avatar, useConfirm, useLocal, toast } from './ui';
 import { PlayerEditor } from './Players';
 import StandingsImport, { ImportedTable } from './StandingsImport';
+import { LeagueMatches, LeagueScorers } from './LeagueExtras';
 import Matches from './Matches';
 import { toInputDate, standings, ownTeamId, teamName, fmtDate, fmtNum, ratingAverage } from './model';
 
@@ -159,7 +160,8 @@ function CompsTab({ model }) {
       {open === c.id && <div className="sc-roster"><div className="sc-row wrap"><button className="sc-btn small" onClick={() => setEdit(c)}>Editar</button><button className="sc-btn small ghost" onClick={() => setImp(c)}>Actualizar clasificación</button></div>
         {c.type === 'copa' ? <><h4>Cuadro</h4><Bracket model={model} compId={c.id} /></> : null}
         {c.imported && c.imported.rows && c.imported.rows.length ? null : <><h4>Clasificación</h4><Empty small>Aún no hay clasificación. Pégala como texto con «Actualizar clasificación».</Empty></>}
-        <ImportedTable comp={c} onChange={async (a) => { if (a === 'edit') setImp(c); else { const { imported, ...rest } = c; await db.put('competitions', { ...rest, updatedAt: Date.now() }); } }} /></div>}
+        <ImportedTable comp={c} onChange={async (a) => { if (a === 'edit') setImp(c); else { const { imported, ...rest } = c; await db.put('competitions', { ...rest, updatedAt: Date.now() }); } }} />
+        <LeagueMatches model={model} comp={c} /><LeagueScorers model={model} comp={c} /></div>}
     </li>); })}</ul>}</Card>{edit && <CompEditor model={model} comp={edit.id ? edit : null} onClose={() => setEdit(null)} />}{imp && <StandingsImport comp={imp} onClose={() => setImp(null)} />}</>;
 }
 function CompEditor({ model, comp, onClose }) {
