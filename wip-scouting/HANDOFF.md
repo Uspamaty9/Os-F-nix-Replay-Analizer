@@ -250,3 +250,4 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 ## Claude A — liga: partidos vinculados + goleadores
 - LeagueExtras.js: «Partidos de la liga» (vincula/desvincula rec.competitionId; no afecta la clasificación de texto) y «Goleadores» (solo filas del equipo propio en partidos de esa liga, SortTable). Montado en Teams.js bajo la clasificación.
 - Pestaña inferior «Partidos» renombrada a «Equipo» con icono de mini fénix (relleno, `TABS[...][3] = true`).
+- Icono de la pestaña «Equipo»: escudo con estrella (trazo, como las demás).
