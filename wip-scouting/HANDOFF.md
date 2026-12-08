@@ -235,3 +235,4 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## Claude A — nombres completos, ranking simple
 - scss: nombres en listas/barras ya no se cortan con «…» (salto de línea). Scouting Ranking: sin columnas de criterios (solo Nota y PJ); los criterios por puesto van en Jugadores (tabla bajo cada radar 'Perfil como …').
+- Tarjeta «Jugadores analizados» (elegir/añadir/quitar) movida del Panel (Dashboard.js) a Jugadores (Players.js).

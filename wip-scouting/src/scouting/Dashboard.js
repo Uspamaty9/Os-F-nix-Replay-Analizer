@@ -5,7 +5,6 @@ import FocusBar from './FocusBar';
 import { getFocusTeam, dashboardData, applyFilters, ownTeamId, fmtPct, fmtNum, fmtDate, teamName, ratingAverage } from './model';
 import { PairsCard } from './insights';
 import { pendingReplays } from './ingest';
-import { PickPlayers } from './PickPlayers';
 
 export default function Dashboard({ model, view: baseView, nav, openReplay }) {
   const own = ownTeamId(model); const allTeams = getFocusTeam() === 'all';
@@ -16,7 +15,7 @@ export default function Dashboard({ model, view: baseView, nav, openReplay }) {
   const d = dashboardData(model, view, { noOwn: allTeams });
   const [pending, setPending] = useState([]);
   useEffect(() => { let alive = true; pendingReplays().then((p) => { if (alive) setPending(p); }).catch(() => { }); return () => { alive = false; }; }, [model.matches.length]);
-  const [pick, setPick] = useState(false); const hasTeam = !!d.perspective;
+  const hasTeam = !!d.perspective;
   return (
     <div className="sc-view">
       {!view.matches.length && !model.matches.length && (
@@ -24,11 +23,6 @@ export default function Dashboard({ model, view: baseView, nav, openReplay }) {
       )}
       {!view.matches.length && model.matches.length > 0 && <Card><Empty small>Ningún partido coincide con los filtros actuales.</Empty></Card>}
       {!baseView.filters.teamId && <FocusBar model={model} note={unassigned > 0 && useOwn ? unassigned + ' partido(s) sin equipo asignado no se incluyen.' : ''} />}
-      <Card title="Jugadores analizados" right={<span className="sc-sub">{model.players.length} de {model.allPlayers.filter((p) => !p.hidden).length}</span>}>
-        <p className="sc-note" style={{ marginTop: 0 }}>Elige aquí qué jugadores cuentan en el análisis y a qué equipo pertenecen. Se guarda en el dispositivo y no se pierde al salir.</p>
-        <div className="sc-row wrap"><button className="sc-btn small" onClick={() => setPick(true)}>Elegir / añadir / quitar jugadores</button><button className="sc-btn small ghost" onClick={() => nav('players')}>Ver jugadores</button></div>
-      </Card>
-      {pick && <PickPlayers model={model} onClose={() => setPick(false)} onCreate={() => { setPick(false); nav('players', { create: true }); }} />}
       <div className="sc-kpis">
         <Kpi label="Partidos analizados" value={d.matchCount} prov="auto" />
         <Kpi label={hasTeam ? 'Victorias' : 'Partidos con ganador'} value={hasTeam ? d.W : d.decisive} tone={hasTeam ? 'good' : ''} />
