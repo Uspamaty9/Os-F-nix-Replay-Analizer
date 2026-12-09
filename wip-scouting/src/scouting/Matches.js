@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import * as db from './db';
 import { Card, Empty, Seg, Select, Input, Prov, Fold, useConfirm, toast, saveFile, askExport, slug, stamp, SortTable } from './ui';
 import { NetworkGraph, StackBar } from './charts';
-import { toInputDate, passNetwork, teamName, fmtPct, fmtNum, fmtDate, fmtDur, isRival } from './model';
+import { toInputDate, passNetwork, getRating, ownTeamId, teamName, fmtPct, fmtNum, fmtDate, fmtDur, isRival } from './model';
 import { suggestTeams, mergeMatches, undoMerge } from './ingest';
 import { matchXg, mmss } from './insights';
 import MergeSheet from './Merge';
@@ -82,6 +82,7 @@ function Detail({ model, m, nav, openReplay }) {
         {(an.teams.R.formation || an.teams.B.formation) && <p className="sc-note"><b>Formaciones</b> (deducidas de dónde tocó el balón cada jugador): {rn}: {an.teams.R.formation ? an.teams.R.formation.text : '—'} · {bn}: {an.teams.B.formation ? an.teams.B.formation.text : '—'}</p>}
         {an.spaceMode && <p className="sc-note">Partida en modo especial: los pases se reconstruyen de la secuencia de toques.</p>}
       </Card>
+      <MatchRanking model={model} m={m} nav={nav} />
       <Fold title="Editar datos del partido">
       <Card title="Datos del partido" right={<span className="sc-sub">manual <Prov k="manual" /></span>}>
         <div className="sc-grid2">
@@ -112,5 +113,22 @@ function Detail({ model, m, nav, openReplay }) {
       <div className="sc-row end"><button className="sc-btn small ghost" onClick={() => upd({ excluded: !rec.excluded })}>{rec.excluded ? 'Incluir en las estadísticas' : 'Excluir (no cuenta)'}</button><button className="sc-btn small ghost danger" onClick={remove}>Borrar estadísticas de este partido</button></div>
       {confirmEl}
     </div>
+  );
+}
+
+// Ranking del partido por nota (estilo Spike); solo jugadores de mi equipo, el MVP lleva ★.
+function MatchRanking({ model, m, nav }) {
+  const ownT = ownTeamId(model);
+  const rows = useMemo(() => model.rows.filter((r) => r.matchId === m.id && (!ownT || r.teamId === ownT)).map((r) => { const g = r.playerId ? getRating(model, m.id, r.playerId) : null; const q = g && g.final.values.overall != null ? g.final.values.overall : r.quick; return { k: r.playerId || r.nick, nick: r.nick, nota: q == null ? null : q, g: r.goals || 0, a: r.assists || 0, mvp: !!r.isMvp, pid: r.playerId }; }).filter((x) => x.nota != null), [model, m.id, ownT]);
+  if (!rows.length) return null;
+  return (
+    <Card title="Ranking del partido" right={<span className="sc-sub">nota estilo Spike</span>}>
+      <div className="sc-scrollx"><SortTable def={2} rowKey={(x) => x.k} rowProps={(x) => ({ onClick: () => x.pid && nav('scouting', { matchId: m.id, playerId: x.pid }) })} cols={[
+        { label: '#', get: (x) => x.nota, cell: (x) => rows.slice().sort((p, q) => q.nota - p.nota || q.g + q.a - p.g - p.a).indexOf(x) + 1 },
+        { label: 'Jugador', text: true, get: (x) => x.nick, cell: (x) => (x.mvp ? '★ ' : '') + x.nick },
+        { label: 'Nota', get: (x) => x.nota, cell: (x) => <b>{fmtNum(x.nota, 1)}</b> },
+        { label: 'G', get: (x) => x.g }, { label: 'A', get: (x) => x.a },
+      ]} rows={rows} /></div>
+    </Card>
   );
 }

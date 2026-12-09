@@ -254,3 +254,7 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## Claude A — Red: ficha del jugador junto al grafo, matriz sin scroll, sin chips
 - Network.js: tarjeta del jugador seleccionado justo debajo de «Red de pases». charts.js/scss: PassMatrix .fit (columnas iguales, nombres verticales). movement.js: quitados los chips de nombres del mapa de pases.
+
+## Claude A — nota principal estilo Spike + ranking por partido
+- analysis.js: quickRatings con goles +0,5 (tope 1,5), asist. +0,35 (tope 0,8), autogol −0,6. finalRatings: overall = auto.quick (nota Spike); la media de criterios queda en values.overallCriteria. autoRatings devuelve quick.
+- Matches.js: tarjeta «Ranking del partido» (solo mi equipo, ★ MVP, ordenable). Scouting.js: texto de ayuda de la nota.

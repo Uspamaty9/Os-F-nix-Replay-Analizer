@@ -36,7 +36,7 @@ export const DEFINITIONS = [
   ['Criterios del delantero', 'calc', 'Pesos: definición 2 · remate 1,4 · peligro 1,4 · juego asociado 1 · ubicación 1,1 · decisiones 1 · presión 0,5. Definición y Remate (solo con tiros a puerta: el motor no registra los fallados), Peligro en ataque (participación ofensiva), Juego asociado, Ubicación (zona de remate, sin puntos por posesión), Presión (solo suma: entra únicamente si mejora la nota) y Decisiones.'],
   ['Nota de rendimiento', 'calc', '75 % la media ponderada de los criterios del puesto + 25 % el resultado del partido. No depende de otros partidos guardados: no cambia al añadir más. Límites: los puestos se deducen de los toques (no se conocen), los bloques son por cantidad de toques y no por minutos, y los tiros fallados no se ven.'],
   ['Posiciones reales', 'calc', 'El motor guarda la posición de cada jugador una vez por segundo y las x de las dos porterías. El puesto sale de dónde está el jugador (no de dónde toca el balón): el más atrás y separado del resto es el portero, como hace Spike. Si una repetición vieja no tiene esas posiciones, se usa la deducción por toques.'],
-  ['Nota rápida', 'calc', 'Nota 3–10 estilo Spike: base 6; gol +1, asistencia +0,7, autogol −1; tiros a puerta +0,3 (tope 1,2); pases clave +0,25 (tope 0,75); bloqueos +0,12 (tope 0,5); victoria +0,3 / derrota −0,2. Además suma o resta por precisión de pases, recuperaciones por minuto y participación frente a los demás del partido (hasta ±0,5, ±0,4 y ±0,3: esa escala la estimé yo, Spike no la publica), y esos términos entran poco a poco en los 3 primeros minutos jugados. Es independiente de la nota de rendimiento.'],
+  ['Nota rápida', 'calc', 'Nota 3–10 estilo Spike: base 6; gol +0,5, asistencia +0,35, autogol −0,6; tiros a puerta +0,3 (tope 1,2); pases clave +0,25 (tope 0,75); bloqueos +0,12 (tope 0,5); victoria +0,3 / derrota −0,2. Además suma o resta por precisión de pases, recuperaciones por minuto y participación frente a los demás del partido (hasta ±0,5, ±0,4 y ±0,3: esa escala la estimé yo, Spike no la publica), y esos términos entran poco a poco en los 3 primeros minutos jugados. Es independiente de la nota de rendimiento.'],
   ['Highlights', 'calc', 'Jugadas del partido de los dos equipos (o de uno solo): goles, ocasiones claras (tiro con xG estimado alto), contraataques (recuperan el balón en su campo o en el medio y llegan al tiro en menos de 5 s habiendo avanzado más de media cancha), ataques (3 o más toques seguidos del mismo equipo, con menos de 2,5 s entre toques, que acaban en tiro; o 4 o más que llegan al último tercio rival aunque no haya tiro), paredes (A→B→A en menos de 2,5 s en campo rival), tapadas de los porteros, bloqueos y tiros, con unos segundos antes y después de cada una (gol: 5 s antes y 4 después). Se pueden ver al instante en la app, sacar en video con la repetición real avanzada cuadro a cuadro por el codificador del dispositivo (más rápido que el tiempo real; si el dispositivo no lo permite se graba en tiempo real) o en video con cancha dibujada (instantáneo). Solo está disponible para repeticiones analizadas con esta versión o una posterior.'],
   ['Mapa de pases en el campo', 'calc', 'Cada línea une dónde un jugador tocó el balón con dónde lo tocó el compañero que lo recibió (pase completado), solo de tu equipo y siempre atacando hacia la derecha. Se puede ver de un jugador o de todos, de un partido o de varios.'],
   ['Mapa de calor del equipo', 'calc', 'Suma las posiciones (una por segundo) de tus jugadores durante el partido. Más rojo = más tiempo en esa zona. Se ve de todo el equipo o de un jugador; solo con repeticiones analizadas con posiciones.'],
@@ -376,7 +376,7 @@ export function detectRoles(part, P) {
 }
 
 // ---------- Nota rápida (estilo Spike), MVP y valla invicta ----------
-// Base 6; goles +1, asistencias +0,7, autogol −1; tiros a puerta +0,3 (tope 1,2); pases clave +0,25 (tope 0,75); bloqueos +0,12 (tope 0,5);
+// Base 6; goles +0,5 (tope 1,5), asistencias +0,35 (tope 0,8), autogol −0,6 (los goles pesan poco: la nota premia el juego completo); tiros a puerta +0,3 (tope 1,2); pases clave +0,25 (tope 0,75); bloqueos +0,12 (tope 0,5);
 // victoria +0,3 / derrota −0,2. Términos por volumen RELATIVOS a los demás del partido (precisión de pases, recuperaciones por minuto y
 // participación en los toques del equipo), que entran gradualmente durante los 3 primeros minutos. Spike no publica la escala exacta de esos
 // tres términos: aquí se acotan a ±0,5, ±0,4 y ±0,3. Resultado 3–10.
@@ -391,7 +391,7 @@ export function quickRatings(players, score, ticks) {
   const cl = (v, a, b) => Math.max(a, Math.min(b, v));
   list.forEach((p) => {
     const gf = score ? score[p.team === 'R' ? 0 : 1] : null, ga = score ? score[p.team === 'R' ? 1 : 0] : null;
-    let v = 6 + (p.goals || 0) * 1 + (p.assists || 0) * 0.7 - (p.ownGoals || 0) * 1 + Math.min(1.2, 0.3 * (p.shotsOT || 0)) + Math.min(0.75, 0.25 * (p.keyPasses || 0)) + Math.min(0.5, 0.12 * (p.blocks || 0)) + (gf == null ? 0 : gf > ga ? 0.3 : gf < ga ? -0.2 : 0);
+    let v = 6 + Math.min(1.5, (p.goals || 0) * 0.5) + Math.min(0.8, (p.assists || 0) * 0.35) - Math.min(1, (p.ownGoals || 0) * 0.6) + Math.min(1.2, 0.3 * (p.shotsOT || 0)) + Math.min(0.75, 0.25 * (p.keyPasses || 0)) + Math.min(0.5, 0.12 * (p.blocks || 0)) + (gf == null ? 0 : gf > ga ? 0.3 : gf < ga ? -0.2 : 0);
     const phase = Math.min(1, mins(p) / 3); let vol = 0;
     const a = acc(p); if (a != null && avgAcc != null) vol += cl((a - avgAcc) * 2, -0.5, 0.5);
     vol += cl((rpm(p) - avgRpm) * 1.5, -0.4, 0.4);
@@ -499,7 +499,7 @@ export function autoRatings(row, population) {
     out.mix = row.roleMix.map((m) => { const o = m.role === row.role ? out : autoRatings0({ ...row, role: m.role, depth: m.depth }, population); o.played = row.played != null ? row.played : 1; o.decisive = row.goals + row.assists + row.ownGoals; const f = finalRatings(null, o); return { role: m.role, share: m.share, overall: f.values.overall, values: f.values, criteria: o.criteria }; });
   }
   // acciones decisivas: goles, asistencias y autogoles cuentan aunque haya jugado poco
-  out.decisive = row.goals + row.assists + row.ownGoals; out.played = row.played != null ? row.played : 1; out.playedSec = row.playedSec != null ? row.playedSec : null; return out;
+  out.decisive = row.goals + row.assists + row.ownGoals; out.played = row.played != null ? row.played : 1; out.playedSec = row.playedSec != null ? row.playedSec : null; out.quick = row.quick != null ? row.quick : null; return out;
 }
 function autoRatings0(row, population) {
   const ctx = row.ctx || {};
@@ -632,5 +632,7 @@ export function finalRatings(manual, auto) {
     out.overall = r1(clamp10(res != null ? 0.75 * base + 0.25 * res : base)); src.overall = 'calc';
     if (auto && auto.mix && auto.mix.every((m) => m.overall != null)) out.overall = r1(auto.mix.reduce((s, m) => s + m.share * m.overall, 0));
   } else { out.overall = null; src.overall = null; }
+  // La nota principal del partido es la nota estilo Spike (la media de criterios por puesto queda como detalle).
+  if (auto && auto.quick != null) { out.overallCriteria = out.overall; out.overall = auto.quick; src.overall = 'calc'; }
   return { values: out, sources: src, criteria: (auto && auto.criteria) || 'STD', mix: auto && auto.mix ? auto.mix.map((m) => ({ role: m.role, share: m.share, values: m.values, criteria: m.criteria })) : null, weight: conf, played: pf, playedSec: auto && auto.playedSec != null ? auto.playedSec : null };
 }
