@@ -264,3 +264,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## Claude A — Red: pases estilo Spike + Química
 - SpikePases.js: SpikePassList (completados/intentos, barra, %, CLAVE n) y Chemistry (0–100: precisión 40, combinación 25, reparto 20, goles con asistencia 15; mejores parejas; quien más conecta) — fórmula aproximada, Spike no la publica. model.passNetwork: node.key. Network.js: sustituye la tabla «Pases completados y fallidos por jugador».
+
+## Claude A — iconos nuevos de pestaña
+- ScoutingApp.js TABS: Equipo = camiseta; Red = red de pases (3 nodos + centro). Trazo, sin relleno.
