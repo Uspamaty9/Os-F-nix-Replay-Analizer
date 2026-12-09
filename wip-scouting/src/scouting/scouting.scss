@@ -417,3 +417,20 @@ svg .dn-big { fill: var(--sc-txt); font: 600 20px 'Oswald', sans-serif; } svg .d
 .sc-matrix.fit thead th { height: 92px; vertical-align: bottom; }
 .sc-matrix.fit thead th:first-child { vertical-align: middle; height: auto; }
 .sc-matrix.fit .vh { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); max-height: 86px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Ranking del partido: lista con posición, jugador y la nota a la derecha */
+.sc-rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.sc-rank li { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 12px; background: var(--sc-soft); min-width: 0; }
+.sc-rank li.go { cursor: pointer; }
+.sc-rank .pos { flex: 0 0 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 700 12px 'Poppins', sans-serif; color: var(--sc-mute); background: transparent; border: 1px solid var(--sc-line); }
+.sc-rank .top1 .pos { background: #C89A3D; color: #111; border-color: transparent; } .sc-rank .top2 .pos { background: #A9B0BA; color: #111; border-color: transparent; } .sc-rank .top3 .pos { background: #B07A4B; color: #111; border-color: transparent; }
+.sc-rank .who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sc-rank .who b { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-rank .who small { font-size: 11px; color: var(--sc-mute); }
+.sc-rank .bar { display: block; height: 4px; border-radius: 3px; background: var(--sc-line, rgba(255,255,255,.1)); overflow: hidden; margin-top: 3px; } .sc-rank .bar u { display: block; height: 100%; background: var(--sc-acc); border-radius: 3px; }
+.sc-rank .nota { flex: 0 0 auto; margin-left: auto; min-width: 52px; text-align: center; font: 700 18px 'Oswald', 'Poppins', sans-serif; padding: 6px 10px; border-radius: 10px; background: rgba(200,154,61,.16); color: var(--sc-acc); }
+.sc-rank .nota.hi { background: rgba(86,190,120,.18); color: #56BE78; } .sc-rank .nota.lo { background: rgba(229,107,111,.18); color: #E56B6F; }
+/* Nada se sale del cuadro: las pestañas largas se desplazan dentro de su propia fila */
+.sc-seg { overflow-x: auto; max-width: 100%; scrollbar-width: none; } .sc-seg::-webkit-scrollbar { display: none; }
+.sc-view, .sc-view > * { min-width: 0; max-width: 100%; }
+.sc-root { overflow-x: hidden; }

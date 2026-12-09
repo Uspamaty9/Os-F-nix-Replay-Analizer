@@ -121,14 +121,16 @@ function MatchRanking({ model, m, nav }) {
   const ownT = ownTeamId(model);
   const rows = useMemo(() => model.rows.filter((r) => r.matchId === m.id && (!ownT || r.teamId === ownT)).map((r) => { const g = r.playerId ? getRating(model, m.id, r.playerId) : null; const q = g && g.final.values.overall != null ? g.final.values.overall : r.quick; return { k: r.playerId || r.nick, nick: r.nick, nota: q == null ? null : q, g: r.goals || 0, a: r.assists || 0, mvp: !!r.isMvp, pid: r.playerId }; }).filter((x) => x.nota != null), [model, m.id, ownT]);
   if (!rows.length) return null;
+  const sorted = rows.slice().sort((p, q) => q.nota - p.nota || (q.g + q.a) - (p.g + p.a) || p.nick.localeCompare(q.nick));
+  const mx = Math.max.apply(null, sorted.map((x) => x.nota).concat([10]));
   return (
     <Card title="Ranking del partido" right={<span className="sc-sub">nota estilo Spike</span>}>
-      <div className="sc-scrollx"><SortTable def={2} rowKey={(x) => x.k} rowProps={(x) => ({ onClick: () => x.pid && nav('scouting', { matchId: m.id, playerId: x.pid }) })} cols={[
-        { label: '#', get: (x) => x.nota, cell: (x) => rows.slice().sort((p, q) => q.nota - p.nota || q.g + q.a - p.g - p.a).indexOf(x) + 1 },
-        { label: 'Jugador', text: true, get: (x) => x.nick, cell: (x) => (x.mvp ? '★ ' : '') + x.nick },
-        { label: 'Nota', get: (x) => x.nota, cell: (x) => <b>{fmtNum(x.nota, 1)}</b> },
-        { label: 'G', get: (x) => x.g }, { label: 'A', get: (x) => x.a },
-      ]} rows={rows} /></div>
+      <ol className="sc-rank">{sorted.map((x, i) => (
+        <li key={x.k} className={(i < 3 ? 'top top' + (i + 1) : '') + (x.pid ? ' go' : '')} onClick={() => x.pid && nav('scouting', { matchId: m.id, playerId: x.pid })}>
+          <span className="pos">{i + 1}</span>
+          <div className="who"><b>{x.mvp ? '★ ' : ''}{x.nick}</b><small>{x.g} {x.g === 1 ? 'gol' : 'goles'} · {x.a} {x.a === 1 ? 'asist.' : 'asist.'}</small><i className="bar"><u style={{ width: Math.max(4, Math.round((x.nota / mx) * 100)) + '%' }} /></i></div>
+          <span className={'nota' + (x.nota >= 7.5 ? ' hi' : x.nota < 5 ? ' lo' : '')}>{fmtNum(x.nota, 1)}</span>
+        </li>))}</ol>
     </Card>
   );
 }

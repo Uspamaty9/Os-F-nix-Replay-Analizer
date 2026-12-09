@@ -258,3 +258,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 ## Claude A — nota principal estilo Spike + ranking por partido
 - analysis.js: quickRatings con goles +0,5 (tope 1,5), asist. +0,35 (tope 0,8), autogol −0,6. finalRatings: overall = auto.quick (nota Spike); la media de criterios queda en values.overallCriteria. autoRatings devuelve quick.
 - Matches.js: tarjeta «Ranking del partido» (solo mi equipo, ★ MVP, ordenable). Scouting.js: texto de ayuda de la nota.
+
+## Claude A — ranking del partido en lista + nada se sale del cuadro
+- Matches.js MatchRanking: lista .sc-rank (posición con medallas, nombre, barra, nota a la derecha). scss: .sc-seg con scroll interno, .sc-view/.sc-root sin desborde horizontal (la fila de modos de highlights hacía la página más ancha).
