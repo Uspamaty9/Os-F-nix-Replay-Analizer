@@ -6,6 +6,7 @@ import { autoHlEnabled, setAutoHl } from './hlRunner';
 import { fmtDate, teamName, ownTeamId } from './model';
 import { pendingReplays } from './ingest';
 import { useTeamAssign } from './PickPlayers';
+import * as sync from './sync';
 
 const ICON = (d) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 
@@ -23,6 +24,7 @@ export default function More({ model, nav }) {
           <button onClick={() => nav('explore')}>{ICON('M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-5-5')}<span>Buscar en la web<small>Equipos, jugadores, salas y mapas rivales</small></span><span className="chev">›</span></button>
           <button onClick={() => nav('pending')}>{ICON('M12 8v5l3 2M21 12a9 9 0 11-3-6.7M21 4v5h-5')}<span>Repeticiones no analizadas{pendN ? ' (' + pendN + ')' : ''}<small>Abre una vez cada repetición para guardar sus estadísticas</small></span><span className="chev">›</span></button>
           <button onClick={() => nav('trash')}>{ICON('M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15')}<span>Papelera{trashN ? ' (' + trashN + ')' : ''}<small>Restaura partidos, equipos y jugadores borrados</small></span><span className="chev">›</span></button>
+          <button onClick={() => nav('cloud')}>{ICON('M7 18a4 4 0 010-8 5 5 0 019.6-1A4.5 4.5 0 0117 18z')}<span>Equipo en la nube{sync.isConfigured() ? ' · conectado' : ''}<small>Comparte todo con otra persona (por ejemplo el DT) usando GitHub, sin servidor propio</small></span><span className="chev">›</span></button>
           <button onClick={() => nav('backup')}>{ICON('M12 3v12M7 10l5 5 5-5M4 21h16')}<span>Copia de seguridad<small>Guardar o restaurar todos los datos del Centro de análisis</small></span><span className="chev">›</span></button>
         </div>
       </Card>
@@ -118,6 +120,44 @@ export function Pending({ openReplay }) {
       <Card title="Repeticiones no analizadas" right={<span className="sc-sub">{pending ? pending.length : ''}</span>}>
         <p className="sc-note">Se guardaron antes de existir este módulo. Ábrelas una vez: al terminar el análisis, sus estadísticas se guardan solas.</p>
         {pending && !pending.length ? <Empty small>No tienes repeticiones pendientes.</Empty> : <ul className="sc-list">{(pending || []).map((r) => <li key={r.id} onClick={() => openReplay(r.id)}><div className="mid"><b>{r.name}</b><small>{r.info ? r.info.red + ' - ' + r.info.blue : 'Sin analizar'} · {fmtDate(r.addedAt)}</small></div><span className="sc-btn small">Analizar</span></li>)}</ul>}
+      </Card>
+    </div>
+  );
+}
+
+// Equipo en la nube: sincronización con un repositorio privado de GitHub (ver sync.js).
+export function Cloud() {
+  const [c, setC] = useState(sync.getCfg()); const [busy, setBusy] = useState(false); const [msg, setMsg] = useState(''); const [help, setHelp] = useState(!sync.isConfigured());
+  const upd = (p) => setC(sync.setCfg(p));
+  async function run() {
+    setBusy(true); setMsg('Sincronizando…');
+    try { const r = await sync.syncNow((t) => setMsg(t)); setMsg(r.msg + (r.errors.length ? '\n' + r.errors.slice(0, 3).join('\n') : '')); toast(r.msg); }
+    catch (e) { setMsg('⚠ ' + e.message); } finally { setBusy(false); setC(sync.getCfg()); }
+  }
+  const when = c.last ? new Date(c.last).toLocaleString('es') : 'nunca';
+  return (
+    <div className="sc-view">
+      <Card title="Equipo en la nube (GitHub)">
+        <p className="sc-note">Todos los del equipo usan el mismo repositorio <b>privado</b> de GitHub: lo que uno analiza o cambia aparece en los demás teléfonos, con sus repeticiones. Sin conexión todo sigue funcionando y se sincroniza al volver.</p>
+        <label className="sc-cloudlbl">Repositorio (dueño/nombre)<input className="sc-input" value={c.repo} placeholder="Uspamaty9/os-fenix-datos" autoCapitalize="none" autoCorrect="off" onChange={(e) => upd({ repo: e.target.value.trim() })} /></label>
+        <label className="sc-cloudlbl">Token de GitHub<input className="sc-input" type="password" value={c.token} placeholder="github_pat_…" autoCapitalize="none" autoCorrect="off" onChange={(e) => upd({ token: e.target.value.trim() })} /></label>
+        <div className="sc-row wrap">
+          <label className="sc-cloudchk"><input type="checkbox" checked={c.auto} onChange={(e) => upd({ auto: e.target.checked })} /> Sincronizar solo</label>
+          <label className="sc-cloudchk"><input type="checkbox" checked={c.up} onChange={(e) => upd({ up: e.target.checked })} /> Subir mis repeticiones</label>
+          <label className="sc-cloudchk"><input type="checkbox" checked={c.down} onChange={(e) => upd({ down: e.target.checked })} /> Bajar las de los demás</label>
+        </div>
+        <div className="sc-row wrap"><button className="sc-btn" disabled={busy || !c.repo || !c.token} onClick={run}>{busy ? 'Sincronizando…' : 'Sincronizar ahora'}</button><button className="sc-btn ghost" disabled={busy} onClick={() => { sync.disconnect(); setC(sync.getCfg()); setMsg('Desconectado. Tus datos locales siguen aquí.'); }}>Desconectar</button></div>
+        <p className="sc-note" style={{ whiteSpace: 'pre-line' }}>Última sincronización: {when}{c.lastMsg ? ' · ' + c.lastMsg : ''}{msg ? '\n' + msg : ''}</p>
+      </Card>
+      <Card title="Cómo configurarlo">
+        <button className="sc-link" onClick={() => setHelp(!help)}>{help ? 'Ocultar pasos' : 'Ver pasos'}</button>
+        {help && <ol className="sc-note" style={{ paddingLeft: 18 }}>
+          <li><b>Quien crea el equipo</b> (una sola vez): en github.com → <i>New repository</i> → nombre <code>os-fenix-datos</code> → <b>Private</b> → marca «Add a README».</li>
+          <li>En el repositorio → <i>Settings → Collaborators → Add people</i> y agrega la cuenta de GitHub de cada compañero (DT). Deben aceptar la invitación.</li>
+          <li><b>Cada persona</b>, con su cuenta: GitHub → foto de perfil → <i>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</i>. Repositorio: solo <code>os-fenix-datos</code>. Permiso: <i>Contents → Read and write</i>. Caducidad: la más larga.</li>
+          <li>Pega aquí el repositorio y tu token y pulsa <b>Sincronizar ahora</b>. Los demás hacen lo mismo con el mismo repositorio.</li>
+        </ol>}
+        <p className="sc-note">El token se guarda solo en este teléfono. Si dos personas cambian el mismo registro a la vez, queda el cambio más reciente. Borrar un partido o equipo aquí lo borra también en los demás.</p>
       </Card>
     </div>
   );

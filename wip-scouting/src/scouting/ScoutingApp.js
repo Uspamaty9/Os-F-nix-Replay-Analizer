@@ -11,7 +11,7 @@ import Network from './Network';
 import Teams from './Teams';
 import Reports from './Reports';
 import Explore from './Explore';
-import More, { Trash, Pending, Backup, SearchSheet, NewPlayersSheet } from './More';
+import More, { Trash, Pending, Backup, Cloud, SearchSheet, NewPlayersSheet } from './More';
 
 class Boundary extends React.Component {
   constructor(p) { super(p); this.state = { err: null }; }
@@ -21,7 +21,7 @@ class Boundary extends React.Component {
 }
 
 const TABS = [['dash', 'Panel', 'M4 20V10M10 20V4M16 20v-7M22 20H2'], ['players', 'Jugadores', 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0'], ['scouting', 'Scouting', 'M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6L12 16.8 6.6 19.6l1.2-6L3.3 9.4l6.1-.8z'], ['matches', 'Equipo', 'M8.5 3L3 6l2 4.2 3-1V21h8V9.2l3 1L21 6l-5.5-3c-.5 1.6-1.9 2.6-3.5 2.6S9 4.6 8.5 3z'], ['network', 'Red', 'M5 4a2 2 0 100 4 2 2 0 000-4zM19 4a2 2 0 100 4 2 2 0 000-4zM12 17a2 2 0 100 4 2 2 0 000-4zM12 9.4a1.6 1.6 0 100 3.2 1.6 1.6 0 000-3.2zM6.6 7.2l4 2.7M17.4 7.2l-4 2.7M12 12.6V17'], ['more', 'Más', 'M5 12h.01M12 12h.01M19 12h.01']];
-const MORE = ['more', 'reports', 'trash', 'pending', 'backup', 'explore']; // pantallas dentro de «Más»
+const MORE = ['more', 'reports', 'trash', 'pending', 'backup', 'explore', 'cloud']; // pantallas dentro de «Más»
 
 export default function ScoutingApp({ onClose, openReplay, initial }) {
   const { model, error } = useModel();
@@ -68,6 +68,7 @@ export default function ScoutingApp({ onClose, openReplay, initial }) {
             {MORE.includes(tab) && tab !== 'more' && <button className="sc-link back" onClick={() => nav('more', {})}>‹ Más</button>}
             {tab === 'more' && <More model={model} nav={nav} />}
             {tab === 'trash' && <Trash model={model} />}
+            {tab === 'cloud' && <Cloud />}
             {tab === 'explore' && <Explore model={model} />}
             {tab === 'pending' && <Pending model={model} openReplay={open} />}
             {tab === 'backup' && <Backup />}

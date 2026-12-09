@@ -1,5 +1,6 @@
 import HistoryList from "./HistoryList";
 import { saveReplayFile, saveReplayFiles, setReplayInfo, getReplayData, listReplays } from "../storage/history";
+import { startAuto as startCloudSync } from "../scouting/sync";
 import $ from 'jquery'
 import { handleFile, replayFromSite, fenixEnter } from "../game2.js";
 import LoadingScreen from "./LoadingScreen";
@@ -585,6 +586,7 @@ function Home() {
 
   // Las animaciones de entrada del inicio solo se ven al abrir la app, no al abrir/cerrar paneles
   useEffect(() => { const t = setTimeout(() => document.body.classList.add('fenix-booted'), 1500); return () => clearTimeout(t); }, []);
+  useEffect(() => { try { startCloudSync(); } catch (e) { /* sincronización opcional */ } }, []);
   // Atajos de escritorio (solo con ratón/teclado): Esc cierra ventanas del inicio, Ctrl+O importa, Ctrl+F o "/" busca
   useEffect(() => {
     const fine = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;

@@ -267,3 +267,9 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## Claude A — iconos nuevos de pestaña
 - ScoutingApp.js TABS: Equipo = camiseta; Red = red de pases (3 nodos + centro). Trazo, sin relleno.
+
+## Claude B — Equipo en la nube (sync con GitHub)
+- `scouting/sync.js` (fetch, sin dependencias): repositorio privado de GitHub como almacén. `data/<store>/<id>.json` por registro (teams, players, seasons, competitions, fixtures, matches, ratings) y `replays/<id>.hbr2|json`. Resolución por registro con hash + sha guardados en localStorage (`fx.sync.meta`); si cambian los dos lados gana el de `updatedAt/ingestedAt/createdAt` más reciente; borrados se propagan. Config en `fx.sync.cfg` (repo, token…). No toca `db.js` ni el motor.
+- UI: Más → «Equipo en la nube» (`Cloud` en More.js). Auto: `startAuto()` desde Home (al abrir, 12 s tras un cambio local, cada 2 min, al volver online).
+- Prueba: `tests/browser/run-sync.js` (+ `b-sync.mjs`): dos teléfonos y un GitHub simulado; cubre subida, bajada, repeticiones, borrados, conflicto y estabilidad. No probado contra GitHub real todavía.
+- Límite: dos personas que importen EL MISMO archivo por separado generan partidos con ids distintos (duplicado).

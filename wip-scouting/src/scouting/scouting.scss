@@ -448,3 +448,9 @@ svg .dn-big { fill: var(--sc-txt); font: 600 20px 'Oswald', sans-serif; } svg .d
 .sp-chem .lb { color: var(--sc-mute); }
 .sp-chem .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; } .sp-chem .grid small, .sp-chem .h { font-size: 10px; letter-spacing: .06em; color: var(--sc-mute); display: block; } .sp-chem .grid b { display: block; font-size: 17px; } .sp-chem .grid i { font-style: normal; font-size: 11px; color: var(--sc-mute); }
 .sp-chem .pairs { list-style: none; margin: 4px 0 8px; padding: 0; } .sp-chem .pairs li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--sc-line); font-size: 13px; } .sp-chem .hub { display: block; color: var(--sc-mute); font-size: 12px; }
+
+/* Equipo en la nube */
+.sc-cloudlbl { display: block; margin: 10px 0; font-size: 12.5px; opacity: .9; }
+.sc-cloudlbl input { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 11px 12px; border-radius: 10px; border: 1.5px solid var(--sc-line, rgba(255,255,255,.16)); background: rgba(255,255,255,.05); color: inherit; font-size: 15px; }
+.sc-cloudchk { display: flex; align-items: center; gap: 8px; margin: 6px 14px 6px 0; font-size: 13.5px; }
+.sc-cloudchk input { width: 18px; height: 18px; accent-color: var(--sc-acc, #C89A3D); }
