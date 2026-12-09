@@ -1,6 +1,7 @@
 import FocusBar from './FocusBar';
 import React, { useMemo, useState } from 'react';
 import { Card, Kpi, Empty, Seg, Select, Hint, SortTable } from './ui';
+import { SpikePassList, Chemistry } from './SpikePases';
 import { NetworkGraph, PassMatrix, HBars } from './charts';
 import Movement from './movement';
 import { ownTeamId, passNetwork, goalLinks, passChains, teamName, fmtPct, fmtNum, fmtDate } from './model';
@@ -39,7 +40,8 @@ export default function Network({ model, view, filters, params, nav }) {
         <div className="sc-kpis small"><Kpi label="Pases completados" value={net.totalPasses} prov="calc" /><Kpi label="Pases fallidos" value={net.failedTotal} prov="calc" /><Kpi label="Precisión" value={fmtPct(attempts ? net.totalPasses / attempts : null)} prov="calc" /><Kpi label="Conexiones" value={net.edges.length} /></div>
         <Card title="Jugadores más conectados" right={<span className="sc-sub">pases dados + recibidos</span>}><HBars data={net.nodes.slice().sort((a, b) => b.conn - a.conn).slice(0, 8).map((n) => ({ label: n.nick, value: n.conn, detail: n.out + ' dados · ' + n.inn + ' recibidos' }))} onSelect={(d) => setSelNode((net.nodes.find((n) => n.nick === d.label) || {}).id || null)} /></Card>
         <Card title="Conexiones más frecuentes"><div className="sc-scrollx"><SortTable def={3} cols={[{ label: 'Pasador', text: true, get: (e) => nm(e.a) }, { label: '', get: () => 0, cell: () => '→' }, { label: 'Receptor', text: true, get: (e) => nm(e.b) }, { label: 'Pases', get: (e) => e.n, cell: (e) => <b>{e.n}</b> }]} rows={net.rel.slice(0, 10)} /></div></Card>
-        <Card title="Pases completados y fallidos por jugador"><div className="sc-scrollx"><SortTable def={1} rowKey={(n) => n.id} cols={[{ label: 'Jugador', text: true, get: (n) => n.nick }, { label: 'Comp.', get: (n) => n.out }, { label: 'Fall.', get: (n) => n.failed }, { label: 'Prec.', get: (n) => (n.out + n.failed ? n.out / (n.out + n.failed) : null), cell: (n) => fmtPct(n.out + n.failed ? n.out / (n.out + n.failed) : null) }, { label: 'Recib.', get: (n) => n.inn }]} rows={net.nodes} /></div></Card>
+        <SpikePassList net={net} />
+        <Chemistry net={net} links={links} teamName={teamName(model, teamId)} />
         <Card title="Rutas de circulación" right={<span className="sc-sub">A → B → C</span>}>{chains.length ? <ul className="sc-list">{chains.slice(0, 6).map((c, i) => <li key={i}><div className="mid"><b>{c.path.join(' → ')}</b></div><span className="big">{c.n}×</span></li>)}</ul> : <Empty small>No hay cadenas de tres jugadores seguidos.</Empty>}<p className="sc-note">Secuencias de tres toques consecutivos de jugadores distintos del mismo equipo.</p></Card>
         <Card title="Relaciones ofensivas" right={<span className="sc-sub">asistente → goleador</span>}>{links.length ? <ul className="sc-list">{links.slice(0, 8).map((l, i) => <li key={i}><div className="mid"><b>{l.an} → {l.bn}</b></div><span className="big">{l.n} {l.n === 1 ? 'gol' : 'goles'}</span></li>)}</ul> : <Empty small>Aún no hay goles con asistencia.</Empty>}</Card>
         <Card title="Matriz de pases"><PassMatrix nodes={net.nodes} edges={net.edges} /><p className="sc-note">Filas = quién pasa, columnas = quién recibe. Más intenso = más pases.</p></Card>

@@ -434,3 +434,17 @@ svg .dn-big { fill: var(--sc-txt); font: 600 20px 'Oswald', sans-serif; } svg .d
 .sc-seg { overflow-x: auto; max-width: 100%; scrollbar-width: none; } .sc-seg::-webkit-scrollbar { display: none; }
 .sc-view, .sc-view > * { min-width: 0; max-width: 100%; }
 .sc-root { overflow-x: hidden; }
+
+/* Pases estilo Spike + Química */
+.sp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.sp-row { display: grid; grid-template-columns: minmax(0, 1.5fr) auto minmax(30px, 0.8fr) 38px 62px; align-items: center; gap: 8px; padding: 9px 2px; border-top: 1px solid var(--sc-line); font-size: 13px; }
+.sp-row:first-child { border-top: 0; } .sp-row.head { font-weight: 700; }
+.sp-row .nm { overflow-wrap: anywhere; line-height: 1.2; } .sp-row .ct b { font-weight: 700; } .sp-row .ct i { font-style: normal; color: var(--sc-mute); font-size: 11px; }
+.sp-row .bar { height: 4px; border-radius: 3px; background: var(--sc-line, rgba(255,255,255,.1)); overflow: hidden; } .sp-row .bar u { display: block; height: 100%; background: var(--sc-acc); }
+.sp-row .pc { text-align: right; color: var(--sc-mute); font-size: 12px; }
+.sp-row .tag { font: 700 9px 'Poppins', sans-serif; letter-spacing: .04em; padding: 3px 5px; border-radius: 5px; background: rgba(200,154,61,.16); color: var(--sc-acc); text-align: center; } .sp-row .tag.none { background: transparent; }
+.sp-chem .top { display: flex; justify-content: space-between; align-items: baseline; } .sp-chem .sc em { font: 700 26px 'Oswald', 'Poppins', sans-serif; font-style: normal; } .sp-chem .sc { color: var(--sc-mute); font-size: 12px; }
+.sp-chem .bar { display: block; height: 6px; border-radius: 4px; background: var(--sc-line, rgba(255,255,255,.1)); overflow: hidden; margin: 8px 0 4px; } .sp-chem .bar u { display: block; height: 100%; background: var(--sc-acc); }
+.sp-chem .lb { color: var(--sc-mute); }
+.sp-chem .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; } .sp-chem .grid small, .sp-chem .h { font-size: 10px; letter-spacing: .06em; color: var(--sc-mute); display: block; } .sp-chem .grid b { display: block; font-size: 17px; } .sp-chem .grid i { font-style: normal; font-size: 11px; color: var(--sc-mute); }
+.sp-chem .pairs { list-style: none; margin: 4px 0 8px; padding: 0; } .sp-chem .pairs li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--sc-line); font-size: 13px; } .sp-chem .hub { display: block; color: var(--sc-mute); font-size: 12px; }

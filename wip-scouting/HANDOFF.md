@@ -261,3 +261,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## Claude A — ranking del partido en lista + nada se sale del cuadro
 - Matches.js MatchRanking: lista .sc-rank (posición con medallas, nombre, barra, nota a la derecha). scss: .sc-seg con scroll interno, .sc-view/.sc-root sin desborde horizontal (la fila de modos de highlights hacía la página más ancha).
+
+## Claude A — Red: pases estilo Spike + Química
+- SpikePases.js: SpikePassList (completados/intentos, barra, %, CLAVE n) y Chemistry (0–100: precisión 40, combinación 25, reparto 20, goles con asistencia 15; mejores parejas; quien más conecta) — fórmula aproximada, Spike no la publica. model.passNetwork: node.key. Network.js: sustituye la tabla «Pases completados y fallidos por jugador».
