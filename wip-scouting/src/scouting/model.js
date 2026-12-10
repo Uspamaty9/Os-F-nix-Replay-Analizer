@@ -257,3 +257,11 @@ export function toInputDate(t) { if (!t) return ''; const d = new Date(t); const
 
 // «Liga · J3» de un partido (vacío si no está en una competición)
 export function leagueLabel(model, x) { const c = x.competitionId && model.competitions.find((k) => k.id === x.competitionId); const r = x.rec && x.rec.round ? String(x.rec.round).trim() : ''; return [c ? c.name : '', r ? 'J' + r.replace(/^j(ornada)?\s*/i, '') : ''].filter(Boolean).join(' · '); }
+
+// Marcador desde el punto de vista del equipo propio + color del resultado (🟢 ganó, ⚪ empate, 🔴 perdió). Sin nombres de rivales.
+export function resultLabel(model, x) {
+  const own = ownTeamId(model); let side = '';
+  if (own) side = x.redTeamId === own ? 'R' : x.blueTeamId === own ? 'B' : ((model.rows.find((r) => r.matchId === x.id && r.teamId === own) || {}).side || '');
+  const a = side === 'B' ? x.score[1] : x.score[0]; const b = side === 'B' ? x.score[0] : x.score[1];
+  return (side ? (a > b ? '🟢 ' : a < b ? '🔴 ' : '⚪ ') : '') + a + '–' + b;
+}

@@ -288,3 +288,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ### pizarra75 (Claude A)
 - model.leagueLabel(model,m) = "Liga · J3"; se antepone en los selectores de partido de Scouting y Red.
+
+### pizarra76 (Claude A)
+- model.resultLabel: marcador propio-primero con 🟢/⚪/🔴 (ganó/empate/perdió), sin nombres de equipos; usado en selectores de partido de Scouting y Red.

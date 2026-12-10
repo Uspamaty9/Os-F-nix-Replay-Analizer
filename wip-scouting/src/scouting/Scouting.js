@@ -4,7 +4,7 @@ import * as db from './db';
 import { Card, Kpi, Empty, Avatar, Seg, Select, Prov, Hint, toast } from './ui';
 import { Radar } from './charts';
 import { ownTeamId, getRating, rowFor, ratingKey, ratingAverage, criteriaAverage, rowHasRole, teamName, fmtNum, fmtDate, fmtPct } from './model';
-import { getRatingMode, setRatingMode, leagueLabel } from './model';
+import { getRatingMode, setRatingMode, leagueLabel, resultLabel } from './model';
 import { CRITERIA, GK_CRITERIA, ROLE_SETS, criteriaFor, finalRatings, ROLE_LABEL } from './analysis';
 
 const AUTO_HINT = {
@@ -98,7 +98,7 @@ function Evaluate({ model, view, params, nav }) {
     </>
   );
 }
-function sides_label(model, x) { const lg = leagueLabel(model, x); return (lg ? lg + ' · ' : '') + x.rec.name + ' · ' + teamName(model, x.redTeamId, 'Rojo') + ' ' + x.score[0] + '-' + x.score[1] + ' ' + teamName(model, x.blueTeamId, 'Azul') + ' · ' + fmtDate(x.date); }
+function sides_label(model, x) { const lg = leagueLabel(model, x); return resultLabel(model, x) + ' · ' + (lg ? lg + ' · ' : '') + x.rec.name + ' · ' + fmtDate(x.date); }
 
 function Ranking({ model, view, nav }) {
   const ids = useMemo(() => new Set(view.matches.map((m) => m.id)), [view]);
