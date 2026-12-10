@@ -285,3 +285,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ### pizarra74 (Claude A)
 - Scouting: selector de partido "Nombre · Resultado · Fecha"; chips de jugadores en varias filas (todos visibles); ranking (Scouting y por partido) siempre con nota automática (ratingAverage(...,autoOnly)), igual en modo manual/auto.
+
+### pizarra75 (Claude A)
+- model.leagueLabel(model,m) = "Liga · J3"; se antepone en los selectores de partido de Scouting y Red.

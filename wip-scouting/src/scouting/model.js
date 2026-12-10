@@ -254,3 +254,6 @@ export function passChains(model, matches, teamId) {
 
 // Fecha local para <input type="date"> (toISOString usaría UTC y mostraría otro día en zonas con desfase)
 export function toInputDate(t) { if (!t) return ''; const d = new Date(t); const p = (n) => (n < 10 ? '0' : '') + n; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+
+// «Liga · J3» de un partido (vacío si no está en una competición)
+export function leagueLabel(model, x) { const c = x.competitionId && model.competitions.find((k) => k.id === x.competitionId); const r = x.rec && x.rec.round ? String(x.rec.round).trim() : ''; return [c ? c.name : '', r ? 'J' + r.replace(/^j(ornada)?\s*/i, '') : ''].filter(Boolean).join(' · '); }
