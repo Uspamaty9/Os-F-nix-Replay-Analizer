@@ -98,7 +98,7 @@ function Evaluate({ model, view, params, nav }) {
     </>
   );
 }
-function sides_label(model, x) { const lg = leagueLabel(model, x); return resultLabel(model, x) + ' · ' + (lg ? lg + ' · ' : '') + x.rec.name + ' · ' + fmtDate(x.date); }
+function sides_label(model, x) { const lg = leagueLabel(model, x); return resultLabel(model, x) + ' · ' + (lg || 'Sin liga') + ' · ' + fmtDate(x.date); }
 
 function Ranking({ model, view, nav }) {
   const ids = useMemo(() => new Set(view.matches.map((m) => m.id)), [view]);

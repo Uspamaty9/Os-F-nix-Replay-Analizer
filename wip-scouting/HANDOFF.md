@@ -291,3 +291,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ### pizarra76 (Claude A)
 - model.resultLabel: marcador propio-primero con 🟢/⚪/🔴 (ganó/empate/perdió), sin nombres de equipos; usado en selectores de partido de Scouting y Red.
+
+### pizarra77 (Claude A)
+- Selectores de partido sin nombre del partido: "marcador · Liga · J · fecha" (sin liga: "Sin liga").

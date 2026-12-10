@@ -25,7 +25,7 @@ export default function Network({ model, view, filters, params, nav }) {
       <FocusBar model={model} />
       <Card title="Red de pases">
         <div className="sc-filters2">
-          <Select label="Partido" value={matchId} onChange={(v) => { setMatchId(v); setSelNode(null); }} placeholder={'Todos los filtrados (' + matches.length + ')'} options={matches.map((m) => [m.id, resultLabel(model, m) + ' · ' + (leagueLabel(model, m) ? leagueLabel(model, m) + ' · ' : '') + m.rec.name + ' · ' + fmtDate(m.date)])} />
+          <Select label="Partido" value={matchId} onChange={(v) => { setMatchId(v); setSelNode(null); }} placeholder={'Todos los filtrados (' + matches.length + ')'} options={matches.map((m) => [m.id, resultLabel(model, m) + ' · ' + (leagueLabel(model, m) || 'Sin liga') + ' · ' + fmtDate(m.date)])} />
           <Select label="Equipo" value={teamSide} onChange={(v) => { setTeamSide(v); setSelNode(null); }} placeholder={ownTeamId(model) ? undefined : 'Ambos bandos'} options={model.teams.filter((t) => !ownTeamId(model) || t.id === ownTeamId(model)).map((t) => [t.id, t.name])} />
         </div>
         <div className="sc-filters2"><div style={{ gridColumn: '1 / -1' }}><Seg value={layout} onChange={setLayout} options={[['campo', 'En el campo'], ['circulo', 'Círculo']]} /></div><label className="sc-field" style={{ gridColumn: '1 / -1' }}><span>Mín. pases por conexión: {minE}</span><input type="range" min="1" max={Math.max(1, maxE)} value={Math.min(minE, Math.max(1, maxE))} onChange={(e) => setMinE(+e.target.value)} /></label></div>
