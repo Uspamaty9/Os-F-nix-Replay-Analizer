@@ -86,12 +86,13 @@ export function applyFilters(model, f) {
 
 // Equipo analizado: el que eliges en la barra «Analizando» (vale para todo el centro). 'all' = todos. Sin elección, el marcado como principal.
 let FOCUS = ''; try { FOCUS = localStorage.getItem('sc.focus') || ''; } catch (e) { FOCUS = ''; }
+if (FOCUS === 'all') FOCUS = '';
 export const getFocusTeam = () => FOCUS;
 export function setFocusTeam(id) { FOCUS = id || ''; try { localStorage.setItem('sc.focus', FOCUS); } catch (e) { /* sin almacenamiento */ } try { window.dispatchEvent(new Event('sc-rmode')); } catch (e) { /* sin ventana */ } }
 // Un rival es solo un nombre para recordar contra quién jugamos: no es un equipo analizado (no sale en «Analizando» ni se le asignan jugadores).
 export const isRival = (t) => !t.own;
 export const myTeams = (model) => model.teams.filter((t) => !isRival(t));
-export function ownTeamId(model) { if (FOCUS === 'all') return ''; const f = FOCUS && model.teams.find((x) => x.id === FOCUS && !isRival(x)); if (f) return f.id; const t = model.teams.find((x) => x.own); return t ? t.id : ''; }
+export function ownTeamId(model) { const f = FOCUS && model.teams.find((x) => x.id === FOCUS && !isRival(x)); if (f) return f.id; const t = model.teams.find((x) => x.own); return t ? t.id : ''; }
 
 // ---- Panel general
 export function dashboardData(model, view, opts) {
