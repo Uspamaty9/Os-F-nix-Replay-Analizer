@@ -58,8 +58,8 @@ function Evaluate({ model, view, params, nav }) {
       <FocusBar model={model} />
       <Card title="Tipo de calificación"><Seg value={getRatingMode()} onChange={(v) => setRatingMode(v)} options={[['auto', 'Automática'], ['manual', 'Manual']]} /><p className="sc-note">{getRatingMode() === 'manual' ? 'Todo el centro usa TUS valoraciones. Si un jugador no tiene valoración manual, aparece «—».' : 'Todo el centro usa las calificaciones calculadas por la app. Puedes poner tu valoración manual abajo y compararla.'}</p></Card>
       <Card title="Partido y jugador">
-        <Select label="Partido" value={m.id} onChange={(v) => { setMatchId(v); setPlayerId(''); }} options={matches.map((x) => [x.id, fmtDate(x.date) + ' · ' + sides_label(model, x)])} />
-        <div className="sc-chips one">{players.map((r) => <button key={r.playerId} className={'sc-chip' + (r.playerId === playerId ? ' on' : '') + (r.side === 'R' ? ' r' : ' b')} onClick={() => setPlayerId(r.playerId)}>{(model.playerById.get(r.playerId) || {}).fav ? '★ ' : ''}{r.nick}</button>)}</div>
+        <Select label="Partido" value={m.id} onChange={(v) => { setMatchId(v); setPlayerId(''); }} options={matches.map((x) => [x.id, sides_label(model, x)])} />
+        <div className="sc-chips all">{players.map((r) => <button key={r.playerId} className={'sc-chip' + (r.playerId === playerId ? ' on' : '') + (r.side === 'R' ? ' r' : ' b')} onClick={() => setPlayerId(r.playerId)}>{(model.playerById.get(r.playerId) || {}).fav ? '★ ' : ''}{r.nick}</button>)}</div>
         {!players.length && <Empty small>Este partido no tiene jugadores vinculados.</Empty>}
       </Card>
       {cur && <>
@@ -98,7 +98,7 @@ function Evaluate({ model, view, params, nav }) {
     </>
   );
 }
-function sides_label(model, x) { return teamName(model, x.redTeamId, 'Rojo') + ' ' + x.score[0] + '-' + x.score[1] + ' ' + teamName(model, x.blueTeamId, 'Azul') + ' · ' + x.rec.name; }
+function sides_label(model, x) { return x.rec.name + ' · ' + teamName(model, x.redTeamId, 'Rojo') + ' ' + x.score[0] + '-' + x.score[1] + ' ' + teamName(model, x.blueTeamId, 'Azul') + ' · ' + fmtDate(x.date); }
 
 function Ranking({ model, view, nav }) {
   const ids = useMemo(() => new Set(view.matches.map((m) => m.id)), [view]);
@@ -108,7 +108,7 @@ function Ranking({ model, view, nav }) {
   const rows = useMemo(() => model.players.filter((p) => !ownTeamId(model) || p.teamId === ownTeamId(model)).map((p) => {
     let mids = ids;
     if (role !== 'ALL') { mids = new Set(model.rows.filter((r) => r.playerId === p.id && rowHasRole(r, role) && ids.has(r.matchId)).map((r) => r.matchId)); if (!mids.size) return null; }
-    const ra = ratingAverage(model, p.id, mids); if (!ra) return null;
+    const ra = ratingAverage(model, p.id, mids, true); if (!ra) return null;
     const ca = list ? criteriaAverage(model, p.id, mids, list, role) : {};
     return { p, ra, ca };
   }).filter(Boolean).sort((a, b) => (sort === 'overall' || !list ? b.ra.avg - a.ra.avg : (b.ca[sort] == null ? -1 : b.ca[sort]) - (a.ca[sort] == null ? -1 : a.ca[sort]))), [model, ids, sort, role, list]);

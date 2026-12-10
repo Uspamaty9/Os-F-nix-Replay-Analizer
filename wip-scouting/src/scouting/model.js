@@ -165,9 +165,9 @@ export function getRating(model, matchId, playerId) {
   return { record: rec, auto, final: fin, autoFinal: autoFin, manualFinal: manFin, notes: rec ? rec.notes || '' : '' };
 }
 
-export function ratingAverage(model, playerId, matchIds) {
+export function ratingAverage(model, playerId, matchIds, autoOnly) {
   const vals = [];
-  model.rows.forEach((r) => { if (r.playerId !== playerId || (matchIds && !matchIds.has(r.matchId))) return; const g = getRating(model, r.matchId, playerId); if (g && g.final.values.overall != null) vals.push([g.final.values.overall, g.final.weight != null ? g.final.weight : 1]); });
+  model.rows.forEach((r) => { if (r.playerId !== playerId || (matchIds && !matchIds.has(r.matchId))) return; const g = getRating(model, r.matchId, playerId); const f = g && (autoOnly ? g.autoFinal : g.final); if (f && f.values.overall != null) vals.push([f.values.overall, f.weight != null ? f.weight : 1]); });
   const sw = vals.reduce((a, b) => a + b[1], 0); // se pondera por minutos jugados: 1 minuto pesa poco en la media
   return vals.length ? { avg: vals.reduce((a, b) => a + b[0] * b[1], 0) / sw, n: vals.length } : null;
 }

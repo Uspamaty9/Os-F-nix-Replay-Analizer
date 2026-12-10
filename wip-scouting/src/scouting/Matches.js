@@ -119,7 +119,7 @@ function Detail({ model, m, nav, openReplay }) {
 // Ranking del partido por nota (estilo Spike); solo jugadores de mi equipo, el MVP lleva ★.
 function MatchRanking({ model, m, nav }) {
   const ownT = ownTeamId(model);
-  const rows = useMemo(() => model.rows.filter((r) => r.matchId === m.id && (!ownT || r.teamId === ownT)).map((r) => { const g = r.playerId ? getRating(model, m.id, r.playerId) : null; const q = g && g.final.values.overall != null ? g.final.values.overall : r.quick; return { k: r.playerId || r.nick, nick: r.nick, nota: q == null ? null : q, g: r.goals || 0, a: r.assists || 0, mvp: !!r.isMvp, pid: r.playerId }; }).filter((x) => x.nota != null), [model, m.id, ownT]);
+  const rows = useMemo(() => model.rows.filter((r) => r.matchId === m.id && (!ownT || r.teamId === ownT)).map((r) => { const g = r.playerId ? getRating(model, m.id, r.playerId) : null; const q = g && g.autoFinal.values.overall != null ? g.autoFinal.values.overall : r.quick; return { k: r.playerId || r.nick, nick: r.nick, nota: q == null ? null : q, g: r.goals || 0, a: r.assists || 0, mvp: !!r.isMvp, pid: r.playerId }; }).filter((x) => x.nota != null), [model, m.id, ownT]);
   if (!rows.length) return null;
   const sorted = rows.slice().sort((p, q) => q.nota - p.nota || (q.g + q.a) - (p.g + p.a) || p.nick.localeCompare(q.nick));
   const mx = Math.max.apply(null, sorted.map((x) => x.nota).concat([10]));

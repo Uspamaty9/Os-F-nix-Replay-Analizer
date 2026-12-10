@@ -282,3 +282,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ### pizarra73 (Claude A)
 - FocusBar oculta (devuelve null): ya no sale la barra "Analizando" en ningún apartado.
+
+### pizarra74 (Claude A)
+- Scouting: selector de partido "Nombre · Resultado · Fecha"; chips de jugadores en varias filas (todos visibles); ranking (Scouting y por partido) siempre con nota automática (ratingAverage(...,autoOnly)), igual en modo manual/auto.
