@@ -273,3 +273,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 - UI: Más → «Equipo en la nube» (`Cloud` en More.js). Auto: `startAuto()` desde Home (al abrir, 12 s tras un cambio local, cada 2 min, al volver online).
 - Prueba: `tests/browser/run-sync.js` (+ `b-sync.mjs`): dos teléfonos y un GitHub simulado; cubre subida, bajada, repeticiones, borrados, conflicto y estabilidad. No probado contra GitHub real todavía.
 - Límite: dos personas que importen EL MISMO archivo por separado generan partidos con ids distintos (duplicado).
+
+### pizarra71 (Claude A)
+- Icono de la pestaña Equipo cambiado: camiseta → grupo de tres personas (ScoutingApp.js TABS).
