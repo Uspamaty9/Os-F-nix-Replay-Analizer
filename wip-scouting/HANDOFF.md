@@ -279,3 +279,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ### pizarra72 (Claude A)
 - Quitado el chip "Todos" de FocusBar (un valor guardado "all" se ignora en model.js). Slider de Red de pases a ancho completo (Network.js). Icono de Red: triángulo de 3 nodos (ScoutingApp.js).
+
+### pizarra73 (Claude A)
+- FocusBar oculta (devuelve null): ya no sale la barra "Analizando" en ningún apartado.

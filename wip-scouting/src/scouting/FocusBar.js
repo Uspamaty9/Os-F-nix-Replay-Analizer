@@ -3,6 +3,8 @@ import React from 'react';
 import { ownTeamId, getFocusTeam, setFocusTeam, myTeams } from './model';
 
 export default function FocusBar({ model, note }) {
+  return null; // oculta: el equipo analizado es siempre el propio (pedido del usuario)
+  // eslint-disable-next-line no-unreachable
   const mine = myTeams(model); if (!mine.length) return null;
   const all = false; const cur = ownTeamId(model);
   return (
