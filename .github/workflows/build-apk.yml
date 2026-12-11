@@ -75,7 +75,7 @@ jobs:
                 for w in 300 400 700; do echo "@font-face{font-family:'Roboto';font-weight:$w;font-display:swap;src:url(roboto-latin-$w-normal.woff2) format('woff2')}"; done
                 echo "@font-face{font-family:'Material Icons';font-style:normal;font-weight:400;src:url(material-icons.woff2) format('woff2')}"; } > public/fonts/fonts.css
               ls public/fonts | tee -a "$ROOT/out/report.txt"
-              GENERATE_SOURCEMAP=false npm run build > "$ROOT/build.log" 2>&1 && BST=0 || BST=$?
+              REACT_APP_BUILD=${{ github.run_number }} GENERATE_SOURCEMAP=false npm run build > "$ROOT/build.log" 2>&1 && BST=0 || BST=$?
               tail -15 "$ROOT/build.log" | tee -a "$ROOT/out/report.txt"
               [ $BST -eq 0 ] || { echo "FALLO npm build $n" | tee -a "$ROOT/out/report.txt"; cd "$ROOT"; continue; }
               # Prueba en navegador real (viewport de celular)
@@ -132,13 +132,14 @@ jobs:
           set +e
           mkdir -p "$RUNNER_TEMP/res"
           cp out/* "$RUNNER_TEMP/res/" 2>/dev/null || true
+          echo "{\"build\": ${{ github.run_number }}, \"apk\": \"Os-Fenix-Replay-Analyzer-Motor-Reproduccion-v4-Scouting.apk\", \"date\": \"$(date -u +%Y-%m-%dT%H:%MZ)\"}" > "$RUNNER_TEMP/res/version.json"
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git checkout --orphan apks
           git rm -rf -q .
           git clean -fdxq
           cp "$RUNNER_TEMP"/res/* . 2>/dev/null || true
-          for g in '*.apk' '*.txt' '*.png'; do git add -f -- "$g" 2>/dev/null || true; done
+          for g in '*.apk' '*.txt' '*.png' '*.json'; do git add -f -- "$g" 2>/dev/null || true; done
           git commit -q -m "Resultados de compilación" || true
           git status --short | head -5 > "$RUNNER_TEMP/st.txt"
           git push --force origin apks 2> "$RUNNER_TEMP/push.err"; RC=$?

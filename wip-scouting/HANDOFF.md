@@ -300,3 +300,4 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ### pizarra79 (Claude A)
 - Clasificación pasa a pestaña inferior (antes de Más, etiqueta "Clasif."), fuera del menú Más. Tabla real compacta (# Equipo PJ G E P GF GC DG Pts) sin scroll; .st-table en scouting.scss. Pestañas inferiores con padding 2px por ser 7.
+- Aviso de versión nueva: CI compila con `REACT_APP_BUILD=${{ github.run_number }}` y publica `version.json` ({build, apk}) en la rama `apks`; `scouting/update.js` lo consulta (raw.githubusercontent, repo público) al abrir y cada 6 h y muestra una barra con «Actualizar / Después» sin bloquear la app. Compilaciones locales (BUILD=0) no avisan. «Más» muestra «Versión de la app: N».

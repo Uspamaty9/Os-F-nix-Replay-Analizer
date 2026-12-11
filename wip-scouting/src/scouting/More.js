@@ -7,6 +7,7 @@ import { fmtDate, teamName, ownTeamId } from './model';
 import { pendingReplays } from './ingest';
 import { useTeamAssign } from './PickPlayers';
 import * as sync from './sync';
+import { BUILD } from './update';
 
 const ICON = (d) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 
@@ -27,6 +28,7 @@ export default function More({ model, nav }) {
           <button onClick={() => nav('cloud')}>{ICON('M7 18a4 4 0 010-8 5 5 0 019.6-1A4.5 4.5 0 0117 18z')}<span>Equipo en la nube{sync.isConfigured() ? ' · conectado' : ''}<small>Comparte todo con otra persona (por ejemplo el DT) usando GitHub, sin servidor propio</small></span><span className="chev">›</span></button>
           <button onClick={() => nav('backup')}>{ICON('M12 3v12M7 10l5 5 5-5M4 21h16')}<span>Copia de seguridad<small>Guardar o restaurar todos los datos del Centro de análisis</small></span><span className="chev">›</span></button>
         </div>
+        {BUILD ? <p className="sc-note" style={{ textAlign: 'center', opacity: .6 }}>Versión de la app: {BUILD}</p> : null}
       </Card>
     </div>
   );
