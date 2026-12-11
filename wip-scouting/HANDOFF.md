@@ -294,3 +294,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ### pizarra77 (Claude A)
 - Selectores de partido sin nombre del partido: "marcador · Liga · J · fecha" (sin liga: "Sin liga").
+
+### pizarra78 (Claude A)
+- Nuevo apartado Clasificación (Standings.js; Más → Clasificación, ruta "standings" dentro de MORE): tarjetas por equipo con medallas 1-3, resalta Os Fênix, barra G/E/P, puntos grandes, sin scroll lateral; Actualizar abre StandingsImport. Estilos .st-* al final de scouting.scss.
