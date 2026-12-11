@@ -297,3 +297,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ### pizarra78 (Claude A)
 - Nuevo apartado Clasificación (Standings.js; Más → Clasificación, ruta "standings" dentro de MORE): tarjetas por equipo con medallas 1-3, resalta Os Fênix, barra G/E/P, puntos grandes, sin scroll lateral; Actualizar abre StandingsImport. Estilos .st-* al final de scouting.scss.
+
+### pizarra79 (Claude A)
+- Clasificación pasa a pestaña inferior (antes de Más, etiqueta "Clasif."), fuera del menú Más. Tabla real compacta (# Equipo PJ G E P GF GC DG Pts) sin scroll; .st-table en scouting.scss. Pestañas inferiores con padding 2px por ser 7.

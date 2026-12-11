@@ -19,7 +19,6 @@ export default function More({ model, nav }) {
     <div className="sc-view">
       <Card>
         <div className="sc-menu">
-          <button onClick={() => nav('standings')}>{ICON('M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3')}<span>Clasificación<small>Tabla de la liga, se actualiza pegando el texto</small></span><span className="chev">›</span></button>
           <button onClick={() => nav('reports')}>{ICON('M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h8')}<span>Informes en PDF<small>Equipo, jugador y partido · cómo se calcula cada dato</small></span><span className="chev">›</span></button>
           <button onClick={() => { setAutoHl(!autoHlEnabled()); setHlv((v) => v + 1); }}>{ICON('M4 5h16v10H4zM8 19h8M12 15v4')}<span>Highlights automáticos: {autoHlEnabled() ? 'activados' : 'desactivados'}<small>Al terminar de analizar una repetición se graban solos sus goles y mejores jugadas (se ve el avance y puedes cancelar)</small></span><span className="chev">{autoHlEnabled() ? '✓' : ''}</span></button>
           <button onClick={() => nav('explore')}>{ICON('M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-5-5')}<span>Buscar en la web<small>Equipos, jugadores, salas y mapas rivales</small></span><span className="chev">›</span></button>
