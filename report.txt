@@ -1,0 +1,336 @@
+=== Os-Fenix-Replay-Analyzer-Mobile-Source ===
+Proyecto web (React): se envuelve con Capacitor
+OK public/offline/res.dat <- https://kpias760.github.io/haxball-replay-analyzer.github.io/pliki/res.dat
+OK public/offline/geo.json <- https://kpias760.github.io/haxball-replay-analyzer.github.io/pliki/geo.json
+OK public/offline/host.json <- https://kpias760.github.io/haxball-replay-analyzer.github.io/pliki/host.json
+OK public/offline/tiles/grasstile.png <- https://raw.githubusercontent.com/haxball-stadium-editor/haxball-stadium-editor.github.io/v2.11/grasstile.png
+OK public/offline/tiles/hockeytile.png <- https://raw.githubusercontent.com/haxball-stadium-editor/haxball-stadium-editor.github.io/v2.11/hockeytile.png
+npm warn deprecated svgo@1.3.2: This SVGO version is no longer supported. Upgrade to v2.x.x.
+
+added 1542 packages in 13s
+fonts.css
+material-icons.woff2
+open-sans-latin-400-normal.woff2
+open-sans-latin-600-normal.woff2
+open-sans-latin-700-normal.woff2
+oswald-latin-500-normal.woff2
+oswald-latin-600-normal.woff2
+oswald-latin-700-normal.woff2
+poppins-latin-400-normal.woff2
+poppins-latin-500-normal.woff2
+poppins-latin-600-normal.woff2
+poppins-latin-700-normal.woff2
+roboto-latin-300-normal.woff2
+roboto-latin-400-normal.woff2
+roboto-latin-700-normal.woff2
+  11.72 kB   build/static/css/main.462a1da3.css
+
+The project was built assuming it is hosted at /.
+You can control this with the homepage field in your package.json.
+
+The build folder is ready to be deployed.
+You may serve it with a static server:
+
+  npm install -g serve
+  serve -s build
+
+Find out more about deployment here:
+
+  https://cra.link/deployment
+
+IS_V4=false
+page.screenshot: Timeout 30000ms exceeded.
+Call log:
+  - taking page screenshot
+  - waiting for fonts to load...
+  - fonts loaded
+
+    at /home/runner/work/Os-F-nix-Replay-Analizer/Os-F-nix-Replay-Analizer/.github/scripts/verify-web.cjs:26:14 {
+  name: 'TimeoutError'
+}
+--- styles.xml ---
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Base application theme. -->
+    <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
+        <!-- Customize your theme here. -->
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="colorAccent">@color/colorAccent</item>
+    </style>
+
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:background">@null</item>
+    </style>
+
+
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="android:background">@drawable/splash</item>
+    </style>
+</resources>--- manifest ---
+4:    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+41:    <uses-permission android:name="android.permission.INTERNET" />
+=== Os-Fenix-Replay-Analyzer-Motor-Reproduccion-v3 ===
+Proyecto web (React): se envuelve con Capacitor
+OK public/offline/res.dat <- https://kpias760.github.io/haxball-replay-analyzer.github.io/pliki/res.dat
+OK public/offline/geo.json <- https://kpias760.github.io/haxball-replay-analyzer.github.io/pliki/geo.json
+OK public/offline/host.json <- https://kpias760.github.io/haxball-replay-analyzer.github.io/pliki/host.json
+OK public/offline/tiles/grasstile.png <- https://raw.githubusercontent.com/haxball-stadium-editor/haxball-stadium-editor.github.io/v2.11/grasstile.png
+OK public/offline/tiles/hockeytile.png <- https://raw.githubusercontent.com/haxball-stadium-editor/haxball-stadium-editor.github.io/v2.11/hockeytile.png
+npm warn deprecated svgo@1.3.2: This SVGO version is no longer supported. Upgrade to v2.x.x.
+
+added 1542 packages in 9s
+fonts.css
+material-icons.woff2
+open-sans-latin-400-normal.woff2
+open-sans-latin-600-normal.woff2
+open-sans-latin-700-normal.woff2
+oswald-latin-500-normal.woff2
+oswald-latin-600-normal.woff2
+oswald-latin-700-normal.woff2
+poppins-latin-400-normal.woff2
+poppins-latin-500-normal.woff2
+poppins-latin-600-normal.woff2
+poppins-latin-700-normal.woff2
+roboto-latin-300-normal.woff2
+roboto-latin-400-normal.woff2
+roboto-latin-700-normal.woff2
+
+File sizes after gzip:
+
+  296.24 kB  build/static/js/main.ab980480.js
+  46.88 kB   build/static/css/main.8f126893.css
+
+The project was built assuming it is hosted at ./.
+You can control this with the homepage field in your package.json.
+
+The build folder is ready to be deployed.
+
+Find out more about deployment here:
+
+  https://cra.link/deployment
+
+PRUEBA APROBADA · K3 Salir de la repetición pide confirmación (Leave y botón atrás) · {"askLeave":true,"stillIn":true,"askBack":true}
+PRUEBA APROBADA · X1 Botón de salir del inicio no choca con el engranaje · {"choca":false,"exitLeft":12}
+PRUEBA APROBADA · E1 Horizontal: engranaje no se superpone a Favoritos · {"choca":false,"gearLeft":70}
+PRUEBA APROBADA · E4 Horizontal: Historial y Favoritos no mueven nada · [[[139,16,150,150],[20,245,388,56],[436,12,190,44],[634,12,190,44]],[[139,16,150,150],[20,245,388,56],[436,12,190,44],[634,12,190,44]]]
+PRUEBA APROBADA · H1 Ajustes se cierra rapido y no deja nada pegado al abrir/cerrar seguido · {"gone1":true,"gone2":true}
+PRUEBA APROBADA · H3 Temas agrupados: un cuadro por grupo que se despliega · {"names":["Default","Torneos","Personalizados"],"n1":5,"n2":["La Liga","PL","Serie A","Bundesliga","Champions"],"n3":0}
+PRUEBA APROBADA · H2 Abrir/cerrar ajustes muy rapido nunca deja dos paneles superpuestos · {"maxOv":1}
+PRUEBA APROBADA · K2 En el inicio, atrás pregunta si salir y otro atrás lo cierra · {"dlg1":true,"dlg2":true}
+PRUEBA APROBADA · F2 Al cambiar Historial/Favoritos no se mueve nada · [[[42.9,14,304.2,304.2],[20,283.2,350,51],[20,374.2,350,56],[20,444.2,350,53],[0,0,390,844],[0,0,390,844]],[[42.9,14,304.2,304.2],[20,283.2,350,51],[20,374.2,350,56],[20,444.2,350,53],[0,0,390,844],[0,0,390,844]],[[42.9,14,304.2,304.2],[20,283.2,350,51],[20,374.2,350,56],[20,444.2,350,53],[0,0,390,844],[0,0,390,844]]]
+PRUEBA APROBADA · H1 La repetición importada aparece en el historial · 1 elemento(s)
+PRUEBA APROBADA · H4 Al escribir el nombre sale en orden (hola) y la ventana queda arriba · hola / borde inferior 294
+PRUEBA APROBADA · H2 Cambiar el nombre de la repetición · nombre: Final vs Rivales
+PRUEBA APROBADA · D1 Borrar del historial una repetición favorita la deja solo en Favoritos · {"inHist":0,"inFav":1,"back":1,"hgt":104}
+PRUEBA APROBADA · H3 Abrir una repetición desde el historial
+PRUEBA APROBADA · F1 Estrella de favoritos dentro de la repetición · ok
+Botones (texto,x,y,ancho,alto): [["Menú",12,684,48,48],["Ajustes",72,684,48,48]]
+Layout inferior: [[".bottom-section",744,100,"100px","0px","0 0 auto"],[".bottom-section .buttons",684,60,"12px","0px","0 1 auto"],[".chatbox-view",531,143,"0px","0px","0 0 auto"],[".chatbox-view .log",531,143,"0px","0px","1 1 auto"],[".replay-controls-view",760,84,"12px","0px","0 1 auto"]]
+PRUEBA APROBADA · B1 Menú/Ajustes/Estadísticas dentro de la pantalla y táctiles (≥44px)
+Marcador: {"x":89.46875,"y":12,"w":211.046875,"h":46}
+PRUEBA APROBADA · M1 Marcador compacto y centrado arriba · ancho 211
+PRUEBA APROBADA · B3 Velocidad directa y recordada · {"t":"3x","s":"4"}
+PRUEBA APROBADA · B4 Chat se oculta y se muestra · ok
+PRUEBA APROBADA · B2 Marcadores de gol en la barra · 4
+PRUEBA FALLIDA · HL Highlights · page.evaluate: TypeError: Cannot read properties of undefined (reading 'current')
+    at eval (eval at evaluate (:234:30), <anonymous>:1:51)
+    at UtilityScript.evaluate (<anonymous>:236:17)
+    at UtilityScript.<anonym
+Texto en estadísticas: REPLAY ANALYZER OS FÊNIX Importar repetición HISTORIAL FAVORITOS ▶ Final vs Rivales 🏟 Win Sports Big ⏱ 3:05 ·11/12/26 1 – 3 1 repetición Cargando repetición… Leyendo el archivo guardado. Analiz
+PRUEBA APROBADA · G1 Guía de bienvenida (aparece y se cierra)
+PRUEBA APROBADA · W1 Analizando espera 5 s y pide tocar para entrar · {"early":false,"hidden":true,"shown":true}
+PRUEBA APROBADA · G5 Pantalla chico (360x640) sin desbordes · {"over":0,"out":0}
+PRUEBA APROBADA · G5 Pantalla tablet-v (768x1024) sin desbordes · {"over":0,"out":0}
+PRUEBA APROBADA · G5 Pantalla tablet-h (1024x768) sin desbordes · {"over":0,"out":0}
+PRUEBA APROBADA · A1 Escritorio pc1366: inicio en dos columnas sin desbordes · {"hero":{"l":55,"r":475,"t":177,"b":623},"hist":{"l":543,"r":1311,"t":76,"b":724},"over":0}
+PRUEBA APROBADA · A2 Escritorio pc1366: ajustes como ventana centrada · {"l":232,"r":1134,"t":95,"b":673,"w":902}
+PRUEBA APROBADA · A3 Escritorio pc1366: Esc cierra ajustes · {"closed":true}
+PRUEBA APROBADA · A1 Escritorio pc1920: inicio en dos columnas sin desbordes · {"hero":{"l":197,"r":657,"t":308,"b":804},"hist":{"l":753,"r":1723,"t":76,"b":1036},"over":0}
+PRUEBA APROBADA · A2 Escritorio pc1920: ajustes como ventana centrada · {"l":509,"r":1411,"t":251,"b":829,"w":902}
+PRUEBA APROBADA · A3 Escritorio pc1920: Esc cierra ajustes · {"closed":true}
+PRUEBA APROBADA · B1 Escritorio pc1366: campo al maximo · {"l":0,"t":0,"r":1366,"b":700,"w":1366,"h":700}
+PRUEBA APROBADA · B2 Escritorio pc1366: barra abajo sin choques · {"cv":{"l":0,"t":0,"r":1366,"b":700,"w":1366,"h":700},"bar":{"l":0,"t":700,"r":1366,"b":768,"w":1366,"h":68},"btns":{"l":1003,"t":712,"r":1238,"b":756,"w":235,"h":44},"leave":{"l":1279,"t":712,"r":1342,"b":756,"w":63,"h":44},"tb":{"l":358,"t":720,"r":993,"b":748,"w":635,"h":28},"chat":{"l":20,"t":454,"r":457,"b":684,"w":437,"h":230}}
+PRUEBA APROBADA · B4 Escritorio pc1366: chat no tapa la barra · {"chat":{"l":20,"t":454,"r":457,"b":684,"w":437,"h":230},"bar":{"l":0,"t":700,"r":1366,"b":768,"w":1366,"h":68}}
+PRUEBA APROBADA · B5 Escritorio pc1366: Espacio, flechas y +/- · {"pl0":false,"pl1":true,"pl2":false,"t0":"0:00","t1":"0:05","sp0":"1x","sp1":"2x"}
+PRUEBA APROBADA · B1b Escritorio pc1366: C abre el panel de camaras a un lado y Esc lo cierra · {"camOpen":true,"camGone":true,"camR":{"l":986,"t":0,"r":1366,"b":700,"w":380,"h":700}}
+PRUEBA APROBADA · B2b Escritorio pc1366: Sala y Estadisticas lado a lado, sin pestañas · {"L":{"l":43,"t":24,"r":443,"b":744,"w":400,"h":720},"Rt":{"l":459,"t":24,"r":1323,"b":744,"w":864,"h":720},"tabs":0}
+PRUEBA APROBADA · B3 Escritorio pc1366: mapas de calor y posesion visibles · [[482,572,395,198],[901,572,395,198]]
+PRUEBA APROBADA · B6 Escritorio pc1366: Esc cierra el panel · {"closed":true}
+PRUEBA APROBADA · B1 Escritorio pc1920: campo al maximo · {"l":0,"t":0,"r":1920,"b":1012,"w":1920,"h":1012}
+PRUEBA APROBADA · B2 Escritorio pc1920: barra abajo sin choques · {"cv":{"l":0,"t":0,"r":1920,"b":1012,"w":1920,"h":1012},"bar":{"l":0,"t":1012,"r":1920,"b":1080,"w":1920,"h":68},"btns":{"l":1557,"t":1024,"r":1792,"b":1068,"w":235,"h":44},"leave":{"l":1833,"t":1024,"r":1896,"b":1068,"w":63,"h":44},"tb":{"l":358,"t":1032,"r":1547,"b":1060,"w":1189,"h":28},"chat":{"l":20,"t":672,"r":480,"b":996,"w":460,"h":324}}
+PRUEBA APROBADA · B4 Escritorio pc1920: chat no tapa la barra · {"chat":{"l":20,"t":672,"r":480,"b":996,"w":460,"h":324},"bar":{"l":0,"t":1012,"r":1920,"b":1080,"w":1920,"h":68}}
+PRUEBA APROBADA · B5 Escritorio pc1920: Espacio, flechas y +/- · {"pl0":false,"pl1":true,"pl2":false,"t0":"0:00","t1":"0:05","sp0":"1x","sp1":"2x"}
+PRUEBA APROBADA · B1b Escritorio pc1920: C abre el panel de camaras a un lado y Esc lo cierra · {"camOpen":true,"camGone":true,"camR":{"l":1540,"t":0,"r":1920,"b":1012,"w":380,"h":1012}}
+PRUEBA APROBADA · B2b Escritorio pc1920: Sala y Estadisticas lado a lado, sin pestañas · {"L":{"l":320,"t":140,"r":720,"b":940,"w":400,"h":800},"Rt":{"l":736,"t":140,"r":1600,"b":940,"w":864,"h":800},"tabs":0}
+PRUEBA APROBADA · B3 Escritorio pc1920: mapas de calor y posesion visibles · [[759,688,395,198],[1178,688,395,198]]
+PRUEBA APROBADA · B6 Escritorio pc1920: Esc cierra el panel · {"closed":true}
+--- PETICIONES EXTERNAS (0) ---
+--- PETICIONES FALLIDAS (0) ---
+--- ERRORES (2) ---
+console: Failed to load resource: the server responded with a status of 404 (File not found)
+console: Failed to load resource: the server responded with a status of 404 (File not found)
+ok
+Icono y plugin HbrScanner aplicados
+--- styles.xml ---
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Base application theme. -->
+    <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
+        <!-- Customize your theme here. -->
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="colorAccent">@color/colorAccent</item>
+    </style>
+
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:background">@null</item>
+    </style>
+
+
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="android:background">@drawable/splash</item>
+    </style>
+</resources>--- manifest ---
+4:    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+41:    <uses-permission android:name="android.permission.INTERNET" />
+=== Os-Fenix-Replay-Analyzer-Motor-Reproduccion-v4-Scouting ===
+Proyecto web (React): se envuelve con Capacitor
+OK public/offline/res.dat <- https://kpias760.github.io/haxball-replay-analyzer.github.io/pliki/res.dat
+OK public/offline/geo.json <- https://kpias760.github.io/haxball-replay-analyzer.github.io/pliki/geo.json
+OK public/offline/host.json <- https://kpias760.github.io/haxball-replay-analyzer.github.io/pliki/host.json
+OK public/offline/tiles/grasstile.png <- https://raw.githubusercontent.com/haxball-stadium-editor/haxball-stadium-editor.github.io/v2.11/grasstile.png
+OK public/offline/tiles/hockeytile.png <- https://raw.githubusercontent.com/haxball-stadium-editor/haxball-stadium-editor.github.io/v2.11/hockeytile.png
+npm warn deprecated svgo@1.3.2: This SVGO version is no longer supported. Upgrade to v2.x.x.
+
+added 1542 packages in 9s
+fonts.css
+material-icons.woff2
+open-sans-latin-400-normal.woff2
+open-sans-latin-600-normal.woff2
+open-sans-latin-700-normal.woff2
+oswald-latin-500-normal.woff2
+oswald-latin-600-normal.woff2
+oswald-latin-700-normal.woff2
+poppins-latin-400-normal.woff2
+poppins-latin-500-normal.woff2
+poppins-latin-600-normal.woff2
+poppins-latin-700-normal.woff2
+roboto-latin-300-normal.woff2
+roboto-latin-400-normal.woff2
+roboto-latin-700-normal.woff2
+
+File sizes after gzip:
+
+  476.43 kB  build/static/js/main.b8601709.js
+  64.8 kB    build/static/css/main.70d354c7.css
+
+The project was built assuming it is hosted at ./.
+You can control this with the homepage field in your package.json.
+
+The build folder is ready to be deployed.
+
+Find out more about deployment here:
+
+  https://cra.link/deployment
+
+PRUEBA APROBADA · B1 Menú/Ajustes/Estadísticas dentro de la pantalla y táctiles (≥44px)
+Marcador: {"x":89.46875,"y":12,"w":211.046875,"h":46}
+PRUEBA APROBADA · M1 Marcador compacto y centrado arriba · ancho 211
+PRUEBA APROBADA · B3 Velocidad directa y recordada · {"t":"3x","s":"4"}
+PRUEBA APROBADA · B4 Chat se oculta y se muestra · ok
+PRUEBA APROBADA · B2 Marcadores de gol en la barra · 4
+HL datos: {"exact":true,"counts":{"goal":4,"chance":1,"save":1,"block":1,"dribble":1},"score":[1,3],"kicks":117,"withFrame":117,"gx":[-887,885]}
+PRUEBA APROBADA · HL1 Hay eventos detectados con fotograma exacto del motor · {"n":8,"exact":true,"k":117,"f":117}
+PRUEBA APROBADA · HL2 Los goles detectados coinciden con el marcador · 4 vs 1,3
+PRUEBA APROBADA · HL3 Clips sin duplicados, ordenados y sin solaparse · {"n":6,"ordered":true,"overlap":false}
+HL sincronía goles (fotograma real vs evento): [{"hit":622,"want":621},{"hit":3707,"want":3706},{"hit":10583,"want":10583}]
+PRUEBA APROBADA · HL4 El gol ocurre en el instante exacto que marca el evento (±0,35 s) · [{"hit":622,"want":621},{"hit":3707,"want":3706},{"hit":10583,"want":10583}]
+PRUEBA APROBADA · HL4b Pista completa guardada (posiciones 10/s con fotograma) y velocidad del balón en los toques · {"trk":1849,"trkF":1849,"vel":114,"kicks":117}
+HL spike: {"clips":[{"n":2,"type":"goal","dur":8500,"goal":true},{"n":1,"type":"goal","dur":8500,"goal":true},{"n":1,"type":"save","dur":6000,"goal":false},{"n":1,"type":"goal","dur":8500,"goal":true},{"n":2,"type":"goal","dur":12483.333333333343,"goal":true}],"extras":1,"goals":4,"speeds":7,"drib":1,"audio":true}
+PRUEBA APROBADA · HL4c Modo Spike: todos los goles y como máximo 14 jugadas extra · {"goals":4,"extras":1}
+PRUEBA APROBADA · HL4d El motor expone los sonidos del juego (patada/gol/público) · {"audio":true,"speeds":7,"regates":1}
+PRUEBA APROBADA · HL5 Sin clips seleccionados se avisa del motivo · {"error":"No hay clips seleccionados."}
+HL grabación iniciada: {"ok":true}
+HL resultado: {"dur":29.104103,"txt":"Tu video de highlights está listo | 2 de 2 clips · 29 s · SD 480p horizontal · WEBM · 4.8 MB · sin sonido | Descartar | Guardar video","rep":[{"id":"c0-4350","want":[4350,21267],"got":[4398,21314],"ok":true,"note":""},{"id":"c0-55767","want":[55767,67967],"got":[55771,68017],"ok":true,"note":""}]}
+PRUEBA APROBADA · HL6 El video exportado se genera, se puede reproducir y dura lo previsto · {"dur":29.104103,"want":29.116666666666656}
+PRUEBA APROBADA · HL7 Cada clip empieza y termina en su instante (±0,5 s) · [{"id":"c0-4350","want":[4350,21267],"got":[4398,21314],"ok":true,"note":""},{"id":"c0-55767","want":[55767,67967],"got":[55771,68017],"ok":true,"note":""}]
+HL8 datos: {"raw":[{"kick":461,"line":885,"hl":["-29:848","-23:849","-17:849","-11:849","-5:849","1:856","7:888","13:17","19:26","25:35","31:45","37:54","43:64","49:74","55:85","61:95","67:105","73:114","79:122","85:125","91:127","97:130","103:132","109:134","115:136","121:138","127:132","133:118","139:106","145:94","151:83","157:72","163:62","169:53","175:44","181:36","187:28","193:21","199:14","205:8","211:2","217:-4","223:-9","229:-15","235:-19"],"trk":["-29:848","-23:849","-17:849","-11:849","-5:849","1:856","7:888","13:17","19:26","25:35","31:45","37:54","43:64","49:74","55:85","61:95","67:105","73:114","79:122","85:125","91:127","97:130","103:132","109:134","115:136","121:138","127:132","133:118","139:106","145:94","151:83","157:72","163:62","169:53","175:44","181:36","187:28","193:21","199:14","205:8","211:2","217:-4","223:-9","229:-15","235:-19","241:-24","247:-28","253:-32","259:-27","265:-20","271:-11","277:-2","283:9","289:20","295:32","301:45","307:58","313:72","319:85","325:98","331:110","337:121","343:132","349:142","355:151","361:160","367:168","373:176","379:183","385:190","391:200","397:197","403:158","409:122","415:88"]},{"kick":2725,"line":885,"hl":["-25:-740","-19:-753","-13:-766","-7:-779","-1:-790","5:-832","11:-877","17:13","23:18","29:24","35:31","41:36","47:40","53:40","59:40","65:40","71:40","77:40","83:40","89:39","95:39","101:39","107:43","113:50","119:57","125:63","131:68","137:74","143:79","149:84","155:88","161:95","167:95","173:67","179:41","185:17","191:-6","197:-28","203:-48","209:-67","215:-85","221:-102","227:-118","233:-134","239:-148"],"trk":["-25:-740","-19:-753","-13:-766","-7:-779","-1:-790","5:-832","11:-877","17:13","23:18","29:24","35:31","41:36","47:40","53:40","59:40","65:40","71:40","77:40","83:40","89:39","95:39","101:39","107:43","113:50","119:57","125:63","131:68","137:74","143:79","149:84","155:88","161:95","167:95","173:67","179:41","185:17","191:-6","197:-28","203:-48","209:-67","215:-85","221:-102","227:-118","233:-134","239:-148","245:-161","251:-174","257:-186","263:-197","269:-207","275:-217","281:-226","287:-235","293:-243","299:-251","305:-259","311:-265","317:-272","323:-278","329:-242","335:-202","341:-164","347:-129","353:-96","359:-65","365:-35","371:-7","377:19","383:43","389:67","395:88","401:109","407:128","413:146","419:164"]},{"kick":8956,"line":885,"hl":["-28:-656","-22:-666","-16:-675","-10:-684","-4:-692","2:-709","8:-742","14:-773","20:-802","26:-829","32:-855","38:-879","44:-3","50:-17","56:-29","62:-41","68:-53","74:-63","80:-73","86:-83","92:-92","98:-100","104:-108","110:-115","116:-122","122:-129","128:-135","134:-141","140:-146","146:-152","152:-156","158:-161","164:-175","170:-223","176:-267","182:-309","188:-349","194:-386","200:-421","206:-454","212:-485","218:-514","224:-542","230:-567","236:-592"],"trk":["-28:-656","-22:-666","-16:-675","-10:-684","-4:-692","2:-709","8:-742","14:-773","20:-802","26:-829","32:-855","38:-879","44:-3","50:-17","56:-29","62:-41","68:-53","74:-63","80:-73","86:-83","92:-92","98:-100","104:-108","110:-115","116:-122","122:-129","128:-135","134:-141","140:-146","146:-152","152:-156","158:-161","164:-175","170:-223","176:-267","182:-309","188:-349","194:-386","200:-421","206:-454","212:-485","218:-514","224:-542","230:-567","236:-592","242:-611","248:-624","254:-635","260:-645","266:-652","272:-658","278:-662","284:-664","290:-666","296:-667","302:-669","308:-670","314:-671","320:-672","326:-673","332:-674","338:-675","344:-676","350:-677","356:-678","362:-678","368:-679","374:-680","380:-680","386:-682","392:-684","398:-687","404:-689","410:-691","416:-695"]},{"kick":11025,"line":885,"hl":["-27:-613","-21:-607","-15:-601","-9:-596","-3:-590","3:-606","9:-641","15:-674","21:-705","27:-734","33:-762","39:-788","45:-812","51:-835","57:-856","63:-877"],"trk":["-27:-613","-21:-607","-15:-601","-9:-596","-3:-590","3:-606","9:-641","15:-674","21:-705","27:-734","33:-762","39:-788","45:-812","51:-835","57:-856","63:-877"]}],"st":"ok","n":4,"pauses":[],"goals":[{"ms":10350,"crossed":true,"who":"idk","kickF":615,"f":621},{"ms":61767,"crossed":true,"who":"Lov","kickF":3694,"f":3706},{"ms":176383,"crossed":true,"who":"ʀᴇᴛᴀɢ (Viti)","kickF":10544,"f":10583},{"ms":217100,"crossed":true,"who":"Uspamaty9","kickF":12961,"f":13026}],"clips":[{"id":"c0-4350","t0":4350,"t1":12850,"goals":[10350]},{"id":"c0-55767","t0":55767,"t1":64267,"goals":[61767]},{"id":"c0-170383","t0":170383,"t1":178883,"goals":[176383]},{"id":"c0-207117","t0":207117,"t1":219600,"goals":[217100]}]}
+HL8 resultado: {"skips":[],"clips":{"c0-4350":{"type":"goal","t0":4350,"t1":12850,"goals":[10350],"painted":255,"beyond":47,"first":10350,"last":11883},"c0-55767":{"type":"goal","t0":55767,"t1":64267,"goals":[61767],"painted":255,"beyond":56,"first":61767,"last":63600},"c0-170383":{"type":"goal","t0":170383,"t1":178883,"goals":[176383],"painted":255,"beyond":67,"first":176383,"last":178850},"c0-207117":{"type":"goal","t0":207117,"t1":219600,"goals":[217100],"painted":375,"beyond":76,"first":217117,"last":219617}},"report":[{"id":"c0-4350","want":[4350,12850],"got":[4350,12850],"ok":true,"note":""},{"id":"c0-55767","want":[55767,64267],"got":[55767,64267],"ok":true,"note":""},{"id":"c0-170383","want":[170383,178883],"got":[170383,178883],"ok":true,"note":""},{"id":"c0-207117","want":[207117,219600],"got":[207117,219617],"ok":true,"note":""}]}
+PRUEBA APROBADA · HL8 En cada clip de gol el balón cruza la línea dentro de lo grabado · [{"g":[10350],"painted":255,"beyond":47},{"g":[61767],"painted":255,"beyond":56},{"g":[176383],"painted":255,"beyond":67},{"g":[217100],"painted":375,"beyond":76}]
+PRUEBA APROBADA · HL9 Ninguna pausa «saltada» se come el gol · []
+Texto en estadísticas: OS FÊNIX TACTICAL ANALYZER Importar repetición Centro de análisis Estadísticas, jugadores y scouting Pizarra táctica Dibuja jugadas y esquemas PARTIDOS HISTORIAL ▶ Final vs Rivales 🏟 Win Sports Big 
+PRUEBA OMITIDA · G1 Guía (esta versión no tiene guía de bienvenida)
+PRUEBA APROBADA · W2 Entra directo a la repetición y el botón de la cancha aparece con todo, abajo a la derecha · {"overlay":false,"fitAt":1533,"fitPos":{"top":686,"right":12,"h":844}}
+PRUEBA APROBADA · G5 Pantalla chico (360x640) sin desbordes · {"over":0,"out":0}
+PRUEBA APROBADA · G5 Pantalla tablet-v (768x1024) sin desbordes · {"over":0,"out":0}
+PRUEBA APROBADA · G5 Pantalla tablet-h (1024x768) sin desbordes · {"over":0,"out":0}
+PRUEBA APROBADA · A1 Escritorio pc1366: inicio en dos columnas sin desbordes · {"hero":{"l":55,"r":475,"t":231,"b":569},"hist":{"l":543,"r":1311,"t":76,"b":724},"over":0}
+PRUEBA APROBADA · A2 Escritorio pc1366: ajustes como ventana centrada · {"l":232,"r":1134,"t":187,"b":581,"w":902}
+PRUEBA APROBADA · A3 Escritorio pc1366: Esc cierra ajustes · {"closed":true}
+PRUEBA APROBADA · A1 Escritorio pc1920: inicio en dos columnas sin desbordes · {"hero":{"l":197,"r":657,"t":387,"b":725},"hist":{"l":753,"r":1723,"t":76,"b":1036},"over":0}
+PRUEBA APROBADA · A2 Escritorio pc1920: ajustes como ventana centrada · {"l":509,"r":1411,"t":343,"b":737,"w":902}
+PRUEBA APROBADA · A3 Escritorio pc1920: Esc cierra ajustes · {"closed":true}
+PRUEBA APROBADA · B1 Escritorio pc1366: campo al maximo · {"l":0,"t":0,"r":1366,"b":700,"w":1366,"h":700}
+PRUEBA APROBADA · B2 Escritorio pc1366: barra abajo sin choques · {"cv":{"l":0,"t":0,"r":1366,"b":700,"w":1366,"h":700},"bar":{"l":0,"t":700,"r":1366,"b":768,"w":1366,"h":68},"btns":{"l":1003,"t":712,"r":1238,"b":756,"w":235,"h":44},"leave":{"l":1279,"t":712,"r":1342,"b":756,"w":63,"h":44},"tb":{"l":358,"t":720,"r":993,"b":748,"w":635,"h":28},"chat":{"l":20,"t":454,"r":457,"b":684,"w":437,"h":230}}
+PRUEBA APROBADA · B4 Escritorio pc1366: chat no tapa la barra · {"chat":{"l":20,"t":454,"r":457,"b":684,"w":437,"h":230},"bar":{"l":0,"t":700,"r":1366,"b":768,"w":1366,"h":68}}
+PRUEBA APROBADA · B5 Escritorio pc1366: Espacio, flechas y +/- · {"pl0":false,"pl1":true,"pl2":false,"t0":"0:00","t1":"0:05","sp0":"1x","sp1":"2x"}
+PRUEBA APROBADA · B1b Escritorio pc1366: C abre el panel de camaras a un lado y Esc lo cierra · {"camOpen":true,"camGone":true,"camR":{"l":986,"t":0,"r":1366,"b":700,"w":380,"h":700}}
+PRUEBA APROBADA · B2b Escritorio pc1366: Sala y Estadisticas lado a lado, sin pestañas · {"L":{"l":43,"t":24,"r":443,"b":744,"w":400,"h":720},"Rt":{"l":459,"t":24,"r":1323,"b":744,"w":864,"h":720},"tabs":0}
+PRUEBA APROBADA · B3 Escritorio pc1366: mapas de calor y posesion visibles · [[482,572,395,198],[901,572,395,198]]
+PRUEBA APROBADA · B6 Escritorio pc1366: Esc cierra el panel · {"closed":true}
+PRUEBA APROBADA · B1 Escritorio pc1920: campo al maximo · {"l":0,"t":0,"r":1920,"b":1012,"w":1920,"h":1012}
+PRUEBA APROBADA · B2 Escritorio pc1920: barra abajo sin choques · {"cv":{"l":0,"t":0,"r":1920,"b":1012,"w":1920,"h":1012},"bar":{"l":0,"t":1012,"r":1920,"b":1080,"w":1920,"h":68},"btns":{"l":1557,"t":1024,"r":1792,"b":1068,"w":235,"h":44},"leave":{"l":1833,"t":1024,"r":1896,"b":1068,"w":63,"h":44},"tb":{"l":358,"t":1032,"r":1547,"b":1060,"w":1189,"h":28},"chat":{"l":20,"t":672,"r":480,"b":996,"w":460,"h":324}}
+PRUEBA APROBADA · B4 Escritorio pc1920: chat no tapa la barra · {"chat":{"l":20,"t":672,"r":480,"b":996,"w":460,"h":324},"bar":{"l":0,"t":1012,"r":1920,"b":1080,"w":1920,"h":68}}
+PRUEBA APROBADA · B5 Escritorio pc1920: Espacio, flechas y +/- · {"pl0":false,"pl1":true,"pl2":false,"t0":"0:00","t1":"0:05","sp0":"1x","sp1":"2x"}
+PRUEBA APROBADA · B1b Escritorio pc1920: C abre el panel de camaras a un lado y Esc lo cierra · {"camOpen":true,"camGone":true,"camR":{"l":1540,"t":0,"r":1920,"b":1012,"w":380,"h":1012}}
+PRUEBA APROBADA · B2b Escritorio pc1920: Sala y Estadisticas lado a lado, sin pestañas · {"L":{"l":320,"t":140,"r":720,"b":940,"w":400,"h":800},"Rt":{"l":736,"t":140,"r":1600,"b":940,"w":864,"h":800},"tabs":0}
+PRUEBA APROBADA · B3 Escritorio pc1920: mapas de calor y posesion visibles · [[759,688,395,198],[1178,688,395,198]]
+PRUEBA APROBADA · B6 Escritorio pc1920: Esc cierra el panel · {"closed":true}
+--- PETICIONES EXTERNAS (1) ---
+GET https://raw.githubusercontent.com/Uspamaty9/os-f-nix-replay-analizer/apks/version.json?t=1797022731504
+--- PETICIONES FALLIDAS (1) ---
+blob:http://localhost:8123/358306e2-34be-4480-8862-4f86fdff1194 :: net::ERR_ABORTED
+--- ERRORES (2) ---
+console: Failed to load resource: the server responded with a status of 404 (File not found)
+console: Failed to load resource: the server responded with a status of 404 (File not found)
+4:    namespace "com.osfenix.replayanalyzer.motor"
+7:        applicationId "com.osfenix.fenixpro"
+ok
+Icono y plugin HbrScanner aplicados
+--- styles.xml ---
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Base application theme. -->
+    <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
+        <!-- Customize your theme here. -->
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="colorAccent">@color/colorAccent</item>
+    </style>
+
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:background">@null</item>
+    </style>
+
+
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="android:background">@drawable/splash</item>
+    </style>
+</resources>--- manifest ---
+4:    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+41:    <uses-permission android:name="android.permission.INTERNET" />
+=== Os-Fenix-Replay-Analyzer-REPARADO ===
+Proyecto Android
