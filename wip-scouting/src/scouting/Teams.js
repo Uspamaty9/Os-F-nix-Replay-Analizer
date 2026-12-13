@@ -46,7 +46,7 @@ function RosterTab({ model, nav }) {
   return <>
     <Card title={'Integrantes de ' + team.name} right={<button className="sc-btn small" onClick={() => setPe(true)}>+ Añadir</button>}>
       {!list.length ? <Empty small>Aún no hay integrantes. Se añaden solos al analizar tus repeticiones, o puedes añadirlos a mano.</Empty> :
-        <ul className="sc-list">{list.map(({ p, pj, ra }) => <li key={p.id} onClick={() => nav('players', { playerId: p.id })}><Avatar player={p} size={44} /><div className="mid"><b>{p.nick}</b><small>{pj} {pj === 1 ? 'partido' : 'partidos'}{p.position ? ' · ' + p.position : ''}</small></div><div className="end"><b>{ra ? fmtNum(ra.avg, 1) : '—'}</b><small style={{ display: 'block' }}>nota</small></div></li>)}</ul>}
+        <ul className="sc-roster">{list.map(({ p, pj, ra }, i) => { const n = ra ? ra.avg : null; return <li key={p.id} onClick={() => nav('players', { playerId: p.id })}><Avatar player={p} size={46} /><div className="mid"><b>{p.nick}</b><small>{pj} {pj === 1 ? 'partido' : 'partidos'}{p.position ? ' · ' + p.position : ''}</small></div><div className={'nt' + (n == null ? ' none' : n >= 7.5 ? ' hi' : n < 5 ? ' lo' : '')}><b>{n == null ? '—' : fmtNum(n, 1)}</b><small>nota</small></div></li>; })}</ul>}
       <p className="sc-note">{list.length} {list.length === 1 ? 'integrante' : 'integrantes'}. Toca uno para ver su perfil, criterios y mapas.</p>
     </Card>
     {pe && <PlayerEditor model={model} player={null} onClose={() => setPe(false)} onSaved={async (p) => { if (p) await db.put('players', { ...p, teamId: own, updatedAt: Date.now() }); }} />}
@@ -202,7 +202,7 @@ function LinkSheet({ model, fx, onPick, onClose }) {
 }
 // Equipo escrito a mano: caja de texto + sugerencias que se pueden ocultar (×) sin borrar nada del equipo ni de las repeticiones.
 function TeamPick({ label, value, onChange, teams, own }) {
-  const [hidden, setHidden] = useLocal('sc.hideTeams', ['boca de cali']);
+  const [hidden, setHidden] = useLocal('sc.hideTeams', []);
   const key = (n) => (n || '').trim().toLowerCase();
   const sug = teams.filter((t) => !hidden.includes(key(t.name)) && key(t.name) !== key(value));
   return <div className="sc-pick">
@@ -238,7 +238,7 @@ function FixtureEditor({ model, fx, defComp, onClose }) {
       <Select label="Competición" value={f.competitionId} onChange={(v) => setF({ ...f, competitionId: v })} placeholder="Elegir…" options={model.competitions.map((x) => [x.id, x.name])} />
       <Input label="Jornada / ronda" value={f.round} onChange={(v) => setF({ ...f, round: v })} placeholder="Ej. 3" />
     </div>
-    <div className="sc-vs">
+    <div className="sc-vsbox">
       <TeamPick label="Local" value={hn} onChange={setHn} teams={teams} own={own} />
       <TeamPick label="Visitante" value={an} onChange={setAn} teams={teams} own={own} />
     </div>

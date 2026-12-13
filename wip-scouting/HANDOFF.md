@@ -306,3 +306,9 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 - `Teams.js` `FixtureEditor`: Local/Visitante ya no son listas; son cajas de texto (`TeamPick`) con sugerencias en chips. Al guardar se reusa el equipo por nombre (sin mayúsculas) o se crea, y se añade a la competición si esta tiene lista de equipos.
 - El × de un chip oculta la sugerencia (localStorage `sc.hideTeams`, por defecto `boca de cali`); NO borra el equipo ni repeticiones.
 - Amistosos: solo ajuste visual (espaciado, selector Rojo/Azul con etiqueta). CSS al final de `scouting.scss`.
+
+## v8: menú ⋮, lápiz de equipos, integrantes, limpieza «Boca de cali»
+- `Matches.js`: «Seleccionar» pasó a un menú ⋮ (junto al buscador) con Seleccionar / Mostrar excluidos. En el detalle, ✎ arriba a la derecha abre `RenameTeams` (asigna/crea equipos por nombre solo para ese partido).
+- `Teams.js`: Integrantes con tarjetas y nota en insignia de color (`.sc-roster`). Arreglado choque de CSS: mi caja de jornada ahora es `.sc-vsbox` (antes `.sc-vs`, que es la tabla comparativa).
+- `ScoutingApp.js`: migración única (kv `mig.boca1`): el equipo rival «Boca de cali» se quita de equipos, jornadas (se borran las suyas), competiciones y partidos (queda sin equipo, el partido y la repetición se conservan). El equipo va a la Papelera. La Clasificación importada no se toca.
+- Test: `tests/browser/run-ui2.js`.

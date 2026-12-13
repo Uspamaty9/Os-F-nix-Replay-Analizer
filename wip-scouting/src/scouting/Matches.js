@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import * as db from './db';
-import { Card, Empty, Seg, Select, Input, Prov, Fold, useConfirm, toast, saveFile, askExport, slug, stamp, SortTable } from './ui';
+import { Card, Empty, Seg, Select, Input, Prov, Fold, Sheet, useConfirm, toast, saveFile, askExport, slug, stamp, SortTable } from './ui';
 import { NetworkGraph, StackBar } from './charts';
 import { toInputDate, passNetwork, getRating, ownTeamId, teamName, fmtPct, fmtNum, fmtDate, fmtDur, isRival } from './model';
 import { suggestTeams, mergeMatches, undoMerge } from './ingest';
@@ -12,7 +12,7 @@ import HighlightsPanel from './HighlightsPanel';
 export default function Matches({ model, view, nav, params, openReplay }) {
   const sel = params && params.matchId && model.matchById.get(params.matchId);
   const [q, setQ] = useState(''); const [showEx, setShowEx] = useState(false); const [confirm, confirmEl] = useConfirm();
-  const [merging, setMerging] = useState(null); const [selMode, setSelMode] = useState(false); const [chk, setChk] = useState(() => new Set());
+  const [menu, setMenu] = useState(false); const [merging, setMerging] = useState(null); const [selMode, setSelMode] = useState(false); const [chk, setChk] = useState(() => new Set());
   if (sel) return <Detail model={model} m={sel} nav={nav} openReplay={openReplay} />;
   // Borrar: van a la papelera (con sus calificaciones) y se pueden restaurar con «Deshacer» o desde Más > Papelera.
   const trashMatches = async (ms) => {
@@ -31,13 +31,14 @@ export default function Matches({ model, view, nav, params, openReplay }) {
   const list = (showEx ? view.matches.concat(model.excluded).sort((a, b) => b.date - a.date) : view.matches).filter((m) => !q || (m.rec.name + ' ' + teamName(model, m.redTeamId, '') + ' ' + teamName(model, m.blueTeamId, '')).toLowerCase().includes(q.toLowerCase()));
   return (
     <div className="sc-view"><Card title="Partidos analizados" right={<span className="sc-sub">{view.matches.length} cuentan{model.excluded.length ? ' · ' + model.excluded.length + ' excluidos' : ''}</span>}>
-      <input className="sc-search" placeholder="Buscar partido o equipo…" value={q} onChange={(e) => setQ(e.target.value)} />
-      <div className="sc-selbar">
-        <button className={'sc-btn small' + (selMode ? '' : ' ghost')} onClick={() => { setSelMode(!selMode); setChk(new Set()); }}>{selMode ? 'Listo' : 'Seleccionar'}</button>
-        {model.excluded.length > 0 && <button className={'sc-btn small' + (showEx ? '' : ' ghost')} onClick={() => setShowEx(!showEx)}>{showEx ? 'Ocultar excluidos' : 'Mostrar excluidos (' + model.excluded.length + ')'}</button>}
-        {selMode && <><button className="sc-btn small ghost" onClick={() => setChk(new Set(list.map((m) => m.id)))}>Todos</button><button className="sc-btn small ghost" onClick={() => setChk(new Set())}>Ninguno</button>
-          {(() => { const picked = list.filter((m) => chk.has(m.id)); const allEx = picked.length > 0 && picked.every((m) => m.excluded); return <><button className="sc-btn small ghost" disabled={!picked.length} onClick={() => setEx(picked, !allEx)}>{allEx ? 'Incluir' : 'Excluir'} ({picked.length})</button><button className="sc-btn small" disabled={picked.length < 2 || picked.some((m) => m.excluded)} onClick={() => setMerging(picked)}>Unir ({picked.length})</button><button className="sc-btn small danger" disabled={!picked.length} onClick={() => trashMatches(picked)}>Borrar ({picked.length})</button></>; })()}</>}
-      </div>
+      <div className="sc-searchrow"><input className="sc-search" placeholder="Buscar partido o equipo…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="sc-menuwrap"><button className="sc-dots" aria-label="Más opciones" onClick={() => setMenu(!menu)}>⋮</button>
+          {menu && <><div className="sc-menuback" onClick={() => setMenu(false)} /><div className="sc-menu"><button onClick={() => { setMenu(false); setSelMode(true); setChk(new Set()); }}>Seleccionar partidos</button>{model.excluded.length > 0 && <button onClick={() => { setMenu(false); setShowEx(!showEx); }}>{showEx ? 'Ocultar excluidos' : 'Mostrar excluidos (' + model.excluded.length + ')'}</button>}</div></>}</div></div>
+      {selMode && <div className="sc-selbar">
+        <button className="sc-btn small" onClick={() => { setSelMode(false); setChk(new Set()); }}>Listo</button>
+        <><button className="sc-btn small ghost" onClick={() => setChk(new Set(list.map((m) => m.id)))}>Todos</button><button className="sc-btn small ghost" onClick={() => setChk(new Set())}>Ninguno</button>
+          {(() => { const picked = list.filter((m) => chk.has(m.id)); const allEx = picked.length > 0 && picked.every((m) => m.excluded); return <><button className="sc-btn small ghost" disabled={!picked.length} onClick={() => setEx(picked, !allEx)}>{allEx ? 'Incluir' : 'Excluir'} ({picked.length})</button><button className="sc-btn small" disabled={picked.length < 2 || picked.some((m) => m.excluded)} onClick={() => setMerging(picked)}>Unir ({picked.length})</button><button className="sc-btn small danger" disabled={!picked.length} onClick={() => trashMatches(picked)}>Borrar ({picked.length})</button></>; })()}</>
+      </div>}
       {!list.length ? <Empty>{model.matches.length ? 'Ningún partido coincide con los filtros.' : 'Aún no hay partidos. Abre una repetición desde el historial y, cuando termine de analizarse, aparecerá aquí con todas sus estadísticas.'}</Empty> : (
         <ul className="sc-list">{list.map((m) => <li key={m.id} className={m.excluded ? 'off' : ''} style={m.excluded ? { opacity: 0.55 } : undefined} onClick={() => (selMode ? setChk((c) => { const n = new Set(c); n.has(m.id) ? n.delete(m.id) : n.add(m.id); return n; }) : nav('matches', { matchId: m.id }))}>
           {selMode && <span className={'sc-check' + (chk.has(m.id) ? ' on' : '')}>{chk.has(m.id) ? '✓' : ''}</span>}
@@ -54,7 +55,7 @@ export default function Matches({ model, view, nav, params, openReplay }) {
 }
 
 function Detail({ model, m, nav, openReplay }) {
-  const { rec, an } = m; const [side, setSide] = useState('both'); const [pid, setPid] = useState(''); const [confirm, confirmEl] = useConfirm();
+  const { rec, an } = m; const [ren, setRen] = useState(null); const [side, setSide] = useState('both'); const [pid, setPid] = useState(''); const [confirm, confirmEl] = useConfirm();
   const rn = teamName(model, m.redTeamId, 'Rojo'), bn = teamName(model, m.blueTeamId, 'Azul');
   const upd = async (patch) => { await db.put('matches', { ...rec, ...patch }); };
   const comps = model.competitions.filter((c) => !rec.seasonId || !c.seasonId || c.seasonId === rec.seasonId);
@@ -67,11 +68,22 @@ function Detail({ model, m, nav, openReplay }) {
   const dateStr = rec.date ? toInputDate(rec.date) : '';
   async function pdf() { if (!(await askExport('¿Sacar el informe en PDF de este partido? Se descargará en tu dispositivo.', 'Sí, sacar PDF'))) return; try { const b = buildMatchReport(model, m.id); await saveFile('Partido-' + slug(rn + '-' + bn) + '-' + stamp() + '.pdf', 'application/pdf', b); } catch (e) { toast('No se pudo crear el informe'); } }
   async function remove() { if (await confirm('Se borrarán las estadísticas guardadas de este partido (calificaciones incluidas). La repetición seguirá en el historial. Podrás restaurarlo desde Más > Papelera.', 'Borrar estadísticas')) { const rts = model.ratings.filter((r) => r.matchId === m.id); const e = await db.toTrash('match', rec, { ratings: rts }); await db.delMany('ratings', rts.map((r) => r.id)); await db.del('matches', m.id); nav('matches', {}); toast('Partido borrado', { label: 'Deshacer', fn: async () => { await db.restoreTrash(e); toast('Restaurado'); } }); } }
+  async function saveNames(r, b) {
+    const get = async (name, cur) => {
+      const n = name.trim(); if (!n) return cur || null;
+      if (cur && teamName(model, cur, '').toLowerCase() === n.toLowerCase()) return cur;
+      const dup = model.teams.find((t) => t.name.trim().toLowerCase() === n.toLowerCase()); if (dup) return dup.id;
+      const t = { id: db.uid('t'), name: n, color: '#3A78B5', own: false, createdAt: Date.now(), updatedAt: Date.now() }; await db.put('teams', t); return t.id;
+    };
+    const red = await get(r, rec.redTeamId), blue = await get(b, rec.blueTeamId);
+    if (red && red === blue) { toast('Los dos equipos deben ser distintos'); return false; }
+    await upd({ redTeamId: red, blueTeamId: blue, teamAuto: false }); toast('Equipos actualizados'); return true;
+  }
   function suggest() { const s = suggestTeams(rec.parts[rec.partIdx], model.players); if (!s.R && !s.B) { toast('No hay suficientes jugadores con equipo para sugerir'); return; } upd({ redTeamId: s.R, blueTeamId: s.B, teamAuto: true }); toast('Equipos asignados según las plantillas'); }
   return (
     <div className="sc-view">
       <button className="sc-link back" onClick={() => nav('matches', {})}>‹ Partidos</button>
-      <Card className="sc-mhead"><div className="sc-bigscore"><div className="t r">{rn}</div><div className="s">{m.score[0]} <em>–</em> {m.score[1]}</div><div className="t b">{bn}</div></div>
+      <Card className="sc-mhead"><button className="sc-pencil" aria-label="Cambiar nombre de los equipos" onClick={() => setRen([rn, bn])}>✎</button>{ren && <RenameTeams model={model} names={ren} onClose={() => setRen(null)} onSave={saveNames} />}<div className="sc-bigscore"><div className="t r">{rn}</div><div className="s">{m.score[0]} <em>–</em> {m.score[1]}</div><div className="t b">{bn}</div></div>
         <small>{rec.name} · {fmtDate(m.date)} · {fmtDur(m.ticks)}{an.stadium ? ' · ' + an.stadium : ''}</small>
         {m.mvp && <p className="sc-note"><b>★ MVP del partido:</b> {m.mvp.nick} ({fmtNum(m.mvp.rating, 1)})</p>}
         {rec.mergedFrom && <p className="sc-note">Partido unido de {rec.mergedFrom.length} repeticiones, vistas seguidas. <button className="sc-link" onClick={async () => { await undoMerge(rec, model.matches.concat(model.excluded).map((x) => x.rec)); nav('matches', {}); toast('Unión deshecha'); }}>Separarlas</button></p>}
@@ -114,6 +126,13 @@ function Detail({ model, m, nav, openReplay }) {
       {confirmEl}
     </div>
   );
+}
+
+function RenameTeams({ model, names, onClose, onSave }) {
+  const [r, setR] = useState(names[0] === 'Rojo' ? '' : names[0]); const [b, setB] = useState(names[1] === 'Azul' ? '' : names[1]);
+  return <Sheet title="Nombre de los equipos" onClose={onClose} foot={<><button className="sc-btn ghost" onClick={onClose}>Cancelar</button><button className="sc-btn" onClick={async () => { if (await onSave(r, b)) onClose(); }}>Guardar</button></>}>
+    <div className="sc-form"><Input label="Equipo rojo" value={r} onChange={setR} placeholder="Rojo" maxLength={30} /><Input label="Equipo azul" value={b} onChange={setB} placeholder="Azul" maxLength={30} />
+      <p className="sc-note">Solo cambia los equipos de este partido; no se borra nada.</p></div></Sheet>;
 }
 
 // Ranking del partido por nota (estilo Spike); solo jugadores de mi equipo, el MVP lleva ★.

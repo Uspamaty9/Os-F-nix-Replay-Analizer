@@ -31,6 +31,21 @@ export default function ScoutingApp({ onClose, openReplay, initial }) {
   const [filters, setFilters] = useLocal('sc-filters', EMPTY_FILTERS); const [fopen, setFopen] = useState(false); const [search, setSearch] = useState(false); const [newIds, setNewIds] = useState(null); const askedNew = useRef(false);
   // al abrir el Centro: ¿hay jugadores nuevos pendientes de decidir?
   useEffect(() => { if (!model || askedNew.current) return; askedNew.current = true; db.getKv('pendingNewPlayers', []).then((ids) => { const live = ids.filter((i) => model.allPlayers.some((p) => p.id === i && !p.hidden)); if (live.length) setNewIds(live); }); }, [model]);
+  // limpieza única pedida por el usuario: el equipo rival «Boca de cali» desaparece de equipos, jornadas y competiciones (queda en la Clasificación importada y en la Papelera). Las repeticiones y partidos NO se borran.
+  useEffect(() => { if (!model) return; let off = false; (async () => {
+    try {
+      if (await db.getKv('mig.boca1', false)) return;
+      const ts = (await db.all('teams')).filter((t) => !t.own && (t.name || '').trim().toLowerCase() === 'boca de cali');
+      if (!ts.length) { if (!off) await db.setKv('mig.boca1', true); return; }
+      const ids = new Set(ts.map((t) => t.id)); const fxs = (await db.all('fixtures')).filter((f) => ids.has(f.homeId) || ids.has(f.awayId)); const fids = new Set(fxs.map((f) => f.id));
+      for (const m of await db.all('matches')) { const p = {}; if (ids.has(m.redTeamId)) p.redTeamId = null; if (ids.has(m.blueTeamId)) p.blueTeamId = null; if (m.fixtureId && fids.has(m.fixtureId)) p.fixtureId = null; if (Object.keys(p).length) await db.put('matches', { ...m, ...p, teamAuto: false, updatedAt: Date.now() }); }
+      for (const c of await db.all('competitions')) if ((c.teamIds || []).some((i) => ids.has(i))) await db.put('competitions', { ...c, teamIds: c.teamIds.filter((i) => !ids.has(i)), updatedAt: Date.now() });
+      for (const p of await db.all('players')) if (ids.has(p.teamId)) await db.put('players', { ...p, teamId: '', updatedAt: Date.now() });
+      for (const t of ts) { await db.toTrash('team', t, { fixtures: fxs }); await db.del('teams', t.id); }
+      for (const f of fxs) await db.del('fixtures', f.id);
+      await db.setKv('mig.boca1', true);
+    } catch (e) { /* se reintenta en la próxima apertura */ }
+  })(); return () => { off = true; }; }, [model]);
   const nav = useCallback((t, p) => { setTab(t); setParams(p || {}); const el = document.querySelector('.sc-main'); if (el) el.scrollTop = 0; }, []);
   const open = useCallback((id, chain) => { onClose(); openReplay(id, chain); }, [onClose, openReplay]);
   let f = filters;

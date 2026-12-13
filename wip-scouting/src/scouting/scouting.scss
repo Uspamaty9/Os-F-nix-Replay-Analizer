@@ -482,7 +482,7 @@ svg .dn-big { fill: var(--sc-txt); font: 600 20px 'Oswald', sans-serif; } svg .d
 /* Programar jornada / Amistosos: orden visual */
 .sc-fixform { gap: 14px; }
 .sc-fixform .sc-grid2 { align-items: end; }
-.sc-vs { display: flex; flex-direction: column; gap: 14px; padding: 12px; border: 1px solid var(--sc-line); border-radius: 14px; background: var(--sc-soft); }
+.sc-vsbox { display: flex; flex-direction: column; gap: 14px; padding: 12px; border: 1px solid var(--sc-line); border-radius: 14px; background: var(--sc-soft); }
 .sc-pick { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .sc-sugs { display: flex; flex-wrap: wrap; gap: 6px; }
 .sc-sug { display: inline-flex; align-items: center; border: 1px solid var(--sc-line); border-radius: 999px; overflow: hidden; background: var(--sc-card); }
@@ -494,3 +494,29 @@ svg .dn-big { fill: var(--sc-txt); font: 600 20px 'Oswald', sans-serif; } svg .d
 .sc-sidebox { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
 .sc-sidebox .sc-lbl { font-size: 11px; font-weight: 600; color: var(--sc-mute); text-transform: uppercase; letter-spacing: .04em; }
 .sc-card > .sc-row.end .sc-btn { width: 100%; }
+
+/* menú de 3 puntos y lápiz */
+.sc-searchrow { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
+.sc-searchrow .sc-search { flex: 1; min-width: 0; margin-bottom: 0; }
+.sc-menuwrap { position: relative; flex: 0 0 auto; }
+.sc-dots { appearance: none; width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--sc-line); background: var(--sc-soft); color: var(--sc-txt); font-size: 22px; font-weight: 700; line-height: 1; cursor: pointer; }
+.sc-menuback { position: fixed; inset: 0; z-index: 30; }
+.sc-menu { position: absolute; right: 0; top: 48px; z-index: 31; min-width: 210px; background: var(--sc-card); border: 1px solid var(--sc-line); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.45); padding: 6px; display: flex; flex-direction: column; }
+.sc-menu button { appearance: none; border: 0; background: transparent; color: var(--sc-txt); font: 600 13px 'Poppins', sans-serif; text-align: left; padding: 12px; border-radius: 10px; cursor: pointer; }
+.sc-menu button:active { background: var(--sc-soft); }
+.sc-mhead { position: relative; }
+.sc-pencil { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--sc-line); background: var(--sc-soft); color: var(--sc-acc); font-size: 18px; cursor: pointer; }
+
+/* integrantes */
+.sc-roster { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.sc-roster > li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--sc-soft); border: 1px solid var(--sc-line); border-radius: 16px; cursor: pointer; min-width: 0; }
+.sc-roster > li:active { border-color: var(--sc-acc); }
+.sc-roster .mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sc-roster .mid b { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-roster .mid small { font-size: 11.5px; color: var(--sc-mute); }
+.sc-roster .nt { flex: 0 0 auto; min-width: 58px; text-align: center; padding: 6px 8px; border-radius: 12px; background: rgba(200,154,61,.14); border: 1px solid rgba(200,154,61,.35); }
+.sc-roster .nt b { display: block; font: 700 19px/1.1 'Oswald', 'Poppins', sans-serif; color: var(--sc-acc); }
+.sc-roster .nt small { display: block; font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--sc-mute); }
+.sc-roster .nt.hi { background: rgba(62,168,98,.15); border-color: rgba(62,168,98,.45); } .sc-roster .nt.hi b { color: #4CC27B; }
+.sc-roster .nt.lo { background: rgba(178,58,72,.15); border-color: rgba(178,58,72,.45); } .sc-roster .nt.lo b { color: #E0687A; }
+.sc-roster .nt.none b { color: var(--sc-mute); }
