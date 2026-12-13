@@ -478,3 +478,19 @@ svg .dn-big { fill: var(--sc-txt); font: 600 20px 'Oswald', sans-serif; } svg .d
 .st-table tr.top2 .pos span { background: linear-gradient(135deg, #E3E6EA, #9AA1AB); color: #14161a; }
 .st-table tr.top3 .pos span { background: linear-gradient(135deg, #E0A370, #A8693A); color: #1d1008; }
 .st-table tr.me td { background: rgba(200,154,61,.16); box-shadow: inset 0 0 0 0 transparent; } .st-table tr.me .nm { color: var(--sc-acc); }
+
+/* Programar jornada / Amistosos: orden visual */
+.sc-fixform { gap: 14px; }
+.sc-fixform .sc-grid2 { align-items: end; }
+.sc-vs { display: flex; flex-direction: column; gap: 14px; padding: 12px; border: 1px solid var(--sc-line); border-radius: 14px; background: var(--sc-soft); }
+.sc-pick { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.sc-sugs { display: flex; flex-wrap: wrap; gap: 6px; }
+.sc-sug { display: inline-flex; align-items: center; border: 1px solid var(--sc-line); border-radius: 999px; overflow: hidden; background: var(--sc-card); }
+.sc-sug button { appearance: none; border: 0; background: transparent; color: var(--sc-txt); font: 600 12px 'Poppins', sans-serif; padding: 7px 11px; min-height: 32px; cursor: pointer; }
+.sc-sug button.x { color: var(--sc-mute); padding: 7px 10px 7px 4px; font-size: 15px; line-height: 1; }
+.sc-sug.own { border-color: var(--sc-acc); }
+.sc-card > .sc-fr { margin-bottom: 14px; }
+.sc-card > .sc-pickrec { margin-bottom: 14px; }
+.sc-sidebox { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.sc-sidebox .sc-lbl { font-size: 11px; font-weight: 600; color: var(--sc-mute); text-transform: uppercase; letter-spacing: .04em; }
+.sc-card > .sc-row.end .sc-btn { width: 100%; }

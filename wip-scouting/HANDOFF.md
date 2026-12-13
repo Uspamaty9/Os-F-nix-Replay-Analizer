@@ -301,3 +301,8 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 ### pizarra79 (Claude A)
 - Clasificación pasa a pestaña inferior (antes de Más, etiqueta "Clasif."), fuera del menú Más. Tabla real compacta (# Equipo PJ G E P GF GC DG Pts) sin scroll; .st-table en scouting.scss. Pestañas inferiores con padding 2px por ser 7.
 - Aviso de versión nueva: CI compila con `REACT_APP_BUILD=${{ github.run_number }}` y publica `version.json` ({build, apk}) en la rama `apks`; `scouting/update.js` lo consulta (raw.githubusercontent, repo público) al abrir y cada 6 h y muestra una barra con «Actualizar / Después» sin bloquear la app. Compilaciones locales (BUILD=0) no avisan. «Más» muestra «Versión de la app: N».
+
+## Programar jornada: equipo escrito a mano (v7)
+- `Teams.js` `FixtureEditor`: Local/Visitante ya no son listas; son cajas de texto (`TeamPick`) con sugerencias en chips. Al guardar se reusa el equipo por nombre (sin mayúsculas) o se crea, y se añade a la competición si esta tiene lista de equipos.
+- El × de un chip oculta la sugerencia (localStorage `sc.hideTeams`, por defecto `boca de cali`); NO borra el equipo ni repeticiones.
+- Amistosos: solo ajuste visual (espaciado, selector Rojo/Azul con etiqueta). CSS al final de `scouting.scss`.
