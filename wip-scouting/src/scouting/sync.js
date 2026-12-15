@@ -100,7 +100,10 @@ export function syncNow(onProgress) {
           if (rh === h) { setMeta(p, r, h); continue; }
           const localChanged = !m || h !== m.h;
           if (!localChanged || stamp(rrec) > stamp(rec) || (stamp(rrec) === stamp(rec) && !!m === false && rt.length > text.length)) { await db.put(store, rrec, true); setMeta(p, r, rh); out.pulled++; touched.add(store); }
-          else { const sha = await gh.put(p, b64OfText(text), r, branch, 'cambio ' + store); setMeta(p, sha, h); remote[p] = sha; out.pushed++; }
+          else { // gana lo mío, pero «discord» lo controla el bot: se conserva siempre el valor remoto
+            let t2 = text, h2 = h;
+            if (store === 'players') { const mrg = { ...rec }; if (rrec.discord) mrg.discord = rrec.discord; else delete mrg.discord; t2 = JSON.stringify(mrg); h2 = hashStr(t2); if (h2 !== h) await db.put(store, mrg, true); }
+            const sha = await gh.put(p, b64OfText(t2), r, branch, 'cambio ' + store); setMeta(p, sha, h2); remote[p] = sha; out.pushed++; }
         } catch (e) { if (e.status === 401 || e.status === 403 && /límite|permiso/.test(e.message)) throw e; out.errors.push(e.message); }
       }
       const prefix = 'data/' + store + '/';

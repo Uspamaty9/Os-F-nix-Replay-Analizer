@@ -322,3 +322,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 - Test: `tests/browser/run-ui3.js` (torneo, jornadas, red).
 
 - v9b: la etiqueta de pases a tiro/gol dice «N pase(s) clave» (SpikePases.js).
+
+### pizarra80 (Claude A)
+- Pedido del chat del bot de Discord: sello "Verificado" (Players.js, <Verified/>, .sc-ver) cuando player.discord.verified===true, en lista y ficha. sync.js: en conflicto gana lo local pero el campo `discord` se toma SIEMPRE del remoto (lo controla el bot; la app nunca lo crea ni lo edita). Los demás guardados de jugadores ya hacen {...p} y lo conservan.

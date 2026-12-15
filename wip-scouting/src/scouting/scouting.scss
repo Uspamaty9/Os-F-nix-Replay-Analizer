@@ -540,3 +540,4 @@ svg .dn-big { fill: var(--sc-txt); font: 600 20px 'Oswald', sans-serif; } svg .d
 .sc-addteam { display: flex; gap: 8px; margin-top: 8px; } .sc-addteam input { flex: 1; min-width: 0; }
 .sc-loose > li .sc-btn { flex: 0 0 auto; }
 .sc-tapnote { padding: 10px 12px; border-radius: 12px; background: var(--sc-soft); }
+.sc-ver { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font: 700 10px 'Poppins', sans-serif; letter-spacing: .02em; color: #9be3ab; background: rgba(89,185,107,.16); border: 1px solid rgba(89,185,107,.4); vertical-align: middle; white-space: nowrap; }
