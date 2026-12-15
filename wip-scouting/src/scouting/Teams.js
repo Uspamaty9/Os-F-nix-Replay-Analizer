@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import * as db from './db';
 import { Card, Empty, Seg, Select, Input, Sheet, Avatar, Kpi, useConfirm, useLocal, toast } from './ui';
-import { PlayerEditor } from './Players';
+import { PlayerEditor, Verified, atOf } from './Players';
 import StandingsImport, { ImportedTable } from './StandingsImport';
 import { LeagueMatches, LeagueScorers } from './LeagueExtras';
 import Matches from './Matches';
@@ -49,7 +49,7 @@ function RosterTab({ model, nav }) {
   return <>
     <Card title={'Integrantes de ' + team.name} right={<button className="sc-btn small" onClick={() => setPe(true)}>+ Añadir</button>}>
       {!list.length ? <Empty small>Aún no hay integrantes. Se añaden solos al analizar tus repeticiones, o puedes añadirlos a mano.</Empty> :
-        <ul className="sc-roster">{list.map(({ p, pj, ra }, i) => { const n = ra ? ra.avg : null; return <li key={p.id} onClick={() => nav('players', { playerId: p.id })}><Avatar player={p} size={46} /><div className="mid"><b>{p.nick}</b><small>{pj} {pj === 1 ? 'partido' : 'partidos'}{p.position ? ' · ' + p.position : ''}</small></div><div className={'nt' + (n == null ? ' none' : n >= 9 ? ' hi' : n < 5 ? ' lo' : '')}><b>{n == null ? '—' : fmtNum(n, 1)}</b><small>nota</small></div></li>; })}</ul>}
+        <ul className="sc-roster">{list.map(({ p, pj, ra }, i) => { const n = ra ? ra.avg : null; return <li key={p.id} onClick={() => nav('players', { playerId: p.id })}><Avatar player={p} size={46} /><div className="mid"><b>{p.nick}<Verified p={p} /></b>{atOf(p) && <small className="sc-at">{atOf(p)}</small>}<small>{pj} {pj === 1 ? 'partido' : 'partidos'}{p.position ? ' · ' + p.position : ''}</small></div><div className={'nt' + (n == null ? ' none' : n >= 9 ? ' hi' : n < 5 ? ' lo' : '')}><b>{n == null ? '—' : fmtNum(n, 1)}</b><small>nota</small></div></li>; })}</ul>}
       <p className="sc-note">{list.length} {list.length === 1 ? 'integrante' : 'integrantes'}. Toca uno para ver su perfil, criterios y mapas.</p>
     </Card>
     {pe && <PlayerEditor model={model} player={null} onClose={() => setPe(false)} onSaved={async (p) => { if (p) await db.put('players', { ...p, teamId: own, updatedAt: Date.now() }); }} />}
@@ -99,7 +99,7 @@ function TeamsTab({ model, nav }) {
             <li key={t.id} className="col"><div className="row" onClick={() => (selMode ? setChk((c) => { const n = new Set(c); n.has(t.id) ? n.delete(t.id) : n.add(t.id); return n; }) : setOpen(open === t.id ? null : t.id))}>{selMode && <span className={'sc-check' + (chk.has(t.id) ? ' on' : '')}>{chk.has(t.id) ? '✓' : ''}</span>}<span className="sc-swatch" style={{ background: t.color || 'var(--sc-acc)' }} /><div className="mid"><b>{t.name}{t.own ? ' ★' : ''}</b><small>{(() => { const st = stats(t.id); return roster.length + ' jug.' + (st.pj ? ' · ' + st.pj + ' PJ · ' + st.w + 'V ' + st.d + 'E ' + st.l + 'D' : '') + (t.own ? ' · Principal' : ''); })()}</small></div>{!selMode && <span className="chev">{open === t.id ? '⌄' : '›'}</span>}</div>
               {open === t.id && !selMode && <div className="sc-roster">
                 <div className="sc-row wrap"><button className="sc-btn small" onClick={() => setEdit(t)}>Editar</button><button className="sc-btn small ghost" onClick={() => setOwn(t)}>{t.own ? 'Quitar como principal' : 'Hacer principal'}</button><button className="sc-btn small ghost danger" onClick={() => remove(t)}>Eliminar</button></div>
-                <h4>Plantilla</h4>{roster.length ? <ul className="sc-list">{roster.map((p) => <li key={p.id} onClick={() => nav('players', { playerId: p.id })}><Avatar player={p} size={30} /><div className="mid"><b>{p.nick}</b><small>{p.position || 'Posición sin definir'}</small></div></li>)}</ul> : <Empty small>Sin jugadores.</Empty>}
+                <h4>Plantilla</h4>{roster.length ? <ul className="sc-list">{roster.map((p) => <li key={p.id} onClick={() => nav('players', { playerId: p.id })}><Avatar player={p} size={30} /><div className="mid"><b>{p.nick}<Verified p={p} /></b>{atOf(p) && <small className="sc-at">{atOf(p)}</small>}<small>{p.position || 'Posición sin definir'}</small></div></li>)}</ul> : <Empty small>Sin jugadores.</Empty>}
                 <Select label="Añadir jugador a la plantilla" value="" onChange={async (v) => { const p = model.playerById.get(v); if (p) await db.put('players', { ...p, teamId: t.id, updatedAt: Date.now() }); }} placeholder="Elegir jugador…" options={model.players.filter((p) => p.teamId !== t.id).map((p) => [p.id, p.nick + (p.teamId ? ' (' + teamName(model, p.teamId) + ')' : '')])} />
                 <button className="sc-btn small ghost" onClick={() => setPe({})}>+ Crear jugador nuevo</button>
               </div>}

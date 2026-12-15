@@ -12,8 +12,8 @@ import { PickPlayers, wipePlayers } from './PickPlayers';
 
 // Sello de solo lectura: lo pone el bot de Discord (campo `discord` de la ficha); la app nunca lo crea ni lo quita.
 // «@usuario» de Discord (lo escribe el bot en discord.username; sin ese dato no se muestra nada)
-const atOf = (p) => { const u = p && p.discord && p.discord.verified === true && (p.discord.username || p.discord.handle); return u ? '@' + String(u).replace(/^@/, '') : ''; };
-const Verified = ({ p }) => (p && p.discord && p.discord.verified === true ? <span className="sc-ver" role="img" title="Vinculado con Discord" aria-label="Verificado: vinculado con Discord" onClick={(e) => { e.stopPropagation(); toast('Vinculado con Discord'); }}>✅ Verificado</span> : null);
+export const atOf = (p) => { const u = p && p.discord && p.discord.verified === true && (p.discord.username || p.discord.handle); return u ? '@' + String(u).replace(/^@/, '') : ''; };
+export const Verified = ({ p }) => (p && p.discord && p.discord.verified === true ? <span className="sc-ver" role="img" title="Vinculado con Discord" aria-label="Verificado: vinculado con Discord" onClick={(e) => { e.stopPropagation(); toast('Vinculado con Discord'); }}>✅ Verificado</span> : null);
 
 export function PlayerEditor({ model, player, onClose, onSaved }) {
   const isNew = !player;

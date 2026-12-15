@@ -328,3 +328,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ### pizarra81 (Claude A)
 - Players.js: muestra @usuario de Discord (discord.username o discord.handle, solo si verified) en lista y ficha. El bot debe escribir ese campo; hoy solo guarda id.
+
+### pizarra82 (Claude A)
+- Sello Verificado y @usuario también en la plantilla (Teams.js, roster del equipo y lista Plantilla); Verified/atOf exportados desde Players.js.
