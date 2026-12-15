@@ -325,3 +325,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ### pizarra80 (Claude A)
 - Pedido del chat del bot de Discord: sello "Verificado" (Players.js, <Verified/>, .sc-ver) cuando player.discord.verified===true, en lista y ficha. sync.js: en conflicto gana lo local pero el campo `discord` se toma SIEMPRE del remoto (lo controla el bot; la app nunca lo crea ni lo edita). Los demás guardados de jugadores ya hacen {...p} y lo conservan.
+
+### pizarra81 (Claude A)
+- Players.js: muestra @usuario de Discord (discord.username o discord.handle, solo si verified) en lista y ficha. El bot debe escribir ese campo; hoy solo guarda id.

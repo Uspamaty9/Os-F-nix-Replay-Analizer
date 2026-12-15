@@ -11,6 +11,8 @@ import { normNick } from './ingest';
 import { PickPlayers, wipePlayers } from './PickPlayers';
 
 // Sello de solo lectura: lo pone el bot de Discord (campo `discord` de la ficha); la app nunca lo crea ni lo quita.
+// «@usuario» de Discord (lo escribe el bot en discord.username; sin ese dato no se muestra nada)
+const atOf = (p) => { const u = p && p.discord && p.discord.verified === true && (p.discord.username || p.discord.handle); return u ? '@' + String(u).replace(/^@/, '') : ''; };
 const Verified = ({ p }) => (p && p.discord && p.discord.verified === true ? <span className="sc-ver" role="img" title="Vinculado con Discord" aria-label="Verificado: vinculado con Discord" onClick={(e) => { e.stopPropagation(); toast('Vinculado con Discord'); }}>✅ Verificado</span> : null);
 
 export function PlayerEditor({ model, player, onClose, onSaved }) {
@@ -111,7 +113,7 @@ export default function Players({ model, view, filters, nav, params }) {
           <ul className="sc-list">{list.map(({ p, agg }) => { const ra = ratingAverage(model, p.id, ids); const on = selMode ? chk.has(p.id) : cmp.includes(p.id); return (
             <li key={p.id} className={on ? 'sel' : ''} onClick={() => { if (selMode) setChk((c) => { const n = new Set(c); n.has(p.id) ? n.delete(p.id) : n.add(p.id); return n; }); else if (cmpMode) setCmp((c) => (on ? c.filter((x) => x !== p.id) : c.length < 4 ? [...c, p.id] : c)); else setSel(p.id); }}>
               {(cmpMode || selMode) && <span className={'sc-check' + (on ? ' on' : '')}>{on ? '✓' : ''}</span>}
-              <Avatar player={p} size={40} /><div className="mid"><b>{p.nick}<Verified p={p} />{teamTag(model, p.teamId) && <span className="sc-tag" style={{ background: (model.teamById.get(p.teamId) || {}).color }}>{teamTag(model, p.teamId)}</span>}</b><small>{teamName(model, p.teamId, 'Sin equipo')}{p.position ? ' · ' + p.position : ''}</small></div>
+              <Avatar player={p} size={40} /><div className="mid"><b>{p.nick}<Verified p={p} />{teamTag(model, p.teamId) && <span className="sc-tag" style={{ background: (model.teamById.get(p.teamId) || {}).color }}>{teamTag(model, p.teamId)}</span>}</b><small>{teamName(model, p.teamId, 'Sin equipo')}{p.position ? ' · ' + p.position : ''}{atOf(p) ? ' · ' + atOf(p) : ''}</small></div>
               
               <div className="nums"><span><b>{agg.matches}</b> PJ</span><span><b>{agg.goals}</b> G</span><span><b>{agg.assists}</b> A</span>{ra && <span className="rt"><b>{fmtNum(ra.avg, 1)}</b></span>}</div>
               {!selMode && !cmpMode && <button className={'sc-star' + (p.fav ? ' on' : '')} aria-label="Favorito" onClick={(e) => { e.stopPropagation(); db.put('players', { ...p, fav: !p.fav, updatedAt: Date.now() }); }}>{p.fav ? '★' : '☆'}</button>}
@@ -137,7 +139,7 @@ function Profile({ model, view, filters, player, ids, tab, setTab, nav, onBack, 
         <button type="button" className="sc-avbtn" aria-label="Cambiar foto de perfil" title="Cambiar foto" onClick={async () => { const fl = await pickFile('image/*'); if (fl) { try { await db.put('players', { ...player, avatar: await resizeImage(fl, 160), updatedAt: Date.now() }); toast('Foto actualizada'); } catch (e) { toast('No se pudo leer la imagen'); } } }}>
           <Avatar player={player} size={64} /><i className="sc-cam" aria-hidden="true">{player.avatar ? '✎' : '+'}</i>
         </button>
-        <div className="mid"><h2>{player.nick}<Verified p={player} /></h2><small>{teamName(model, player.teamId, 'Sin equipo')}{player.position ? ' · ' + player.position : ' · Posición sin definir'}</small>{(player.aliases || []).length > 0 && <small>También: {player.aliases.join(', ')}</small>}</div>
+        <div className="mid"><h2>{player.nick}<Verified p={player} /></h2><small>{teamName(model, player.teamId, 'Sin equipo')}{player.position ? ' · ' + player.position : ' · Posición sin definir'}</small>{atOf(player) && <small className="sc-at">{atOf(player)} <span>en Discord</span></small>}{(player.aliases || []).length > 0 && <small>También: {player.aliases.join(', ')}</small>}</div>
         <div className="sc-col"><button className="sc-btn small" onClick={onEdit}>Editar</button><button className="sc-btn small ghost" onClick={pdf}>PDF</button><button className="sc-btn small ghost" onClick={() => nav('scouting', { playerId: player.id })}>Evaluar</button></div>
       </Card>
       <div className="sc-kpis">
