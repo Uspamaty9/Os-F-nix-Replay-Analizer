@@ -353,3 +353,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## v12b: «Ligas» en la barra, «Torneos» dentro de Más
 - El botón de la barra (`standings`) se llama **Ligas** y vuelve a ser solo la clasificación oficial (`Standings`). Los torneos (`CompsTab`) viven en **Más → Torneos** (`tab==='torneos'`, dentro de `MORE`). Se quitó `TorneosTab`. En los tests el Seg de pestañas del torneo es ahora `.sc-seg nth=0` y el de fases `nth=1`.
+
+### pizarra83 (Claude A)
+- Actualización dentro de la app (Chrome no abría el APK): update.js, botón «Actualizar» llama a FenixNative.installApk(url) (nuevo método en android-native/MainActivity.java vía patches/android-instalar-apk.patch, aplicado al final de build-zip.sh): descarga a cache con progreso (window.__fenixUpd) y abre el instalador del sistema con el FileProvider de Capacitor. build-apk.yml añade REQUEST_INSTALL_PACKAGES al manifest. Primer uso: Android pide «Permitir de esta fuente». Esta versión (83) hay que instalarla a mano; desde ahí las siguientes se instalan desde la app. Sin la interfaz nativa (navegador) sigue abriendo el enlace.
