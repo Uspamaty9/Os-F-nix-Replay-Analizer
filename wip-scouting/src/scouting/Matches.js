@@ -148,7 +148,7 @@ function MatchRanking({ model, m, nav }) {
         <li key={x.k} className={(i < 3 ? 'top top' + (i + 1) : '') + (x.pid ? ' go' : '')} onClick={() => x.pid && nav('scouting', { matchId: m.id, playerId: x.pid })}>
           <span className="pos">{i + 1}</span>
           <div className="who"><b>{x.mvp ? '★ ' : ''}{x.nick}</b><small>{x.g} {x.g === 1 ? 'gol' : 'goles'} · {x.a} {x.a === 1 ? 'asist.' : 'asist.'}</small><i className="bar"><u style={{ width: Math.max(4, Math.round((x.nota / mx) * 100)) + '%' }} /></i></div>
-          <span className={'nota' + (x.nota >= 7.5 ? ' hi' : x.nota < 5 ? ' lo' : '')}>{fmtNum(x.nota, 1)}</span>
+          <span className={'nota' + (x.nota >= 9 ? ' hi' : x.nota < 5 ? ' lo' : '')}>{fmtNum(x.nota, 1)}</span>
         </li>))}</ol>
     </Card>
   );

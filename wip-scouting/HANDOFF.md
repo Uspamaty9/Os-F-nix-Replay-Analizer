@@ -312,3 +312,11 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 - `Teams.js`: Integrantes con tarjetas y nota en insignia de color (`.sc-roster`). Arreglado choque de CSS: mi caja de jornada ahora es `.sc-vsbox` (antes `.sc-vs`, que es la tabla comparativa).
 - `ScoutingApp.js`: migración única (kv `mig.boca1`): el equipo rival «Boca de cali» se quita de equipos, jornadas (se borran las suyas), competiciones y partidos (queda sin equipo, el partido y la repetición se conservan). El equipo va a la Papelera. La Clasificación importada no se toca.
 - Test: `tests/browser/run-ui2.js`.
+
+## v9: torneos, red de pases, jornadas, colores, botones
+- `torneo.js` (puro): `tabla`, `estadisticas`, `goleadores`, `todosContraTodos` (método del círculo, probado con 2–6 equipos). Todo sale de `model.results`/`model.rows`: nada inventado.
+- `Teams.js`: «Ligas/Torneos» ya no muestra el nº de equipos; cada torneo abre `TorneoView` (Cuadro si es copa · Tabla de puntos · Goleadores · Partidos con «Generar calendario» · Datos/estadísticas/ajustes). `CompEditor` deja escribir equipos nuevos en el momento.
+- BUG arreglado: tocar un partido en Jornadas no hacía nada porque `Teams` no reaccionaba a `params.matchId` estando ya montado → ahora salta a «Partidos». Al vincular o crear jornada desde un partido también se abre ese partido.
+- Red de pases: 1 toque = pases que da; 2 = pases que recibe; 3 = quitar (`mode` en `NetworkGraph`). «CLAVE n» → «★ n a tiro».
+- Notas: ≥9 azul, <5 rojo (Matches y Integrantes). `.sc-selbar` ahora es rejilla de 3 columnas con nombres completos.
+- Test: `tests/browser/run-ui3.js` (torneo, jornadas, red).

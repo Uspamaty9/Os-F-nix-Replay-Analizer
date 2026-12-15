@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import * as db from './db';
-import { Card, Empty, Seg, Select, Input, Sheet, Avatar, useConfirm, useLocal, toast } from './ui';
+import { Card, Empty, Seg, Select, Input, Sheet, Avatar, Kpi, useConfirm, useLocal, toast } from './ui';
 import { PlayerEditor } from './Players';
 import StandingsImport, { ImportedTable } from './StandingsImport';
 import { LeagueMatches, LeagueScorers } from './LeagueExtras';
 import Matches from './Matches';
+import { tabla, estadisticas, goleadores, todosContraTodos } from './torneo';
 import { toInputDate, standings, ownTeamId, teamName, fmtDate, fmtNum, ratingAverage } from './model';
 
 const TYPES = [['liga', 'Liga'], ['torneo', 'Torneo'], ['copa', 'Eliminación directa']];
@@ -13,6 +14,8 @@ const TYPE_LABEL = { liga: 'Liga', torneo: 'Torneo', copa: 'Eliminación directa
 export default function Teams({ model, nav, view, params, openReplay, initial = 'roster' }) {
   // «Partidos» y «Equipos» comparten apartado: una sola pestaña con sub-secciones. Si se abre el detalle de un partido, se muestra solo.
   const [tab, setTab] = useState(initial);
+  // al pedir un partido desde otra sección (jornadas, vincular…) hay que saltar a «Partidos», que es donde está su información
+  const wantM = params && params.matchId; useEffect(() => { if (wantM) setTab('matches'); }, [wantM]);
   if (tab === 'matches' && params && params.matchId) return <Matches model={model} view={view} nav={nav} params={params} openReplay={openReplay} />;
   return (
     <div className="sc-view">
@@ -21,7 +24,7 @@ export default function Teams({ model, nav, view, params, openReplay, initial = 
       {tab === 'roster' && <RosterTab model={model} nav={nav} />}
       {tab === 'teams' && <TeamsTab model={model} nav={nav} />}
       {tab === 'seasons' && <SeasonsTab model={model} />}
-      {tab === 'comps' && <CompsTab model={model} />}
+      {tab === 'comps' && <CompsTab model={model} nav={nav} />}
       {tab === 'fix' && <FixturesTab model={model} nav={nav} />}
       {tab === 'h2h' && <H2H model={model} />}
     </div>
@@ -46,7 +49,7 @@ function RosterTab({ model, nav }) {
   return <>
     <Card title={'Integrantes de ' + team.name} right={<button className="sc-btn small" onClick={() => setPe(true)}>+ Añadir</button>}>
       {!list.length ? <Empty small>Aún no hay integrantes. Se añaden solos al analizar tus repeticiones, o puedes añadirlos a mano.</Empty> :
-        <ul className="sc-roster">{list.map(({ p, pj, ra }, i) => { const n = ra ? ra.avg : null; return <li key={p.id} onClick={() => nav('players', { playerId: p.id })}><Avatar player={p} size={46} /><div className="mid"><b>{p.nick}</b><small>{pj} {pj === 1 ? 'partido' : 'partidos'}{p.position ? ' · ' + p.position : ''}</small></div><div className={'nt' + (n == null ? ' none' : n >= 7.5 ? ' hi' : n < 5 ? ' lo' : '')}><b>{n == null ? '—' : fmtNum(n, 1)}</b><small>nota</small></div></li>; })}</ul>}
+        <ul className="sc-roster">{list.map(({ p, pj, ra }, i) => { const n = ra ? ra.avg : null; return <li key={p.id} onClick={() => nav('players', { playerId: p.id })}><Avatar player={p} size={46} /><div className="mid"><b>{p.nick}</b><small>{pj} {pj === 1 ? 'partido' : 'partidos'}{p.position ? ' · ' + p.position : ''}</small></div><div className={'nt' + (n == null ? ' none' : n >= 9 ? ' hi' : n < 5 ? ' lo' : '')}><b>{n == null ? '—' : fmtNum(n, 1)}</b><small>nota</small></div></li>; })}</ul>}
       <p className="sc-note">{list.length} {list.length === 1 ? 'integrante' : 'integrantes'}. Toca uno para ver su perfil, criterios y mapas.</p>
     </Card>
     {pe && <PlayerEditor model={model} player={null} onClose={() => setPe(false)} onSaved={async (p) => { if (p) await db.put('players', { ...p, teamId: own, updatedAt: Date.now() }); }} />}
@@ -153,42 +156,77 @@ function Bracket({ model, compId }) {
   );
 }
 
-function CompsTab({ model }) {
-  const [edit, setEdit] = useState(null); const [open, setOpen] = useState(null); const [imp, setImp] = useState(null);
-  return <><Card title="Ligas y torneos" right={<button className="sc-btn small" onClick={() => setEdit({})}>+ Nueva</button>}>{!model.competitions.length ? <Empty>Crea una liga o torneo, añade equipos y programa jornadas.</Empty> : <ul className="sc-list">{model.competitions.map((c) => { const st = open === c.id ? standings(model, c.id) : null; return (
-    <li key={c.id} className="col"><div className="row" onClick={() => setOpen(open === c.id ? null : c.id)}><div className="mid"><b>{c.name}</b><small>{(TYPES.find((t) => t[0] === c.type) || [0, TYPE_LABEL[c.type] || 'Competición'])[1]}{c.seasonId ? ' · ' + ((model.seasons.find((s) => s.id === c.seasonId) || {}).name || '') : ''} · {(c.teamIds || []).length} equipos</small></div><span className="chev">{open === c.id ? '⌄' : '›'}</span></div>
-      {open === c.id && <div className="sc-roster"><div className="sc-row wrap"><button className="sc-btn small" onClick={() => setEdit(c)}>Editar</button><button className="sc-btn small ghost" onClick={() => setImp(c)}>Actualizar clasificación</button></div>
-        {c.type === 'copa' ? <><h4>Cuadro</h4><Bracket model={model} compId={c.id} /></> : null}
-        {c.imported && c.imported.rows && c.imported.rows.length ? null : <><h4>Clasificación</h4><Empty small>Aún no hay clasificación. Pégala como texto con «Actualizar clasificación».</Empty></>}
-        <ImportedTable comp={c} onChange={async (a) => { if (a === 'edit') setImp(c); else { const { imported, ...rest } = c; await db.put('competitions', { ...rest, updatedAt: Date.now() }); } }} />
-        <LeagueMatches model={model} comp={c} /><LeagueScorers model={model} comp={c} /></div>}
-    </li>); })}</ul>}</Card>{edit && <CompEditor model={model} comp={edit.id ? edit : null} onClose={() => setEdit(null)} />}{imp && <StandingsImport comp={imp} onClose={() => setImp(null)} />}</>;
+function CompsTab({ model, nav }) {
+  const [edit, setEdit] = useState(null); const [openId, setOpenId] = useState(null);
+  const comp = openId && model.competitions.find((c) => c.id === openId);
+  if (comp) return <><TorneoView model={model} comp={comp} nav={nav} onBack={() => setOpenId(null)} onEdit={() => setEdit(comp)} />{edit && <CompEditor model={model} comp={edit.id ? edit : null} onClose={() => { setEdit(null); if (!model.competitions.some((c) => c.id === openId)) setOpenId(null); }} />}</>;
+  return <><Card title="Ligas y torneos" right={<button className="sc-btn small" onClick={() => setEdit({})}>+ Crear torneo</button>}>{!model.competitions.length ? <Empty>Crea un torneo, escribe los equipos y genera el calendario. La tabla, los goleadores y las estadísticas se llenan solos con tus partidos.</Empty> : <ul className="sc-list sc-comps">{model.competitions.map((c) => { const t = tabla(model, c).filter((r) => r.pj > 0)[0]; return (
+    <li key={c.id} onClick={() => setOpenId(c.id)}><span className="sc-compico">🏆</span><div className="mid"><b>{c.name}</b><small>{(TYPES.find((x) => x[0] === c.type) || [0, TYPE_LABEL[c.type] || 'Competición'])[1]}{c.seasonId ? ' · ' + ((model.seasons.find((s) => s.id === c.seasonId) || {}).name || '') : ''}{t ? ' · Líder: ' + teamName(model, t.teamId) + ' (' + t.pts + ' pts)' : ''}</small></div><span className="chev">›</span></li>); })}</ul>}</Card>{edit && <CompEditor model={model} comp={edit.id ? edit : null} onClose={() => setEdit(null)} />}</>;
+}
+// Pantalla de un torneo: tabla de puntos, goleadores, partidos/jornadas (con calendario automático), datos y ajustes.
+function TorneoView({ model, comp, nav, onBack, onEdit }) {
+  const [tab, setTab] = useState(comp.type === 'copa' ? 'cuadro' : 'tabla'); const [gen, setGen] = useState(false); const [imp, setImp] = useState(null);
+  const own = ownTeamId(model); const tb = tabla(model, comp); const gl = goleadores(model, comp); const es = estadisticas(model, comp);
+  const tabs = (comp.type === 'copa' ? [['cuadro', 'Cuadro']] : []).concat([['tabla', 'Tabla'], ['gol', 'Goleadores'], ['fix', 'Partidos'], ['info', 'Datos']]);
+  return <>
+    <Card className="sc-torhead"><button className="sc-link" onClick={onBack}>‹ Torneos</button><div className="sc-torttl"><h3>{comp.name}</h3><small>{(TYPES.find((x) => x[0] === comp.type) || [0, 'Competición'])[1]}{comp.seasonId ? ' · ' + ((model.seasons.find((s) => s.id === comp.seasonId) || {}).name || '') : ''}</small></div><button className="sc-btn small ghost" onClick={onEdit}>Editar</button></Card>
+    <div className="sc-scrollx"><Seg value={tab} onChange={setTab} options={tabs} /></div>
+    {tab === 'cuadro' && <Card title="Cuadro"><Bracket model={model} compId={comp.id} /></Card>}
+    {tab === 'tabla' && <Card title="Tabla de puntos" right={<span className="sc-sub">3 pts victoria · 1 empate</span>}>
+      {!tb.length ? <Empty>Añade equipos al torneo (botón «Editar») y registra partidos para ver la tabla.</Empty> : <div className="sc-scrollx"><table className="sc-tabla"><thead><tr><th>#</th><th className="l">Equipo</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>GF</th><th>GC</th><th>DG</th><th>Pts</th></tr></thead><tbody>{tb.map((r, i) => <tr key={r.teamId} className={r.teamId === own ? 'me' : ''}><td>{i + 1}</td><td className="l">{teamName(model, r.teamId)}</td><td>{r.pj}</td><td>{r.g}</td><td>{r.e}</td><td>{r.p}</td><td>{r.gf}</td><td>{r.gc}</td><td>{r.gf - r.gc > 0 ? '+' : ''}{r.gf - r.gc}</td><td className="pts">{r.pts}</td></tr>)}</tbody></table></div>}
+      <p className="sc-note">Se calcula con los partidos grabados y los resultados escritos a mano de las jornadas de este torneo.</p></Card>}
+    {tab === 'gol' && <Card title="Goleadores" right={<span className="sc-sub">partidos con repetición</span>}>{!gl.length ? <Empty>Aún no hay goles: vincula repeticiones a las jornadas del torneo.</Empty> : <ul className="sc-roster">{gl.slice(0, 15).map((x, i) => <li key={x.k}><span className="sc-rk">{i + 1}</span><div className="mid"><b>{x.nick}</b><small>{teamName(model, x.teamId, '')}{x.teamId ? ' · ' : ''}{x.a} {x.a === 1 ? 'asistencia' : 'asistencias'} · {x.pj} {x.pj === 1 ? 'partido' : 'partidos'}</small></div><div className="nt"><b>{x.g}</b><small>{x.g === 1 ? 'gol' : 'goles'}</small></div></li>)}</ul>}</Card>}
+    {tab === 'fix' && <>{comp.type !== 'copa' && (comp.teamIds || []).length >= 2 && <button className="sc-btn ghost sc-wide" onClick={() => setGen(true)}>📅 Generar calendario automático</button>}<FixturesTab model={model} nav={nav} fixedComp={comp.id} /></>}
+    {tab === 'info' && <>
+      <Card title="Estadísticas del torneo">{!es.partidos ? <Empty small>Todavía no hay partidos jugados.</Empty> : <div className="sc-kpis small"><Kpi label="Partidos" value={es.partidos} /><Kpi label="Goles" value={es.goles} /><Kpi label="Goles por partido" value={fmtNum(es.promedio, 1)} /><Kpi label="Empates" value={es.empates} /></div>}
+        {es.partidos > 0 && <ul className="sc-facts">{es.ataque && <li><span>Mejor ataque</span><b>{teamName(model, es.ataque.teamId)} · {es.ataque.gf} goles</b></li>}{es.defensa && <li><span>Mejor defensa</span><b>{teamName(model, es.defensa.teamId)} · {es.defensa.gc} en contra</b></li>}{es.goleada && <li><span>Mayor goleada</span><b>{teamName(model, es.goleada.teamId)} {es.goleada.gf} – {es.goleada.ga} {teamName(model, es.goleada.oppId)}</b></li>}</ul>}</Card>
+      <Card title="Ajustes del torneo"><div className="sc-row wrap"><button className="sc-btn small" onClick={onEdit}>Editar torneo y equipos</button><button className="sc-btn small ghost" onClick={() => setImp(comp)}>Pegar clasificación oficial</button></div>
+        <ImportedTable comp={comp} onChange={async (a) => { if (a === 'edit') setImp(comp); else { const { imported, ...rest } = comp; await db.put('competitions', { ...rest, updatedAt: Date.now() }); } }} />
+        <LeagueMatches model={model} comp={comp} /></Card></>}
+    {gen && <GenSheet model={model} comp={comp} onClose={() => setGen(false)} />}{imp && <StandingsImport comp={imp} onClose={() => setImp(null)} />}
+  </>;
+}
+function GenSheet({ model, comp, onClose }) {
+  const [vuelta, setVuelta] = useState('0'); const has = model.fixtures.some((f) => f.competitionId === comp.id); const ids = (comp.teamIds || []).filter((i) => model.teamById.get(i));
+  async function go() {
+    const rounds = todosContraTodos(ids, vuelta === '1'); let n = 0; const now = Date.now(); const list = [];
+    rounds.forEach((rd, i) => rd.forEach((p) => list.push({ id: db.uid('f'), competitionId: comp.id, round: String(i + 1), homeId: p[0], awayId: p[1], date: null, homeGoals: '', awayGoals: '', createdAt: now, updatedAt: now })));
+    n = list.length; await db.putMany('fixtures', list); toast(n + (n === 1 ? ' partido creado' : ' partidos creados') + ' en ' + rounds.length + (rounds.length === 1 ? ' jornada' : ' jornadas')); onClose();
+  }
+  const cnt = ids.length * (ids.length - 1) / 2 * (vuelta === '1' ? 2 : 1);
+  return <Sheet title="Calendario automático" onClose={onClose} foot={<><button className="sc-btn ghost" onClick={onClose}>Cancelar</button><button className="sc-btn" onClick={go}>Generar {cnt} partidos</button></>}><div className="sc-form">
+    <p className="sc-note">Todos los equipos del torneo ({ids.length}) juegan contra todos. Después puedes ponerle fecha a cada partido o vincular su repetición.</p>
+    <Seg value={vuelta} onChange={setVuelta} options={[['0', 'Solo ida'], ['1', 'Ida y vuelta']]} />
+    {has && <p className="sc-note" style={{ color: 'var(--sc-acc)' }}>Ojo: este torneo ya tiene jornadas. Las nuevas se añaden a las que ya existen.</p>}</div></Sheet>;
 }
 function CompEditor({ model, comp, onClose }) {
   const [f, setF] = useState(comp || { name: '', type: 'liga', seasonId: '', teamIds: [] });
   const [confirm, confirmEl] = useConfirm();
+  const [nt, setNt] = useState('');
+  async function addTeam() { const n = nt.trim(); if (!n) return; const dup = model.teams.find((t) => t.name.trim().toLowerCase() === n.toLowerCase()); const t = dup || { id: db.uid('t'), name: n, color: '#3A78B5', own: false, createdAt: Date.now(), updatedAt: Date.now() }; if (!dup) await db.put('teams', t); setF((x) => ({ ...x, teamIds: x.teamIds.includes(t.id) ? x.teamIds : x.teamIds.concat([t.id]) })); setNt(''); }
   const toggle = (id) => setF((x) => ({ ...x, teamIds: x.teamIds.includes(id) ? x.teamIds.filter((t) => t !== id) : [...x.teamIds, id] }));
   async function save() { if (!f.name.trim()) { toast('Escribe un nombre'); return; } await db.put('competitions', { ...(comp || { id: db.uid('c'), createdAt: Date.now() }), name: f.name.trim(), type: f.type, seasonId: f.seasonId || null, teamIds: f.teamIds, updatedAt: Date.now() }); onClose(); }
   async function remove() { if (model.matches.some((m) => m.competitionId === comp.id) || model.fixtures.some((x) => x.competitionId === comp.id)) { toast('Tiene partidos o jornadas: no se puede eliminar'); return; } if (await confirm('¿Eliminar «' + comp.name + '»?', 'Eliminar')) { await db.del('competitions', comp.id); onClose(); } }
-  return <Sheet title={comp ? 'Editar competición' : 'Nueva competición'} onClose={onClose} foot={<><button className="sc-btn ghost" onClick={onClose}>Cancelar</button><button className="sc-btn" onClick={save}>Guardar</button></>}><div className="sc-form"><Input label="Nombre" value={f.name} onChange={(v) => setF({ ...f, name: v })} /><Select label="Tipo" value={f.type} onChange={(v) => setF({ ...f, type: v })} options={TYPES} /><Select label="Temporada" value={f.seasonId || ''} onChange={(v) => setF({ ...f, seasonId: v })} placeholder="Sin temporada" options={model.seasons.map((s) => [s.id, s.name])} />
-    <div className="sc-field"><span>Equipos participantes</span><div className="sc-chips">{model.teams.map((t) => <button key={t.id} className={'sc-chip' + (f.teamIds.includes(t.id) ? ' on' : '')} onClick={() => toggle(t.id)}>{t.name}</button>)}{!model.teams.length && <small>Crea equipos primero.</small>}</div></div>
+  return <Sheet title={comp ? 'Editar torneo' : 'Crear torneo'} onClose={onClose} foot={<><button className="sc-btn ghost" onClick={onClose}>Cancelar</button><button className="sc-btn" onClick={save}>Guardar</button></>}><div className="sc-form"><Input label="Nombre" value={f.name} onChange={(v) => setF({ ...f, name: v })} /><Select label="Tipo" value={f.type} onChange={(v) => setF({ ...f, type: v })} options={TYPES} /><Select label="Temporada" value={f.seasonId || ''} onChange={(v) => setF({ ...f, seasonId: v })} placeholder="Sin temporada" options={model.seasons.map((s) => [s.id, s.name])} />
+    <div className="sc-field"><span>Equipos participantes (toca para quitar o poner)</span><div className="sc-chips">{model.teams.map((t) => <button key={t.id} className={'sc-chip' + (f.teamIds.includes(t.id) ? ' on' : '')} onClick={() => toggle(t.id)}>{t.name}</button>)}{!model.teams.length && <small>Aún no hay equipos: escribe uno abajo.</small>}</div>
+      <div className="sc-addteam"><input placeholder="Añadir equipo escribiendo su nombre" value={nt} maxLength={30} onChange={(e) => setNt(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') addTeam(); }} /><button type="button" className="sc-btn small" onClick={addTeam}>+ Añadir</button></div></div>
     {comp && <button className="sc-btn small danger" onClick={remove}>Eliminar competición</button>}</div>{confirmEl}</Sheet>;
 }
 
-function FixturesTab({ model, nav }) {
-  const [comp, setComp] = useState(''); const [edit, setEdit] = useState(null); const [link, setLink] = useState(null);
+function FixturesTab({ model, nav, fixedComp }) {
+  const [comp0, setComp] = useState(''); const comp = fixedComp || comp0; const [edit, setEdit] = useState(null); const [link, setLink] = useState(null);
   const list = model.fixtures.filter((f) => !comp || f.competitionId === comp).slice().sort((a, b) => (+a.round || 0) - (+b.round || 0) || (a.date || 0) - (b.date || 0));
   // partidos analizados de esa competición que no están enlazados a una jornada
   const loose = model.matches.filter((m) => (!comp || m.competitionId === comp) && !m.fixtureId && (m.competitionId));
   // Vincular un partido analizado a una jornada en un toque (y crear la jornada desde un partido que no la tiene).
-  async function linkMatch(f, m) { await db.put('matches', { ...m.rec, fixtureId: f.id, competitionId: f.competitionId, round: String(f.round || ''), redTeamId: f.homeId, blueTeamId: f.awayId, seasonId: (model.competitions.find((c) => c.id === f.competitionId) || {}).seasonId || m.rec.seasonId || null, teamAuto: false }); setLink(null); toast('Partido vinculado a la jornada'); }
-  async function makeFixture(m) { if (!m.redTeamId || !m.blueTeamId || m.redTeamId === m.blueTeamId) { nav('matches', { matchId: m.id }); toast('Asigna primero los dos equipos del partido'); return; } const f = { id: db.uid('fx'), competitionId: m.competitionId, round: m.round || '', homeId: m.redTeamId, awayId: m.blueTeamId, date: m.date || null, homeGoals: '', awayGoals: '' }; await db.put('fixtures', f); await db.put('matches', { ...m.rec, fixtureId: f.id }); toast('Jornada creada con este partido'); }
+  async function linkMatch(f, m) { await db.put('matches', { ...m.rec, fixtureId: f.id, competitionId: f.competitionId, round: String(f.round || ''), redTeamId: f.homeId, blueTeamId: f.awayId, seasonId: (model.competitions.find((c) => c.id === f.competitionId) || {}).seasonId || m.rec.seasonId || null, teamAuto: false }); setLink(null); toast('Partido vinculado a la jornada'); nav('matches', { matchId: m.id }); }
+  async function makeFixture(m) { if (!m.redTeamId || !m.blueTeamId || m.redTeamId === m.blueTeamId) { nav('matches', { matchId: m.id }); toast('Asigna primero los dos equipos del partido'); return; } const f = { id: db.uid('fx'), competitionId: m.competitionId, round: m.round || '', homeId: m.redTeamId, awayId: m.blueTeamId, date: m.date || null, homeGoals: '', awayGoals: '' }; await db.put('fixtures', f); await db.put('matches', { ...m.rec, fixtureId: f.id }); toast('Jornada creada: te llevo al partido'); nav('matches', { matchId: m.id }); }
   const byRound = {}; list.forEach((f) => { const k = f.round || '—'; (byRound[k] = byRound[k] || []).push(f); });
   return <><Card title="Jornadas y resultados" right={<button className="sc-btn small" onClick={() => setEdit({})}>+ Programar</button>}>
-    <Select value={comp} onChange={setComp} placeholder="Todas las competiciones" options={model.competitions.map((c) => [c.id, c.name])} />
+    {!fixedComp && <Select value={comp} onChange={setComp} placeholder="Todas las competiciones" options={model.competitions.map((c) => [c.id, c.name])} />}
     {!list.length && !loose.length ? <Empty>Programa jornadas con dos equipos. Puedes escribir el resultado a mano o tocar «Vincular partido» en cada jornada.</Empty> : <>
       {Object.keys(byRound).map((r) => <div key={r}><h4>Jornada {r}</h4><ul className="sc-list">{byRound[r].map((f) => { const lm = model.matches.find((m) => m.fixtureId === f.id); const hg = lm ? lm.score[0] : f.homeGoals, ag = lm ? lm.score[1] : f.awayGoals; const has = hg !== '' && hg != null; return <li key={f.id} onClick={() => (lm ? nav('matches', { matchId: lm.id }) : setEdit(f))}><div className="mid"><b>{teamName(model, f.homeId)} {has ? hg + ' – ' + ag : 'vs'} {teamName(model, f.awayId)}</b><small>{(model.competitions.find((c) => c.id === f.competitionId) || {}).name || ''} · {f.date ? fmtDate(f.date) : 'sin fecha'} · {lm ? 'con repetición' : has ? 'resultado manual' : 'pendiente'}</small></div>{lm ? <span className="chev">›</span> : <button className="sc-btn small" onClick={(e) => { e.stopPropagation(); setLink(f); }}>Vincular partido</button>}</li>; })}</ul></div>)}
-      {loose.length > 0 && <><h4>Partidos analizados en la competición</h4><ul className="sc-list">{loose.map((m) => <li key={m.id} onClick={() => nav('matches', { matchId: m.id })}><div className="mid"><b>{teamName(model, m.redTeamId, 'Rojo')} {m.score[0]} – {m.score[1]} {teamName(model, m.blueTeamId, 'Azul')}</b><small>{m.round ? 'Jornada ' + m.round + ' · ' : ''}{fmtDate(m.date)}</small></div><button className="sc-btn small ghost" onClick={(e) => { e.stopPropagation(); makeFixture(m); }}>Crear jornada</button></li>)}</ul></>}</>}
+      {loose.length > 0 && <><h4>Partidos sin jornada <small className="sc-sub">· toca el partido para verlo</small></h4><ul className="sc-list sc-loose">{loose.map((m) => <li key={m.id} onClick={() => nav('matches', { matchId: m.id })}><div className="mid"><b>{teamName(model, m.redTeamId, 'Rojo')} {m.score[0]} – {m.score[1]} {teamName(model, m.blueTeamId, 'Azul')}</b><small>{m.round ? 'Jornada ' + m.round + ' · ' : ''}{fmtDate(m.date)}</small></div><button className="sc-btn small" onClick={(e) => { e.stopPropagation(); makeFixture(m); }}>+ Jornada</button></li>)}</ul></>}</>}
   </Card>{edit && <FixtureEditor model={model} fx={edit.id ? edit : null} defComp={comp} onClose={() => setEdit(null)} />}{link && <LinkSheet model={model} fx={link} onPick={(m) => linkMatch(link, m)} onClose={() => setLink(null)} />}</>;
 }
 function LinkSheet({ model, fx, onPick, onClose }) {
