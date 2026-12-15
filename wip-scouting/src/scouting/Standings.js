@@ -12,7 +12,7 @@ const sgn = (n) => (n > 0 ? '+' + n : String(n));
 export default function Standings({ model, nav }) {
   const withTable = model.competitions.filter((c) => c.imported && c.imported.rows && c.imported.rows.length);
   const [sel, setSel] = useState(''); const [imp, setImp] = useState(null); const [confirm, confirmEl] = useConfirm();
-  if (!model.competitions.length) return <div className="sc-view"><Card title="Clasificación"><Empty>Primero crea una liga en Equipo → Competiciones. Luego pega aquí su clasificación como texto.</Empty><button className="sc-btn" onClick={() => nav('teams', {})}>Ir a Equipo</button></Card></div>;
+  if (!model.competitions.length) return <div className="sc-view"><Card title="Clasificación"><Empty>Primero crea un torneo en la pestaña «Mis torneos». Luego pega aquí su clasificación como texto.</Empty><button className="sc-btn" onClick={() => nav('teams', {})}>Ir a Equipo</button></Card></div>;
   const comp = model.competitions.find((c) => c.id === sel) || withTable[0] || model.competitions[0];
   const t = comp.imported && comp.imported.rows && comp.imported.rows.length ? comp.imported : null;
   const me = norm(teamName(model, ownTeamId(model), ''));

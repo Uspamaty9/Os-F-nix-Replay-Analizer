@@ -557,3 +557,4 @@ svg .dn-big { fill: var(--sc-txt); font: 600 20px 'Oswald', sans-serif; } svg .d
 .sc-grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .sc-phasehead input, .sc-addteam input { background: var(--sc-card); color: var(--sc-txt); border: 1px solid var(--sc-line); border-radius: 10px; padding: 0 10px; height: 40px; font: 600 14px 'Poppins', sans-serif; outline: none; }
 .sc-phasehead input:focus, .sc-addteam input:focus { border-color: var(--sc-acc); }
+.sc-dangerzone { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--sc-line); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; } .sc-dangerzone small { color: var(--sc-mute); font-size: 12px; }

@@ -12,8 +12,7 @@ const { chromium } = require('playwright'); const assert = require('assert');
   });
   await page.evaluate(async () => { for (const m of await window.__db.all('matches')) await window.__db.put('matches', { ...m, competitionId: 'c1' }); });
   await page.reload(); await page.waitForSelector('.sc-root'); await page.waitForTimeout(1000);
-  await page.click('.sc-tabs button:nth-child(4)'); await page.waitForTimeout(300);
-  await page.click('button:has-text("Ligas/Torneos")'); await page.waitForTimeout(300);
+  await page.click('.sc-tabs button:nth-child(6)'); await page.waitForTimeout(300);
   const lst = await page.$eval('.sc-comps', (e) => e.innerText); console.log(lst.replace(/\n/g, ' | ')); assert.ok(!/equipos/.test(lst));
   await page.click('.sc-comps li'); await page.waitForTimeout(300); await page.screenshot({ path: 'shots/tor-tabla.png' });
   assert.ok(await page.locator('.sc-tabla').count(), 'tabla');
@@ -24,7 +23,7 @@ const { chromium } = require('playwright'); const assert = require('assert');
   const nfx = await page.evaluate(async () => (await window.__db.all('fixtures')).length); console.log('fixtures', nfx); assert.ok(nfx >= 1);
   await page.click('.sc-seg >> nth=1 >> button:has-text("Datos")'); await page.waitForTimeout(200); await page.screenshot({ path: 'shots/tor-datos.png' });
   await page.click('button:has-text("‹ Torneos")');
-  await page.click('button:has-text("Jornadas")'); await page.waitForTimeout(300); await page.screenshot({ path: 'shots/jornadas.png' });
+  await page.click('.sc-tabs button:nth-child(4)'); await page.waitForTimeout(300); await page.click('button:has-text("Jornadas")'); await page.waitForTimeout(300); await page.screenshot({ path: 'shots/jornadas.png' });
   const loose = await page.locator('.sc-loose li').count(); console.log('loose', loose);
   if (loose) { await page.click('.sc-loose li:first-child .mid'); await page.waitForTimeout(500); await page.screenshot({ path: 'shots/abre.png' }); assert.ok(await page.locator('.sc-bigscore').count(), 'abre el partido'); }
   await page.click('.sc-tabs button:nth-child(5)'); await page.waitForTimeout(600);

@@ -344,3 +344,9 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 - Empates en eliminatoria: en `FixtureEditor` aparece «Pasa el local/visitante» (`pen`) y `ganadorDe` lo usa.
 - Límite: el formato no se edita después de creado (solo nombre y equipos en «Editar»).
 - Tests: `tests/browser/run-ui5.js` (plantillas), `run-ui6.js` (constructor + generar fase 2).
+
+## v12: apartado «Torneos» y borrar torneos
+- El 4.º→6.º botón de la barra (antes «Clasif.») ahora es **Torneos**: «Mis torneos» (`CompsTab` exportado de Teams.js: lista, `+ Crear torneo`, `TorneoView`) y «Clasificación oficial» (`Standings` de siempre). Se quitó «Ligas/Torneos» de Equipo.
+- `deleteComp` (Teams.js): borra el torneo y sus jornadas SIEMPRE; los partidos/repeticiones se conservan (se les quita `competitionId`/`fixtureId`). Botón «Eliminar torneo» en Datos → Ajustes y en «Editar».
+- Aviso: `useLocal` fusiona objetos (`Object.assign`): no sirve para guardar un string suelto; usar `{ v: ... }`.
+- Tests actualizados (`run-ui3/5/6`, `run-copa`).
