@@ -5,7 +5,7 @@ import { PlayerEditor, Verified, atOf } from './Players';
 import StandingsImport, { ImportedTable } from './StandingsImport';
 import { LeagueMatches, LeagueScorers } from './LeagueExtras';
 import Matches from './Matches';
-import { tabla, estadisticas, goleadores, todosContraTodos } from './torneo';
+import { tabla, estadisticas, goleadores, todosContraTodos, ptsCfg, pow2, fxOfPhase, tablaDe, ganadorDe, faseCompleta, generarFase, clasificadosDe, KINDS, plantilla } from './torneo';
 import { toInputDate, standings, ownTeamId, teamName, fmtDate, fmtNum, ratingAverage } from './model';
 
 const TYPES = [['liga', 'Liga'], ['torneo', 'Torneo'], ['copa', 'Eliminación directa']];
@@ -131,27 +131,28 @@ function fxGoals(model, f) {
   const h = parseInt(f.homeGoals, 10), a = parseInt(f.awayGoals, 10); return isNaN(h) || isNaN(a) ? null : [h, a];
 }
 // Crea los cruces de una ronda emparejando los equipos en orden (un equipo sobrante pasa directo a la ronda siguiente)
-async function makeRound(pairs, compId, round) {
-  await db.putMany('fixtures', pairs.map((p) => ({ id: db.uid('f'), competitionId: compId, round: String(round), homeId: p[0], awayId: p[1], date: null, homeGoals: '', awayGoals: '', createdAt: Date.now(), updatedAt: Date.now() })));
+async function makeRound(pairs, compId, round, phaseId) {
+  await db.putMany('fixtures', pairs.map((p) => ({ id: db.uid('f'), competitionId: compId, round: String(round), ...(phaseId ? { phase: phaseId } : {}), homeId: p[0], awayId: p[1], date: null, homeGoals: '', awayGoals: '', createdAt: Date.now(), updatedAt: Date.now() })));
 }
 const pairUp = (ids) => { const out = []; for (let i = 0; i + 1 < ids.length; i += 2) out.push([ids[i], ids[i + 1]]); return out; };
-function Bracket({ model, compId }) {
-  const fx = model.fixtures.filter((f) => f.competitionId === compId && f.phase !== 'grupos'); const rounds = {}; const comp = model.competitions.find((c) => c.id === compId) || {};
+function Bracket({ model, compId, phase }) {
+  const fx = model.fixtures.filter((f) => f.competitionId === compId && (phase ? f.phase === phase.id : f.phase !== 'grupos')); const rounds = {}; const comp = model.competitions.find((c) => c.id === compId) || {};
   fx.forEach((f) => { const r = String(f.round || '—'); (rounds[r] = rounds[r] || []).push(f); });
   const keys = Object.keys(rounds).sort((a, b) => (parseFloat(a) || 0) - (parseFloat(b) || 0) || a.localeCompare(b));
+  if (!keys.length && phase) return <Empty small>Esta fase aún no tiene cruces.</Empty>;
   if (!keys.length) { const ids = (comp.teamIds || []).filter((i) => model.teamById.get(i)); return <><Empty small>Programa cruces en «Jornadas» (ronda 1, 2, 3…) o genera la primera ronda con los equipos de la competición.</Empty>{ids.length >= 2 && <button className="sc-btn small" onClick={async () => { await makeRound(pairUp(ids), compId, 1); toast('Ronda 1 creada'); }}>Generar ronda 1 ({Math.floor(ids.length / 2)} cruces)</button>}</>; }
   const lastKey = keys[keys.length - 1]; const lastFx = rounds[lastKey];
-  const winners = lastFx.map((f) => { const g = fxGoals(model, f); return g && g[0] !== g[1] ? (g[0] > g[1] ? f.homeId : f.awayId) : null; });
-  const byes = keys.length === 1 && comp.byes && comp.byes.length ? comp.byes : []; const nxt = byes.concat(winners); const canNext = winners.every(Boolean) && nxt.length >= 2 && nxt.length % 2 === 0;
+  const gof = (f) => fxGoals(model, f); const winners = lastFx.map((f) => ganadorDe(f, gof));
+  const pb = phase ? phase.byes : comp.byes; const byes = keys.length === 1 && pb && pb.length ? pb : []; const nxt = byes.concat(winners); const canNext = winners.every(Boolean) && nxt.length >= 2 && nxt.length % 2 === 0;
   const nextRound = (parseFloat(lastKey) || keys.length) + 1;
-  const last = keys[keys.length - 1]; let champ = null; if (rounds[last].length === 1 && !byes.length) { const g = fxGoals(model, rounds[last][0]); if (g && g[0] !== g[1]) champ = g[0] > g[1] ? rounds[last][0].homeId : rounds[last][0].awayId; }
+  const last = keys[keys.length - 1]; let champ = null; if (rounds[last].length === 1 && !byes.length) champ = ganadorDe(rounds[last][0], gof);
   return (
     <div className="sc-bracket sc-scrollx">
       {keys.map((k, i) => <div className="col" key={k}><h5>{i === keys.length - 1 && keys.length > 1 ? 'Final' : i === keys.length - 2 && keys.length > 2 ? 'Semifinales' : 'Ronda ' + k}</h5>
         {rounds[k].map((f) => { const g = fxGoals(model, f); const hw = g && g[0] > g[1], aw = g && g[1] > g[0]; return <div className="tie" key={f.id}><div className={hw ? 'win' : ''}><span>{teamName(model, f.homeId)}</span><b>{g ? g[0] : '–'}</b></div><div className={aw ? 'win' : ''}><span>{teamName(model, f.awayId)}</span><b>{g ? g[1] : '–'}</b></div></div>; })}
       </div>)}
       {champ && <div className="col"><h5>Campeón</h5><div className="tie champ"><div className="win"><span>🏆 {teamName(model, champ)}</span></div></div></div>}
-      {canNext && <div className="col"><h5>Siguiente</h5><button className="sc-btn small" onClick={async () => { await makeRound(pairUp(nxt), compId, nextRound); toast('Ronda ' + nextRound + ' creada con los ganadores'); }}>Avanzar ganadores</button></div>}
+      {canNext && <div className="col"><h5>Siguiente</h5><button className="sc-btn small" onClick={async () => { await makeRound(pairUp(nxt), compId, nextRound, phase && phase.id); toast('Ronda ' + nextRound + ' creada con los ganadores'); }}>Avanzar ganadores</button></div>}
     </div>
   );
 }
@@ -165,9 +166,9 @@ function CompsTab({ model, nav }) {
 }
 // Pantalla de un torneo: tabla de puntos, goleadores, partidos/jornadas (con calendario automático), datos y ajustes.
 function TorneoView({ model, comp, nav, onBack, onEdit }) {
-  const [tab, setTab] = useState(comp.format === 'copa' || comp.type === 'copa' ? 'cuadro' : 'tabla'); const isCup = comp.format === 'copa' || comp.type === 'copa'; const groups = comp.groups && comp.groups.length ? comp.groups : null; const [gen, setGen] = useState(false); const [imp, setImp] = useState(null);
+  const [tab, setTab] = useState(comp.phases ? 'fases' : comp.format === 'copa' || comp.type === 'copa' ? 'cuadro' : 'tabla'); const isCup = comp.format === 'copa' || comp.type === 'copa'; const groups = comp.groups && comp.groups.length ? comp.groups : null; const [gen, setGen] = useState(false); const [imp, setImp] = useState(null);
   const own = ownTeamId(model); const tb = tabla(model, comp); const gl = goleadores(model, comp); const es = estadisticas(model, comp);
-  const tabs = (isCup || groups ? [['cuadro', groups ? 'Eliminatoria' : 'Cuadro']] : []).concat([['tabla', 'Tabla'], ['gol', 'Goleadores'], ['fix', 'Partidos'], ['info', 'Datos']]);
+  const phased = !!comp.phases; const tabs = phased ? [['fases', 'Fases'], ['gol', 'Goleadores'], ['fix', 'Partidos'], ['info', 'Datos']] : (isCup || groups ? [['cuadro', groups ? 'Eliminatoria' : 'Cuadro']] : []).concat([['tabla', 'Tabla'], ['gol', 'Goleadores'], ['fix', 'Partidos'], ['info', 'Datos']]);
   async function genKO() {
     const q = comp.qualify || 2; const top = groups.map((g) => tabla(model, comp).filter((r) => g.teamIds.includes(r.teamId)).map((r) => r.teamId));
     const pairs = q === 1 ? pairUp(top.map((t) => t[0]).filter(Boolean)) : top.map((t, i) => [t[0], (top[(i + 1) % top.length] || [])[1]]).filter((p) => p[0] && p[1]);
@@ -178,12 +179,13 @@ function TorneoView({ model, comp, nav, onBack, onEdit }) {
   return <>
     <Card className="sc-torhead"><button className="sc-link" onClick={onBack}>‹ Torneos</button><div className="sc-torttl"><h3>{comp.name}</h3><small>{(TYPES.find((x) => x[0] === comp.type) || [0, 'Competición'])[1]}{comp.seasonId ? ' · ' + ((model.seasons.find((s) => s.id === comp.seasonId) || {}).name || '') : ''}</small></div><button className="sc-btn small ghost" onClick={onEdit}>Editar</button></Card>
     <div className="sc-scrollx"><Seg value={tab} onChange={setTab} options={tabs} /></div>
+    {tab === 'fases' && <FasesView model={model} comp={comp} />}
     {tab === 'cuadro' && <Card title={groups ? 'Fase final' : 'Cuadro'}>{groups && !model.fixtures.some((f) => f.competitionId === comp.id && f.phase !== 'grupos') && <><Empty small>Cuando termine la fase de grupos, genera los cruces con los mejores de cada grupo.</Empty><button className="sc-btn small" onClick={() => genKO()}>Generar eliminatoria con los clasificados</button></>}<Bracket model={model} compId={comp.id} /></Card>}
     {tab === 'tabla' && <Card title="Tabla de puntos" right={<span className="sc-sub">3 pts victoria · 1 empate</span>}>
       {!tb.length ? <Empty>Añade equipos al torneo (botón «Editar») y registra partidos para ver la tabla.</Empty> : groups ? groups.map((g) => <div key={g.name}><h4 className="sc-grph">Grupo {g.name}</h4><TablaPts rows={tb.filter((r) => g.teamIds.includes(r.teamId))} /></div>) : <TablaPts rows={tb} />}
       <p className="sc-note">Se calcula con los partidos grabados y los resultados escritos a mano de las jornadas de este torneo.</p></Card>}
     {tab === 'gol' && <Card title="Goleadores" right={<span className="sc-sub">partidos con repetición</span>}>{!gl.length ? <Empty>Aún no hay goles: vincula repeticiones a las jornadas del torneo.</Empty> : <ul className="sc-roster">{gl.slice(0, 15).map((x, i) => <li key={x.k}><span className="sc-rk">{i + 1}</span><div className="mid"><b>{x.nick}</b><small>{teamName(model, x.teamId, '')}{x.teamId ? ' · ' : ''}{x.a} {x.a === 1 ? 'asistencia' : 'asistencias'} · {x.pj} {x.pj === 1 ? 'partido' : 'partidos'}</small></div><div className="nt"><b>{x.g}</b><small>{x.g === 1 ? 'gol' : 'goles'}</small></div></li>)}</ul>}</Card>}
-    {tab === 'fix' && <>{!isCup && !groups && (comp.teamIds || []).length >= 2 && <button className="sc-btn ghost sc-wide" onClick={() => setGen(true)}>📅 Generar calendario automático</button>}<FixturesTab model={model} nav={nav} fixedComp={comp.id} /></>}
+    {tab === 'fix' && <>{!phased && !isCup && !groups && (comp.teamIds || []).length >= 2 && <button className="sc-btn ghost sc-wide" onClick={() => setGen(true)}>📅 Generar calendario automático</button>}<FixturesTab model={model} nav={nav} fixedComp={comp.id} /></>}
     {tab === 'info' && <>
       <Card title="Estadísticas del torneo">{!es.partidos ? <Empty small>Todavía no hay partidos jugados.</Empty> : <div className="sc-kpis small"><Kpi label="Partidos" value={es.partidos} /><Kpi label="Goles" value={es.goles} /><Kpi label="Goles por partido" value={fmtNum(es.promedio, 1)} /><Kpi label="Empates" value={es.empates} /></div>}
         {es.partidos > 0 && <ul className="sc-facts">{es.ataque && <li><span>Mejor ataque</span><b>{teamName(model, es.ataque.teamId)} · {es.ataque.gf} goles</b></li>}{es.defensa && <li><span>Mejor defensa</span><b>{teamName(model, es.defensa.teamId)} · {es.defensa.gc} en contra</b></li>}{es.goleada && <li><span>Mayor goleada</span><b>{teamName(model, es.goleada.teamId)} {es.goleada.gf} – {es.goleada.ga} {teamName(model, es.goleada.oppId)}</b></li>}</ul>}</Card>
@@ -194,35 +196,34 @@ function TorneoView({ model, comp, nav, onBack, onEdit }) {
   </>;
 }
 // Asistente «Crear torneo»: nombre → formato → equipos → resumen, y genera calendario o cruces automáticamente.
-const FORMATOS = [['liga', 'Liga', 'Todos contra todos. Gana quien más puntos junte.'], ['copa', 'Eliminación directa', 'Cruces por rondas hasta la final. Si pierdes, quedas fuera.'], ['grupos', 'Grupos + eliminatoria', 'Grupos todos contra todos y los mejores pasan a una fase final.']];
-const pow2 = (n) => { let p = 1; while (p < n) p *= 2; return p; };
+const PLANTILLAS = [['liga', 'Liga'], ['copa', 'Copa'], ['grupos', 'Grupos + final'], ['ligafinal', 'Liga + playoffs'], ['vacio', 'Desde cero']];
+// Valida la primera fase con los equipos elegidos y cuenta los partidos que saldrán
 function planTorneo(f) {
-  const ids = f.teamIds; const out = { fixtures: [], groups: null, byes: [], lines: [], ok: true, err: '' };
-  if (f.format === 'liga') {
-    if (ids.length < 2) { out.ok = false; out.err = 'Elige al menos 2 equipos'; return out; }
-    todosContraTodos(ids, f.vuelta === '1').forEach((rd, i) => rd.forEach((p) => out.fixtures.push({ round: String(i + 1), homeId: p[0], awayId: p[1] })));
-    out.lines.push(ids.length + ' equipos · ' + out.fixtures.length + ' partidos en ' + (new Set(out.fixtures.map((x) => x.round))).size + ' jornadas');
-  } else if (f.format === 'copa') {
-    if (ids.length < 2) { out.ok = false; out.err = 'Elige al menos 2 equipos'; return out; }
-    const nb = pow2(ids.length) - ids.length; out.byes = ids.slice(0, nb); const play = ids.slice(nb);
-    pairUp(play).forEach((p) => out.fixtures.push({ round: '1', homeId: p[0], awayId: p[1] }));
-    out.lines.push(ids.length + ' equipos · primera ronda: ' + out.fixtures.length + (out.fixtures.length === 1 ? ' cruce' : ' cruces'));
-    if (nb) out.lines.push(nb + (nb === 1 ? ' equipo pasa' : ' equipos pasan') + ' directo a la segunda ronda (los primeros de tu lista)');
-  } else {
-    const g = +f.ngroups; if (ids.length < g * 2) { out.ok = false; out.err = 'Necesitas al menos ' + g * 2 + ' equipos para ' + g + ' grupos'; return out; }
-    out.groups = Array.from({ length: g }, (_, i) => ({ name: String.fromCharCode(65 + i), teamIds: ids.filter((_, k) => k % g === i) }));
-    out.groups.forEach((gr) => todosContraTodos(gr.teamIds, f.vuelta === '1').forEach((rd, i) => rd.forEach((p) => out.fixtures.push({ round: String(i + 1), group: gr.name, phase: 'grupos', homeId: p[0], awayId: p[1] }))));
-    out.lines.push(g + ' grupos · ' + out.fixtures.length + ' partidos de grupo'); out.lines.push('Pasan ' + f.qualify + (f.qualify === '1' ? ' por grupo' : ' por grupo') + ' a la fase final');
-  }
+  const ids = f.teamIds; const ph = f.phases[0]; const out = { ok: true, err: '', first: null, lines: [] };
+  if (!f.phases.length) return { ok: false, err: 'Añade al menos una fase', lines: [] };
+  if (ids.length < 2) return { ok: false, err: 'Elige al menos 2 equipos', lines: [] };
+  if (ph.kind === 'grupos' && ids.length < 2 * (+ph.ngroups || 1)) return { ok: false, err: 'Con ' + ph.ngroups + ' grupos necesitas al menos ' + 2 * ph.ngroups + ' equipos', lines: [] };
+  out.first = generarFase(ph, ids);
+  f.phases.forEach((p, i) => {
+    let t = kindName(p.kind);
+    if (i === 0) { const n = out.first.fixtures.length; t += p.kind === 'manual' ? ' · tú programas los partidos' : ' · ' + n + (n === 1 ? ' partido' : ' partidos') + (p.kind === 'eliminatoria' && out.first.byes.length ? ' (' + out.first.byes.length + ' pasa(n) directo)' : '') + (p.kind === 'grupos' ? ' en ' + out.first.groups.length + ' grupos' : ''); }
+    else t += ' · se genera con los clasificados de la fase anterior';
+    out.lines.push([p.name, t]);
+  });
   return out;
 }
 function NuevoTorneo({ model, onClose, onCreated }) {
   const own = ownTeamId(model);
   const [step, setStep] = useState(0); const [nt, setNt] = useState(''); const [busy, setBusy] = useState(false);
-  const [f, setF] = useState({ name: '', seasonId: '', format: 'liga', vuelta: '0', ngroups: '2', qualify: '2', teamIds: own ? [own] : [] });
+  const [f, setF] = useState({ name: '', seasonId: '', phases: plantilla('liga'), pts: { w: 3, d: 1, l: 0 }, teamIds: own ? [own] : [] });
   const set = (p) => setF((x) => ({ ...x, ...p }));
   const plan = useMemo(() => planTorneo(f), [f]);
   const name = (id) => teamName(model, id);
+  const setPh = (i, p) => set({ phases: f.phases.map((x, k) => (k === i ? { ...x, ...p } : x)) });
+  const addPh = () => set({ phases: f.phases.concat([{ id: 'p' + (Date.now() % 100000), name: 'Fase ' + (f.phases.length + 1), kind: 'eliminatoria', vueltas: 1, ngroups: 2, perGroup: 2, extra: 0, top: 4, pair: 'seed' }]) });
+  const delPh = (i) => set({ phases: f.phases.filter((_, k) => k !== i) });
+  const movePh = (i, d) => { const a = f.phases.slice(); const j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; set({ phases: a }); };
+  const num = (v, lo, hi) => Math.max(lo, Math.min(hi, parseInt(v, 10) || lo));
   async function addTeam() {
     const parts = nt.split(',').map((x) => x.trim()).filter(Boolean); if (!parts.length) return; const add = [];
     for (const n of parts) { const dup = model.teams.find((t) => t.name.trim().toLowerCase() === n.toLowerCase()); const t = dup || { id: db.uid('t'), name: n, color: '#3A78B5', own: false, createdAt: Date.now(), updatedAt: Date.now() }; if (!dup) await db.put('teams', t); add.push(t.id); }
@@ -233,32 +234,85 @@ function NuevoTorneo({ model, onClose, onCreated }) {
   const move = (i, d) => { const a = f.teamIds.slice(); const j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; set({ teamIds: a }); };
   function next() {
     if (step === 0 && !f.name.trim()) { toast('Escribe el nombre del torneo'); return; }
+    if (step === 1 && !f.phases.length) { toast('Añade al menos una fase'); return; }
+    if (step === 1 && f.phases.some((p) => !p.name.trim())) { toast('Todas las fases necesitan nombre'); return; }
     if (step === 2 && !plan.ok) { toast(plan.err); return; }
     setStep(step + 1);
   }
   async function create() {
-    if (busy || !plan.ok) return; setBusy(true); const now = Date.now(); const id = db.uid('c');
-    await db.put('competitions', { id, name: f.name.trim(), type: f.format === 'liga' ? 'liga' : f.format === 'copa' ? 'copa' : 'torneo', format: f.format, seasonId: f.seasonId || null, teamIds: f.teamIds, groups: plan.groups, qualify: +f.qualify, byes: plan.byes, vuelta: f.vuelta === '1', createdAt: now, updatedAt: now });
-    await db.putMany('fixtures', plan.fixtures.map((x) => ({ id: db.uid('f'), competitionId: id, date: null, homeGoals: '', awayGoals: '', createdAt: now, updatedAt: now, ...x })));
+    if (busy || !plan.ok) return; setBusy(true); const now = Date.now(); const id = db.uid('c'); const g = plan.first;
+    const phases = f.phases.map((p, i) => (i === 0 ? { ...p, generated: true, teamIds: f.teamIds, groups: g.groups, byes: g.byes } : { ...p, generated: false }));
+    const one = f.phases.length === 1 ? f.phases[0].kind : null;
+    await db.put('competitions', { id, name: f.name.trim(), type: one === 'liga' ? 'liga' : one === 'eliminatoria' ? 'copa' : 'torneo', format: 'custom', phases, pts: { w: +f.pts.w, d: +f.pts.d, l: +f.pts.l }, seasonId: f.seasonId || null, teamIds: f.teamIds, createdAt: now, updatedAt: now });
+    await db.putMany('fixtures', g.fixtures.map((x) => ({ id: db.uid('f'), competitionId: id, date: null, homeGoals: '', awayGoals: '', createdAt: now, updatedAt: now, ...x })));
     toast('Torneo creado'); onCreated(id);
   }
-  const titles = ['Datos del torneo', 'Formato', 'Equipos', 'Resumen'];
+  const titles = ['Datos del torneo', 'Formato', 'Equipos', 'Resumen']; const last = f.phases.length - 1;
   return <Sheet title={'Crear torneo · ' + (step + 1) + '/4'} onClose={onClose} foot={<>{step > 0 ? <button className="sc-btn ghost" onClick={() => setStep(step - 1)}>Atrás</button> : <button className="sc-btn ghost" onClick={onClose}>Cancelar</button>}{step < 3 ? <button className="sc-btn" onClick={next}>Siguiente</button> : <button className="sc-btn" disabled={busy || !plan.ok} onClick={create}>Crear torneo</button>}</>}>
     <div className="sc-form"><div className="sc-steps">{titles.map((t, i) => <span key={t} className={i === step ? 'on' : i < step ? 'done' : ''}>{i + 1}</span>)}</div><h4 className="sc-stept">{titles[step]}</h4>
       {step === 0 && <><Input label="Nombre del torneo" value={f.name} onChange={(v) => set({ name: v })} placeholder="Ej. Copa Fénix" maxLength={40} /><Select label="Temporada (opcional)" value={f.seasonId} onChange={(v) => set({ seasonId: v })} placeholder="Sin temporada" options={model.seasons.map((x) => [x.id, x.name])} /></>}
-      {step === 1 && <><div className="sc-fmt">{FORMATOS.map(([k, t, d]) => <button type="button" key={k} className={'sc-fmtopt' + (f.format === k ? ' on' : '')} onClick={() => set({ format: k })}><b>{t}</b><small>{d}</small></button>)}</div>
-        {f.format !== 'copa' && <div className="sc-field"><span>Partidos entre cada pareja</span><Seg value={f.vuelta} onChange={(v) => set({ vuelta: v })} options={[['0', 'Solo ida'], ['1', 'Ida y vuelta']]} /></div>}
-        {f.format === 'grupos' && <><div className="sc-field"><span>Cantidad de grupos</span><Seg value={f.ngroups} onChange={(v) => set({ ngroups: v })} options={[['2', '2'], ['3', '3'], ['4', '4']]} /></div><div className="sc-field"><span>Clasifican por grupo</span><Seg value={f.qualify} onChange={(v) => set({ qualify: v })} options={[['1', 'El primero'], ['2', 'Los 2 primeros']]} /></div></>}</>}
-      {step === 2 && <><div className="sc-field"><span>Toca para elegir equipos ({f.teamIds.length})</span><div className="sc-chips">{model.teams.map((t) => <button type="button" key={t.id} className={'sc-chip' + (f.teamIds.includes(t.id) ? ' on' : '')} onClick={() => toggle(t.id)}>{t.name}</button>)}</div></div>
+      {step === 1 && <>
+        <div className="sc-field"><span>Empieza con una plantilla y cámbialo todo</span><div className="sc-chips">{PLANTILLAS.map(([k, t]) => <button type="button" key={k} className="sc-chip" onClick={() => set({ phases: plantilla(k) })}>{t}</button>)}</div></div>
+        {f.phases.map((p, i) => <div className="sc-phase" key={p.id}>
+          <div className="sc-phasehead"><span className="n">{i + 1}</span><input value={p.name} maxLength={30} onChange={(e) => setPh(i, { name: e.target.value })} aria-label="Nombre de la fase" /><button type="button" aria-label="Subir" onClick={() => movePh(i, -1)}>▲</button><button type="button" aria-label="Bajar" onClick={() => movePh(i, 1)}>▼</button><button type="button" aria-label="Quitar fase" onClick={() => delPh(i)}>×</button></div>
+          <Select label="Tipo de fase" value={p.kind} onChange={(v) => setPh(i, { kind: v })} options={KINDS} />
+          {(p.kind === 'liga' || p.kind === 'grupos') && <div className="sc-field"><span>Vueltas (cuántas veces se enfrentan)</span><Seg value={String(p.vueltas || 1)} onChange={(v) => setPh(i, { vueltas: +v })} options={[['1', '1 · ida'], ['2', '2 · ida y vuelta'], ['3', '3']]} /></div>}
+          {p.kind === 'grupos' && <div className="sc-grid2"><Input label="Cantidad de grupos" type="number" min="1" max="8" value={p.ngroups} onChange={(v) => setPh(i, { ngroups: num(v, 1, 8) })} />{i < last && <Input label="Pasan por grupo" type="number" min="1" max="8" value={p.perGroup} onChange={(v) => setPh(i, { perGroup: num(v, 1, 8) })} />}</div>}
+          {p.kind === 'grupos' && i < last && <Input label="Mejores restantes que también pasan (opcional)" type="number" min="0" max="8" value={p.extra} onChange={(v) => setPh(i, { extra: Math.max(0, parseInt(v, 10) || 0) })} />}
+          {p.kind === 'liga' && i < last && <Input label="Equipos que pasan a la siguiente fase" type="number" min="2" max="32" value={p.top} onChange={(v) => setPh(i, { top: num(v, 2, 32) })} />}
+          {p.kind === 'eliminatoria' && <div className="sc-field"><span>Cruces de la primera ronda</span><Seg value={p.pair || 'seed'} onChange={(v) => setPh(i, { pair: v })} options={[['seed', '1.º vs último'], ['orden', 'Como la lista']]} /></div>}
+          {p.kind === 'manual' && <p className="sc-note">Sin calendario automático: tú creas cada partido en «Partidos».</p>}
+        </div>)}
+        <button type="button" className="sc-btn ghost sc-wide" onClick={addPh}>+ Añadir fase</button>
+        <div className="sc-field"><span>Puntos por resultado</span><div className="sc-grid3"><Input label="Victoria" type="number" min="0" max="9" value={f.pts.w} onChange={(v) => set({ pts: { ...f.pts, w: num(v, 0, 9) } })} /><Input label="Empate" type="number" min="0" max="9" value={f.pts.d} onChange={(v) => set({ pts: { ...f.pts, d: num(v, 0, 9) } })} /><Input label="Derrota" type="number" min="0" max="9" value={f.pts.l} onChange={(v) => set({ pts: { ...f.pts, l: num(v, 0, 9) } })} /></div></div></>}
+      {step === 2 && <><div className="sc-field"><span>Toca para elegir equipos ({f.teamIds.length}) · puede ser cualquier cantidad, también impar</span><div className="sc-chips">{model.teams.map((t) => <button type="button" key={t.id} className={'sc-chip' + (f.teamIds.includes(t.id) ? ' on' : '')} onClick={() => toggle(t.id)}>{t.name}</button>)}</div></div>
         <div className="sc-field"><span>Escribe equipos nuevos (separa con comas)</span><div className="sc-addteam"><input placeholder="Ej. Los Titanes, Fénix B" value={nt} maxLength={120} onChange={(e) => setNt(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') addTeam(); }} /><button type="button" className="sc-btn small" onClick={addTeam}>+ Añadir</button></div></div>
-        {f.teamIds.length > 1 && <div className="sc-field"><div className="sc-row between"><span>Orden{f.format === 'liga' ? '' : f.format === 'copa' ? ' (cruces 1.º vs 2.º, 3.º vs 4.º…)' : ' (se reparten en los grupos)'}</span><button type="button" className="sc-btn small ghost" onClick={sort}>🎲 Sortear</button></div>
+        {f.teamIds.length > 1 && <div className="sc-field"><div className="sc-row between"><span>Orden = semillas (1.º es el mejor)</span><button type="button" className="sc-btn small ghost" onClick={sort}>🎲 Sortear</button></div>
           <ol className="sc-order">{f.teamIds.map((id, i) => <li key={id}><span>{i + 1}</span><b>{name(id)}</b><button type="button" aria-label="Subir" onClick={() => move(i, -1)}>▲</button><button type="button" aria-label="Bajar" onClick={() => move(i, 1)}>▼</button><button type="button" aria-label="Quitar" onClick={() => toggle(id)}>×</button></li>)}</ol></div>}</>}
-      {step === 3 && <><Card title={f.name}><ul className="sc-facts"><li><span>Formato</span><b>{(FORMATOS.find((x) => x[0] === f.format) || [])[1]}{f.format !== 'copa' ? (f.vuelta === '1' ? ' · ida y vuelta' : ' · solo ida') : ''}</b></li>{plan.lines.map((l) => <li key={l}><span>{l}</span></li>)}</ul></Card>
-        {plan.groups && plan.groups.map((g) => <div key={g.name} className="sc-field"><span>Grupo {g.name}</span><div className="sc-chips">{g.teamIds.map((i) => <span key={i} className="sc-chip on">{name(i)}</span>)}</div></div>)}
-        {f.format === 'copa' && plan.fixtures.length > 0 && <div className="sc-field"><span>Primera ronda</span><ul className="sc-facts">{plan.fixtures.map((x, i) => <li key={i}><b>{name(x.homeId)}</b><span>vs</span><b>{name(x.awayId)}</b></li>)}</ul></div>}
-        {!plan.ok && <p className="sc-note" style={{ color: 'var(--sc-acc)' }}>{plan.err}. Vuelve a «Equipos».</p>}
-        <p className="sc-note">Al crearlo se genera el calendario solo. Después le pones fecha a cada partido o vinculas su repetición; la tabla, los goleadores y las estadísticas se llenan solos.</p></>}
+      {step === 3 && <><Card title={f.name}><ul className="sc-facts">{(plan.lines || []).map(([t, d], i) => <li key={i}><span><b>{i + 1}. {t}</b><br />{d}</span></li>)}<li><span>Equipos</span><b>{f.teamIds.length}</b></li><li><span>Puntos</span><b>{f.pts.w} · {f.pts.d} · {f.pts.l}</b></li></ul></Card>
+        {plan.first && plan.first.groups && plan.first.groups.map((g) => <div key={g.name} className="sc-field"><span>Grupo {g.name}</span><div className="sc-chips">{g.teamIds.map((i) => <span key={i} className="sc-chip on">{name(i)}</span>)}</div></div>)}
+        {plan.first && f.phases[0].kind === 'eliminatoria' && plan.first.fixtures.length > 0 && <div className="sc-field"><span>Primera ronda</span><ul className="sc-facts">{plan.first.fixtures.map((x, i) => <li key={i}><b>{name(x.homeId)}</b><span>vs</span><b>{name(x.awayId)}</b></li>)}</ul></div>}
+        {!plan.ok && <p className="sc-note" style={{ color: 'var(--sc-acc)' }}>{plan.err}. Vuelve atrás para corregirlo.</p>}
+        <p className="sc-note">Las fases siguientes se generan solas, con un botón, cuando termine la anterior. Con equipos impares: en liga y grupos uno descansa cada jornada, y en eliminación los primeros de la lista pasan directo.</p></>}
     </div></Sheet>;
+}
+function TablaPts({ model, rows }) {
+  const own = ownTeamId(model);
+  return <div className="sc-scrollx"><table className="sc-tabla"><thead><tr><th>#</th><th className="l">Equipo</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>GF</th><th>GC</th><th>DG</th><th>Pts</th></tr></thead><tbody>{rows.map((r, i) => <tr key={r.teamId} className={r.teamId === own ? 'me' : ''}><td>{i + 1}</td><td className="l">{teamName(model, r.teamId)}</td><td>{r.pj}</td><td>{r.g}</td><td>{r.e}</td><td>{r.p}</td><td>{r.gf}</td><td>{r.gc}</td><td>{r.gf - r.gc > 0 ? '+' : ''}{r.gf - r.gc}</td><td className="pts">{r.pts}</td></tr>)}</tbody></table></div>;
+}
+const kindName = (k) => (KINDS.find((x) => x[0] === k) || [0, k])[1];
+function advanceText(ph, next) {
+  if (!next) return '';
+  if (ph.kind === 'grupos') return 'Pasan ' + (ph.perGroup || 1) + ' por grupo' + (+ph.extra ? ' + los ' + ph.extra + ' mejores restantes' : '') + ' a «' + next.name + '»';
+  if (ph.kind === 'eliminatoria') return 'Los ganadores pasan a «' + next.name + '»';
+  return 'Pasan los ' + (ph.top || 'mejores') + ' primeros a «' + next.name + '»';
+}
+// Fases de un torneo con formato libre: cada fase tiene su tabla o cuadro, y las siguientes se generan con los clasificados.
+function FasesView({ model, comp }) {
+  const phases = comp.phases; const [pi, setPi] = useState(0); const [confirm, confirmEl] = useConfirm();
+  const idx = Math.min(pi, phases.length - 1); const ph = phases[idx]; const prev = phases[idx - 1]; const next = phases[idx + 1];
+  const goalsOf = (f) => fxGoals(model, f); const pts = ptsCfg(comp); const nameOf = (id) => teamName(model, id);
+  const fxs = fxOfPhase(comp, ph, model.fixtures); const played = fxs.filter(goalsOf).length;
+  async function gen() {
+    const pfx = fxOfPhase(comp, prev, model.fixtures);
+    if (!prev.generated) { toast('Primero genera «' + prev.name + '»'); return; }
+    const seeds = clasificadosDe(prev, pfx, goalsOf, pts, nameOf);
+    if (seeds.length < 2) { toast('Aún no hay equipos clasificados de «' + prev.name + '»: registra sus resultados'); return; }
+    if (!faseCompleta(pfx, goalsOf) && !(await confirm('«' + prev.name + '» no ha terminado. ¿Generar «' + ph.name + '» con la clasificación de ahora?', 'Generar'))) return;
+    const g = generarFase(ph, seeds); const now = Date.now();
+    await db.putMany('fixtures', g.fixtures.map((x) => ({ id: db.uid('f'), competitionId: comp.id, date: null, homeGoals: '', awayGoals: '', createdAt: now, updatedAt: now, ...x })));
+    await db.put('competitions', { ...comp, phases: phases.map((p) => (p.id === ph.id ? { ...p, generated: true, teamIds: seeds, groups: g.groups, byes: g.byes } : p)), updatedAt: now });
+    toast('«' + ph.name + '» generada con ' + seeds.length + ' equipos');
+  }
+  return <>
+    <div className="sc-scrollx"><Seg value={String(idx)} onChange={(v) => setPi(+v)} options={phases.map((p, i) => [String(i), (p.generated ? '' : '🔒 ') + p.name])} /></div>
+    <Card title={ph.name} right={<span className="sc-sub">{kindName(ph.kind)}</span>}>
+      {!ph.generated ? <><Empty small>{idx === 0 ? 'Esta fase no tiene partidos.' : 'Esta fase se genera con los clasificados de «' + prev.name + '».'}</Empty>{idx > 0 && <button className="sc-btn sc-wide" onClick={gen}>Generar «{ph.name}»</button>}{idx > 0 && <p className="sc-note">{advanceText(prev, ph)}</p>}</> : <>
+        <p className="sc-note">{played} de {fxs.length} partidos jugados{ph.kind === 'eliminatoria' && ph.byes && ph.byes.length ? ' · pasan directo: ' + ph.byes.map(nameOf).join(', ') : ''}</p>
+        {ph.kind === 'eliminatoria' ? <Bracket model={model} compId={comp.id} phase={ph} /> : ph.kind === 'grupos' && ph.groups ? ph.groups.map((g) => <div key={g.name}><h4 className="sc-grph">Grupo {g.name}</h4><TablaPts model={model} rows={tablaDe(fxs.filter((f) => f.group === g.name), g.teamIds, goalsOf, pts, nameOf)} /></div>) : <TablaPts model={model} rows={tablaDe(fxs, ph.teamIds && ph.teamIds.length ? ph.teamIds : comp.teamIds || [], goalsOf, pts, nameOf)} />}
+        {ph.kind === 'manual' && <p className="sc-note">En «Partidos» toca «+ Programar» para crear los partidos de esta fase.</p>}
+        {next && <p className="sc-note" style={{ color: 'var(--sc-acc)' }}>{advanceText(ph, next)}. Se genera en la pestaña de esa fase.</p>}</>}
+      <p className="sc-note">Puntos: victoria {pts.w} · empate {pts.d} · derrota {pts.l}</p></Card>{confirmEl}</>;
 }
 
 function GenSheet({ model, comp, onClose }) {
@@ -325,7 +379,7 @@ function TeamPick({ label, value, onChange, teams, own }) {
 }
 function FixtureEditor({ model, fx, defComp, onClose }) {
   const own = ownTeamId(model);
-  const [f, setF] = useState(fx || { competitionId: defComp || '', round: '', homeId: '', awayId: '', date: null, homeGoals: '', awayGoals: '' });
+  const [f, setF] = useState(fx || { competitionId: defComp || '', round: '', homeId: '', awayId: '', date: null, homeGoals: '', awayGoals: '', pen: '' });
   const [hn, setHn] = useState(fx ? teamName(model, fx.homeId, '') : (own ? teamName(model, own, '') : ''));
   const [an, setAn] = useState(fx ? teamName(model, fx.awayId, '') : '');
   const [confirm, confirmEl] = useConfirm(); const c = model.competitions.find((x) => x.id === f.competitionId);
@@ -343,7 +397,7 @@ function FixtureEditor({ model, fx, defComp, onClose }) {
     if (!f.competitionId || !h || !a) { toast('Elige la competición y escribe los dos equipos'); return; }
     if (h.toLowerCase() === a.toLowerCase()) { toast('Los dos equipos deben ser distintos'); return; }
     let comp = c; let th, ta; [th, comp] = await resolve(h, comp); [ta, comp] = await resolve(a, comp);
-    await db.put('fixtures', { ...(fx || { id: db.uid('f'), createdAt: Date.now() }), competitionId: f.competitionId, round: f.round, homeId: th.id, awayId: ta.id, date: f.date, homeGoals: f.homeGoals === '' || f.homeGoals == null ? null : +f.homeGoals, awayGoals: f.awayGoals === '' || f.awayGoals == null ? null : +f.awayGoals, updatedAt: Date.now() }); onClose();
+    await db.put('fixtures', { ...(fx || { id: db.uid('f'), createdAt: Date.now() }), competitionId: f.competitionId, round: f.round, homeId: th.id, awayId: ta.id, date: f.date, homeGoals: f.homeGoals === '' || f.homeGoals == null ? null : +f.homeGoals, awayGoals: f.awayGoals === '' || f.awayGoals == null ? null : +f.awayGoals, pen: f.pen || '', updatedAt: Date.now() }); onClose();
   }
   async function remove() { if (model.matches.some((m) => m.fixtureId === fx.id)) { toast('Tiene una repetición vinculada'); return; } if (await confirm('¿Eliminar esta jornada?', 'Eliminar')) { await db.del('fixtures', fx.id); onClose(); } }
   return <Sheet title={fx ? 'Editar jornada' : 'Programar jornada'} onClose={onClose} foot={<><button className="sc-btn ghost" onClick={onClose}>Cancelar</button><button className="sc-btn" onClick={save}>Guardar</button></>}><div className="sc-form sc-fixform">
@@ -357,6 +411,7 @@ function FixtureEditor({ model, fx, defComp, onClose }) {
     </div>
     <Input label="Fecha" type="date" value={f.date ? toInputDate(f.date) : ''} onChange={(v) => setF({ ...f, date: v ? new Date(v + 'T12:00:00').getTime() : null })} />
     <div className="sc-grid2"><Input label="Goles local (opcional)" type="number" min="0" value={f.homeGoals == null ? '' : f.homeGoals} onChange={(v) => setF({ ...f, homeGoals: v })} /><Input label="Goles visitante" type="number" min="0" value={f.awayGoals == null ? '' : f.awayGoals} onChange={(v) => setF({ ...f, awayGoals: v })} /></div>
+    {f.homeGoals !== '' && f.homeGoals != null && String(f.homeGoals) === String(f.awayGoals) && <div className="sc-field"><span>Si es eliminatoria y empataron</span><Seg value={f.pen || ''} onChange={(v) => setF({ ...f, pen: v })} options={[['', 'Sin definir'], ['H', 'Pasa el local'], ['A', 'Pasa el visitante']]} /></div>}
     <p className="sc-note">Si más tarde vinculas una repetición a esta jornada, el resultado saldrá de la repetición y este se ignorará.</p>
     {fx && <button className="sc-btn small danger" onClick={remove}>Eliminar jornada</button>}</div>{confirmEl}</Sheet>;
 }

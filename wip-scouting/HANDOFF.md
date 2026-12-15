@@ -337,3 +337,10 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 - Equipos nuevos se escriben (separados por coma) y se crean al vuelo; orden manual o 🎲 sorteo (define cruces y reparto en grupos).
 - Tabla por grupo en `TorneoView`; jornadas muestran «Grupo A · Jornada n». `CompEditor` queda solo para editar.
 - Test: `tests/browser/run-ui5.js`.
+
+## v11: formato de torneo libre por fases
+- `torneo.js`: `generarFase`, `clasificadosDe`, `tablaDe`, `ganadorDe`, `plantilla`, `KINDS`, `ptsCfg`. `comp.phases = [{id,name,kind(liga|grupos|eliminatoria|manual),vueltas,ngroups,perGroup,extra,top,pair,teamIds,groups,byes,generated}]`, `comp.pts={w,d,l}`; fixtures llevan `phase` (+`group`). Equipos impares: liga/grupos descansan (círculo), eliminación con `byes` a los primeros semillas.
+- `Teams.js`: el asistente (`NuevoTorneo`) ahora es un constructor de fases con plantillas editables y puntos propios; `FasesView` muestra cada fase (tabla / grupos / `Bracket` con `phase`) y genera la siguiente con los clasificados. Torneos de v10 (sin `phases`) siguen con la vista anterior.
+- Empates en eliminatoria: en `FixtureEditor` aparece «Pasa el local/visitante» (`pen`) y `ganadorDe` lo usa.
+- Límite: el formato no se edita después de creado (solo nombre y equipos en «Editar»).
+- Tests: `tests/browser/run-ui5.js` (plantillas), `run-ui6.js` (constructor + generar fase 2).
