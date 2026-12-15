@@ -542,3 +542,12 @@ svg .dn-big { fill: var(--sc-txt); font: 600 20px 'Oswald', sans-serif; } svg .d
 .sc-tapnote { padding: 10px 12px; border-radius: 12px; background: var(--sc-soft); }
 .sc-ver { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font: 700 10px 'Poppins', sans-serif; letter-spacing: .02em; color: #9be3ab; background: rgba(89,185,107,.16); border: 1px solid rgba(89,185,107,.4); vertical-align: middle; white-space: nowrap; }
 .sc-at { color: #8ea2ff; font-weight: 600; } .sc-at span { color: var(--sc-mute); font-weight: 400; }
+
+/* asistente de torneo */
+.sc-steps { display: flex; gap: 8px; } .sc-steps span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 700 13px 'Poppins', sans-serif; background: var(--sc-soft); color: var(--sc-mute); border: 1px solid var(--sc-line); } .sc-steps span.on { background: var(--sc-acc); color: #1a1405; border-color: var(--sc-acc); } .sc-steps span.done { color: var(--sc-acc); border-color: var(--sc-acc); }
+.sc-stept { margin: 0; font: 700 17px 'Oswald', 'Poppins', sans-serif; text-transform: uppercase; letter-spacing: .04em; }
+.sc-fmt { display: flex; flex-direction: column; gap: 10px; }
+.sc-fmtopt { appearance: none; text-align: left; display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 16px; border: 1px solid var(--sc-line); background: var(--sc-soft); color: var(--sc-txt); font-family: inherit; cursor: pointer; } .sc-fmtopt b { font-size: 15px; } .sc-fmtopt small { color: var(--sc-mute); font-size: 12.5px; line-height: 1.35; } .sc-fmtopt.on { border-color: var(--sc-acc); background: rgba(200,154,61,.12); }
+.sc-order { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; } .sc-order li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 12px; background: var(--sc-soft); border: 1px solid var(--sc-line); } .sc-order li span { width: 22px; text-align: center; color: var(--sc-mute); font-weight: 700; } .sc-order li b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; } .sc-order li button { appearance: none; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--sc-line); background: transparent; color: var(--sc-txt); cursor: pointer; }
+.sc-row.between { justify-content: space-between; align-items: center; }
+.sc-grph { margin: 14px 0 6px; color: var(--sc-acc); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }

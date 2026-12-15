@@ -331,3 +331,9 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ### pizarra82 (Claude A)
 - Sello Verificado y @usuario también en la plantilla (Teams.js, roster del equipo y lista Plantilla); Verified/atOf exportados desde Players.js.
+
+## v10: asistente «Crear torneo»
+- `Teams.js` `NuevoTorneo` (4 pasos: datos → formato → equipos → resumen) + `planTorneo` (puro). Formatos: Liga (ida / ida y vuelta), Eliminación directa (con pase directo si no son potencia de 2: `comp.byes`; `Bracket` los suma al avanzar) y Grupos + eliminatoria (`comp.groups`, fixtures con `group`/`phase:'grupos'`; la fase final se genera desde la pestaña «Eliminatoria» con los mejores de cada grupo, fixtures `phase:'ko'`).
+- Equipos nuevos se escriben (separados por coma) y se crean al vuelo; orden manual o 🎲 sorteo (define cruces y reparto en grupos).
+- Tabla por grupo en `TorneoView`; jornadas muestran «Grupo A · Jornada n». `CompEditor` queda solo para editar.
+- Test: `tests/browser/run-ui5.js`.
