@@ -437,7 +437,7 @@ svg .dn-big { fill: var(--sc-txt); font: 600 20px 'Oswald', sans-serif; } svg .d
 
 /* Pases estilo Spike + Química */
 .sp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.sp-row { display: grid; grid-template-columns: minmax(0, 1.4fr) auto minmax(26px, 0.7fr) 36px 74px; align-items: center; gap: 8px; padding: 9px 2px; border-top: 1px solid var(--sc-line); font-size: 13px; }
+.sp-row { display: grid; grid-template-columns: minmax(0, 1.4fr) auto minmax(22px, 0.5fr) 36px 92px; align-items: center; gap: 8px; padding: 9px 2px; border-top: 1px solid var(--sc-line); font-size: 13px; }
 .sp-row:first-child { border-top: 0; } .sp-row.head { font-weight: 700; }
 .sp-row .nm { overflow-wrap: anywhere; line-height: 1.2; } .sp-row .ct b { font-weight: 700; } .sp-row .ct i { font-style: normal; color: var(--sc-mute); font-size: 11px; }
 .sp-row .bar { height: 4px; border-radius: 3px; background: var(--sc-line, rgba(255,255,255,.1)); overflow: hidden; } .sp-row .bar u { display: block; height: 100%; background: var(--sc-acc); }

@@ -15,12 +15,12 @@ export function SpikePassList({ net }) {
       <span className="ct"><b>{r.ok}</b><i>/{r.all}</i></span>
       <span className="bar"><u style={{ width: Math.round(p * 100) + '%' }} /></span>
       <span className="pc">{pct(p)}</span>
-      {!head && r.key > 0 ? <span className="tag">★ {r.key} a tiro</span> : <span className="tag none" />}
+      {!head && r.key > 0 ? <span className="tag">{r.key} {r.key === 1 ? 'pase clave' : 'pases clave'}</span> : <span className="tag none" />}
     </li>); };
   return (
     <Card title="Pases por jugador" right={<span className="sc-sub">{ok} / {all} · precisión {pct(all ? ok / all : null)}</span>}>
       <ul className="sp-list">{row({ nick: 'Todo el equipo', ok, all, key: 0 }, true)}{rows.map((r) => row(r))}</ul>
-      <Hint>Completados / intentados. «★ n a tiro» = pases que acabaron en tiro o gol.</Hint>
+      <Hint>Completados / intentados. «Pases clave» = pases que acabaron en tiro o gol; el número es cuántos.</Hint>
     </Card>
   );
 }

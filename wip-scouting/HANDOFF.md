@@ -320,3 +320,5 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 - Red de pases: 1 toque = pases que da; 2 = pases que recibe; 3 = quitar (`mode` en `NetworkGraph`). «CLAVE n» → «★ n a tiro».
 - Notas: ≥9 azul, <5 rojo (Matches y Integrantes). `.sc-selbar` ahora es rejilla de 3 columnas con nombres completos.
 - Test: `tests/browser/run-ui3.js` (torneo, jornadas, red).
+
+- v9b: la etiqueta de pases a tiro/gol dice «N pase(s) clave» (SpikePases.js).
