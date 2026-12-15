@@ -21,13 +21,8 @@ class Boundary extends React.Component {
   render() { return this.state.err ? <div className="sc-card"><div className="sc-empty">Algo falló al mostrar esta sección. Tus datos están a salvo. <small>{String(this.state.err.message || this.state.err)}</small></div></div> : this.props.children; }
 }
 
-const TABS = [['dash', 'Panel', 'M4 20V10M10 20V4M16 20v-7M22 20H2'], ['players', 'Jugadores', 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0'], ['scouting', 'Scouting', 'M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6L12 16.8 6.6 19.6l1.2-6L3.3 9.4l6.1-.8z'], ['matches', 'Equipo', 'M12 4.6a3.2 3.2 0 100 6.4 3.2 3.2 0 000-6.4zM6.2 20v-1.4a5.8 5.8 0 0111.6 0V20zM5.2 8.4a2.4 2.4 0 100 4.8M2 18.6v-.6a3.6 3.6 0 013.4-3.6M18.8 8.4a2.4 2.4 0 110 4.8M22 18.6v-.6a3.6 3.6 0 00-3.4-3.6'], ['network', 'Red', 'M12 3a2.4 2.4 0 100 4.8A2.4 2.4 0 0012 3zM5.5 15.2a2.4 2.4 0 100 4.8 2.4 2.4 0 000-4.8zM18.5 15.2a2.4 2.4 0 100 4.8 2.4 2.4 0 000-4.8zM10.9 7.5L6.6 13.2M13.1 7.5l4.3 5.7M8.1 17.6h7.8'], ['standings', 'Torneos', 'M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3'], ['more', 'Más', 'M5 12h.01M12 12h.01M19 12h.01']];
-// Apartado propio «Torneos»: crear y llevar torneos, y la clasificación oficial pegada como texto.
-function TorneosTab({ model, nav, Standings }) {
-  const [st, setSt] = useLocal('sc.torneosTab', { v: 't' }); const v = st.v === 'c' ? 'c' : 't'; const setV = (x) => setSt({ v: x });
-  return <div className="sc-view"><Seg value={v} onChange={setV} options={[['t', 'Mis torneos'], ['c', 'Clasificación oficial']]} />{v === 't' ? <CompsTab model={model} nav={nav} /> : <Standings model={model} nav={nav} />}</div>;
-}
-const MORE = ['more', 'reports', 'trash', 'pending', 'backup', 'explore', 'cloud']; // pantallas dentro de «Más»
+const TABS = [['dash', 'Panel', 'M4 20V10M10 20V4M16 20v-7M22 20H2'], ['players', 'Jugadores', 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0'], ['scouting', 'Scouting', 'M12 3l2.6 5.6 6.1.8-4.5 4.2 1.2 6L12 16.8 6.6 19.6l1.2-6L3.3 9.4l6.1-.8z'], ['matches', 'Equipo', 'M12 4.6a3.2 3.2 0 100 6.4 3.2 3.2 0 000-6.4zM6.2 20v-1.4a5.8 5.8 0 0111.6 0V20zM5.2 8.4a2.4 2.4 0 100 4.8M2 18.6v-.6a3.6 3.6 0 013.4-3.6M18.8 8.4a2.4 2.4 0 110 4.8M22 18.6v-.6a3.6 3.6 0 00-3.4-3.6'], ['network', 'Red', 'M12 3a2.4 2.4 0 100 4.8A2.4 2.4 0 0012 3zM5.5 15.2a2.4 2.4 0 100 4.8 2.4 2.4 0 000-4.8zM18.5 15.2a2.4 2.4 0 100 4.8 2.4 2.4 0 000-4.8zM10.9 7.5L6.6 13.2M13.1 7.5l4.3 5.7M8.1 17.6h7.8'], ['standings', 'Ligas', 'M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3'], ['more', 'Más', 'M5 12h.01M12 12h.01M19 12h.01']];
+const MORE = ['more', 'torneos', 'reports', 'trash', 'pending', 'backup', 'explore', 'cloud']; // pantallas dentro de «Más»
 
 export default function ScoutingApp({ onClose, openReplay, initial }) {
   const { model, error } = useModel();
@@ -61,7 +56,7 @@ export default function ScoutingApp({ onClose, openReplay, initial }) {
   const view = model ? applyFilters(model, f) : null;
   const active = Object.values(f).filter(Boolean).length;
   const set = (k) => (v) => setFilters({ ...f, [k]: v });
-  const showFilters = !['teams', 'reports', 'more', 'trash', 'pending', 'backup', 'explore', 'standings'].includes(tab);
+  const showFilters = !['torneos', 'teams', 'reports', 'more', 'trash', 'pending', 'backup', 'explore', 'standings'].includes(tab);
   return (
     <div className="sc-root sc-overlay-full" role="dialog" aria-label="Centro de análisis">
       <header className="sc-top">
@@ -92,7 +87,8 @@ export default function ScoutingApp({ onClose, openReplay, initial }) {
             {tab === 'cloud' && <Cloud />}
             {tab === 'explore' && <Explore model={model} />}
             {tab === 'pending' && <Pending model={model} openReplay={open} />}
-            {tab === 'standings' && <TorneosTab model={model} nav={nav} Standings={Standings} />}
+            {tab === 'standings' && <Standings model={model} nav={nav} />}
+            {tab === 'torneos' && <div className="sc-view"><CompsTab model={model} nav={nav} /></div>}
             {tab === 'backup' && <Backup />}
             {tab === 'network' && <Network model={model} view={view} filters={f} nav={nav} params={params} />}
             {tab === 'teams' && <Teams key="t" initial="roster" model={model} view={view} nav={nav} params={params} openReplay={open} />}

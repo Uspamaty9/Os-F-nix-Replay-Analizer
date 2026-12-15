@@ -350,3 +350,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 - `deleteComp` (Teams.js): borra el torneo y sus jornadas SIEMPRE; los partidos/repeticiones se conservan (se les quita `competitionId`/`fixtureId`). Botón «Eliminar torneo» en Datos → Ajustes y en «Editar».
 - Aviso: `useLocal` fusiona objetos (`Object.assign`): no sirve para guardar un string suelto; usar `{ v: ... }`.
 - Tests actualizados (`run-ui3/5/6`, `run-copa`).
+
+## v12b: «Ligas» en la barra, «Torneos» dentro de Más
+- El botón de la barra (`standings`) se llama **Ligas** y vuelve a ser solo la clasificación oficial (`Standings`). Los torneos (`CompsTab`) viven en **Más → Torneos** (`tab==='torneos'`, dentro de `MORE`). Se quitó `TorneosTab`. En los tests el Seg de pestañas del torneo es ahora `.sc-seg nth=0` y el de fases `nth=1`.
