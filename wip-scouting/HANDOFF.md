@@ -358,3 +358,7 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 - Actualización dentro de la app (Chrome no abría el APK): update.js, botón «Actualizar» llama a FenixNative.installApk(url) (nuevo método en android-native/MainActivity.java vía patches/android-instalar-apk.patch, aplicado al final de build-zip.sh): descarga a cache con progreso (window.__fenixUpd) y abre el instalador del sistema con el FileProvider de Capacitor. build-apk.yml añade REQUEST_INSTALL_PACKAGES al manifest. Primer uso: Android pide «Permitir de esta fuente». Esta versión (83) hay que instalarla a mano; desde ahí las siguientes se instalan desde la app. Sin la interfaz nativa (navegador) sigue abriendo el enlace.
 
 - v12c: la barra inferior tenía `min-width: 62px` por botón: con 7 botones se desbordaba en móvil y «Más» quedaba fuera de pantalla (scroll lateral). Ahora los 7 son `flex: 1 1 0` y caben siempre (verificado a 320 y 360 px).
+
+## v13: Ligas y Torneos son dos lugares distintos
+- `isTorneo(c) = !!c.format` (torneo.js). **Más → Torneos** (`CompsTab`) lista solo torneos (los del constructor, con `format`). **Ligas** (barra, `Standings`) lista solo las competiciones sin `format` (p. ej. «Microhax»), con `+ Nueva liga` / `Editar liga` (`CompEditor liga`, sin selector de tipo) y su clasificación pegada.
+- Test: `tests/browser/run-ui7.js`. Los seeds de `run-copa/run-ui3` marcan `format`.

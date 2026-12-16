@@ -5,7 +5,7 @@ import { PlayerEditor, Verified, atOf } from './Players';
 import StandingsImport, { ImportedTable } from './StandingsImport';
 import { LeagueMatches, LeagueScorers } from './LeagueExtras';
 import Matches from './Matches';
-import { tabla, estadisticas, goleadores, todosContraTodos, ptsCfg, pow2, fxOfPhase, tablaDe, ganadorDe, faseCompleta, generarFase, clasificadosDe, KINDS, plantilla } from './torneo';
+import { tabla, estadisticas, goleadores, todosContraTodos, ptsCfg, pow2, fxOfPhase, tablaDe, ganadorDe, faseCompleta, generarFase, clasificadosDe, KINDS, plantilla, isTorneo } from './torneo';
 import { toInputDate, standings, ownTeamId, teamName, fmtDate, fmtNum, ratingAverage } from './model';
 
 const TYPES = [['liga', 'Liga'], ['torneo', 'Torneo'], ['copa', 'Eliminación directa']];
@@ -160,7 +160,7 @@ export function CompsTab({ model, nav }) {
   const [edit, setEdit] = useState(null); const [openId, setOpenId] = useState(null); const [wiz, setWiz] = useState(false);
   const comp = openId && model.competitions.find((c) => c.id === openId);
   if (comp) return <><TorneoView model={model} comp={comp} nav={nav} onBack={() => setOpenId(null)} onEdit={() => setEdit(comp)} />{edit && <CompEditor model={model} comp={edit.id ? edit : null} onClose={() => { setEdit(null); if (!model.competitions.some((c) => c.id === openId)) setOpenId(null); }} />}</>;
-  return <><Card title="Ligas y torneos" right={<button className="sc-btn small" onClick={() => setWiz(true)}>+ Crear torneo</button>}>{!model.competitions.length ? <Empty>Crea un torneo, escribe los equipos y genera el calendario. La tabla, los goleadores y las estadísticas se llenan solos con tus partidos.</Empty> : <ul className="sc-list sc-comps">{model.competitions.map((c) => { const t = tabla(model, c).filter((r) => r.pj > 0)[0]; return (
+  return <><Card title="Ligas y torneos" right={<button className="sc-btn small" onClick={() => setWiz(true)}>+ Crear torneo</button>}>{!model.competitions.some(isTorneo) ? <Empty>Crea un torneo, escribe los equipos y genera el calendario. La tabla, los goleadores y las estadísticas se llenan solos con tus partidos.</Empty> : <ul className="sc-list sc-comps">{model.competitions.filter(isTorneo).map((c) => { const t = tabla(model, c).filter((r) => r.pj > 0)[0]; return (
     <li key={c.id} onClick={() => setOpenId(c.id)}><span className="sc-compico">🏆</span><div className="mid"><b>{c.name}</b><small>{(TYPES.find((x) => x[0] === c.type) || [0, TYPE_LABEL[c.type] || 'Competición'])[1]}{c.seasonId ? ' · ' + ((model.seasons.find((s) => s.id === c.seasonId) || {}).name || '') : ''}{t ? ' · Líder: ' + teamName(model, t.teamId) + ' (' + t.pts + ' pts)' : ''}</small></div><span className="chev">›</span></li>); })}</ul>}</Card>{edit && <CompEditor model={model} comp={edit.id ? edit : null} onClose={() => setEdit(null)} />}{wiz && <NuevoTorneo model={model} onClose={() => setWiz(false)} onCreated={(id) => { setWiz(false); setOpenId(id); }} />}</>;
 }
 // Borra el torneo y sus jornadas. Los partidos y las repeticiones NO se borran: solo quedan sin torneo.
@@ -339,7 +339,7 @@ function GenSheet({ model, comp, onClose }) {
     <Seg value={vuelta} onChange={setVuelta} options={[['0', 'Solo ida'], ['1', 'Ida y vuelta']]} />
     {has && <p className="sc-note" style={{ color: 'var(--sc-acc)' }}>Ojo: este torneo ya tiene jornadas. Las nuevas se añaden a las que ya existen.</p>}</div></Sheet>;
 }
-function CompEditor({ model, comp, onClose }) {
+export function CompEditor({ model, comp, onClose, liga }) {
   const [f, setF] = useState(comp || { name: '', type: 'liga', seasonId: '', teamIds: [] });
   const [confirm, confirmEl] = useConfirm();
   const [nt, setNt] = useState('');
@@ -347,10 +347,10 @@ function CompEditor({ model, comp, onClose }) {
   const toggle = (id) => setF((x) => ({ ...x, teamIds: x.teamIds.includes(id) ? x.teamIds.filter((t) => t !== id) : [...x.teamIds, id] }));
   async function save() { if (!f.name.trim()) { toast('Escribe un nombre'); return; } await db.put('competitions', { ...(comp || { id: db.uid('c'), createdAt: Date.now() }), name: f.name.trim(), type: f.type, seasonId: f.seasonId || null, teamIds: f.teamIds, updatedAt: Date.now() }); onClose(); }
   async function remove() { if (await confirm('¿Eliminar «' + comp.name + '» y sus jornadas? Los partidos y repeticiones no se borran.', 'Eliminar')) { await deleteComp(model, comp); onClose(); } }
-  return <Sheet title={comp ? 'Editar torneo' : 'Crear torneo'} onClose={onClose} foot={<><button className="sc-btn ghost" onClick={onClose}>Cancelar</button><button className="sc-btn" onClick={save}>Guardar</button></>}><div className="sc-form"><Input label="Nombre" value={f.name} onChange={(v) => setF({ ...f, name: v })} /><Select label="Tipo" value={f.type} onChange={(v) => setF({ ...f, type: v })} options={TYPES} /><Select label="Temporada" value={f.seasonId || ''} onChange={(v) => setF({ ...f, seasonId: v })} placeholder="Sin temporada" options={model.seasons.map((s) => [s.id, s.name])} />
+  return <Sheet title={liga ? (comp ? 'Editar liga' : 'Nueva liga') : comp ? 'Editar torneo' : 'Crear torneo'} onClose={onClose} foot={<><button className="sc-btn ghost" onClick={onClose}>Cancelar</button><button className="sc-btn" onClick={save}>Guardar</button></>}><div className="sc-form"><Input label="Nombre" value={f.name} onChange={(v) => setF({ ...f, name: v })} />{!liga && <Select label="Tipo" value={f.type} onChange={(v) => setF({ ...f, type: v })} options={TYPES} />}<Select label="Temporada" value={f.seasonId || ''} onChange={(v) => setF({ ...f, seasonId: v })} placeholder="Sin temporada" options={model.seasons.map((s) => [s.id, s.name])} />
     <div className="sc-field"><span>Equipos participantes (toca para quitar o poner)</span><div className="sc-chips">{model.teams.map((t) => <button key={t.id} className={'sc-chip' + (f.teamIds.includes(t.id) ? ' on' : '')} onClick={() => toggle(t.id)}>{t.name}</button>)}{!model.teams.length && <small>Aún no hay equipos: escribe uno abajo.</small>}</div>
       <div className="sc-addteam"><input placeholder="Añadir equipo escribiendo su nombre" value={nt} maxLength={30} onChange={(e) => setNt(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') addTeam(); }} /><button type="button" className="sc-btn small" onClick={addTeam}>+ Añadir</button></div></div>
-    {comp && <button className="sc-btn small danger" onClick={remove}>Eliminar torneo</button>}</div>{confirmEl}</Sheet>;
+    {comp && <button className="sc-btn small danger" onClick={remove}>{liga ? 'Eliminar liga' : 'Eliminar torneo'}</button>}</div>{confirmEl}</Sheet>;
 }
 
 function FixturesTab({ model, nav, fixedComp }) {

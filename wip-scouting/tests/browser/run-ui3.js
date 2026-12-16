@@ -10,7 +10,7 @@ const { chromium } = require('playwright'); const assert = require('assert');
     await db.put('competitions', { id: 'c1', name: 'Liga Fênix', type: 'liga', seasonId: null, teamIds: ['t_f', 't_r'], createdAt: 1 });
     window.__lm = {}; for (let i = 0; i < 4; i++) { const id = 'r' + i; window.__lm[id] = new Date(2026, 9, 1 + i * 3, 20, 30).getTime(); const flip = i % 2 === 1; await ing.ingestStats(id, [window.__gen(100 + i * 7, flip ? n2 : n1, flip ? n1 : n2, 160 + i * 20)]); }
   });
-  await page.evaluate(async () => { for (const m of await window.__db.all('matches')) await window.__db.put('matches', { ...m, competitionId: 'c1' }); });
+  await page.evaluate(async () => { for (const m of await window.__db.all('matches')) await window.__db.put('matches', { ...m, competitionId: 'c1' }); for (const c of await window.__db.all('competitions')) await window.__db.put('competitions', { ...c, format: 'liga' }); });
   await page.reload(); await page.waitForSelector('.sc-root'); await page.waitForTimeout(1000);
   await page.click('.sc-tabs button:nth-child(7)'); await page.waitForTimeout(250); await page.click('button:has-text("Crea y lleva torneos")'); await page.waitForTimeout(300);
   const lst = await page.$eval('.sc-comps', (e) => e.innerText); console.log(lst.replace(/\n/g, ' | ')); assert.ok(!/equipos/.test(lst));

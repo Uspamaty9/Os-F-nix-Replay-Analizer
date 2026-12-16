@@ -108,3 +108,6 @@ export function plantilla(k) {
   const l = { liga: [P({ name: 'Liga', kind: 'liga', top: 0 })], copa: [P({ name: 'Eliminatoria', kind: 'eliminatoria', pair: 'orden' })], grupos: [P({ name: 'Fase de grupos', kind: 'grupos' }), P({ name: 'Fase final', kind: 'eliminatoria' })], ligafinal: [P({ name: 'Liga', kind: 'liga', top: 4 }), P({ name: 'Playoffs', kind: 'eliminatoria' })], vacio: [P({ name: 'Fase 1', kind: 'manual' })] };
   return (l[k] || l.vacio).map((p, i) => Object.assign(p, { id: 'p' + (i + 1) }));
 }
+
+// Un torneo es lo creado con el constructor de «Más → Torneos» (lleva `format`); una liga es lo que se sigue en la pestaña «Ligas» (sin `format`).
+export const isTorneo = (c) => !!(c && c.format);
