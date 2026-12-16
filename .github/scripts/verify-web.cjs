@@ -448,6 +448,7 @@ const [,, url, outDir, sampleDir] = process.argv;
       const snapC = await snap();
       T('F2 Al cambiar Historial/Favoritos no se mueve nada', JSON.stringify(snapA) === JSON.stringify(snapB) && JSON.stringify(snapA) === JSON.stringify(snapC), JSON.stringify([snapA, snapB, snapC]));
       }
+      await page.click('.fh-libbtn'); await page.waitForTimeout(500); // «Partidos e historial» es ahora una pantalla aparte, abierta con este botón
       await page.evaluate(() => { const b = Array.from(document.querySelectorAll('.fh-tabs button')).find((x) => /Historial/.test(x.textContent)); if (b) b.click(); }); await page.waitForTimeout(500); // el inicio abre en «Partidos»; el historial está en la otra pestaña
       const n1 = await page.locator('.fh-item').count();
       T('H1 La repetición importada aparece en el historial', n1 === 1, n1 + ' elemento(s)');
@@ -651,10 +652,10 @@ const [,, url, outDir, sampleDir] = process.argv;
       await pd.goto(url, { waitUntil: 'load' }); await pd.waitForTimeout(4500);
       const h = await pd.evaluate(() => {
         const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), b: Math.round(b.bottom) }; };
-        return { hero: r('.fh-hero'), hist: r('.fh-history'), over: document.documentElement.scrollWidth - innerWidth };
+        return { hero: r('.fh-hero'), hist: r('.fh-libbtn'), over: document.documentElement.scrollWidth - innerWidth };
       });
       await pd.screenshot({ path: path.join(outDir, 'shot-A-' + vp.n + '-inicio.png') });
-      TG('A1 Escritorio ' + vp.n + ': inicio en dos columnas sin desbordes', !!h.hero && !!h.hist && h.hero.r <= h.hist.l + 2 && h.over <= 1 && h.hist.b <= vp.h + 1, JSON.stringify(h));
+      TG('A1 Escritorio ' + vp.n + ': inicio con botón Partidos e historial, sin desbordes', !!h.hero && !!h.hist && h.over <= 1 && h.hist.b <= vp.h + 1 && h.hist.r <= vp.w, JSON.stringify(h));
       await pd.click('.fh-gear:not(.fh-exit)'); await pd.waitForTimeout(900);
       const m = await pd.evaluate(() => { const e = document.querySelector('.fs-sheet'); if (!e) return null; const b = e.getBoundingClientRect(); return { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), b: Math.round(b.bottom), w: Math.round(b.width) }; });
       await pd.screenshot({ path: path.join(outDir, 'shot-A-' + vp.n + '-ajustes.png') });

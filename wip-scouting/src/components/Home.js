@@ -715,7 +715,7 @@ function Home() {
                 <b>Pizarra táctica</b>
                 <small>Dibuja jugadas y esquemas</small>
               </button>
-              <button type='button' className='fh-more' onClick={() => { setScoutInit({ tab: 'more', params: {} }); setShowScouting(true); }}>
+              <button type='button' className='fh-moreopts' onClick={() => { setScoutInit({ tab: 'more', params: {} }); setShowScouting(true); }}>
                 <i className='fh-ico'><svg width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4' strokeLinecap='round' aria-hidden='true'><path d='M5 12h.01M12 12h.01M19 12h.01' /></svg></i>
                 <span><b>Más opciones</b><small>Torneos, reportes, copia de seguridad, nube y papelera</small></span>
               </button>

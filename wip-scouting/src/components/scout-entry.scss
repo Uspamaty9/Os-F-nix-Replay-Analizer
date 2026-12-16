@@ -83,9 +83,9 @@ html body .fenix-home .fh-an .fh-an-edit input { width: 100%; padding: 10px 12px
 html body .fenix-home .fh-an .fh-an-edit button { padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: transparent; color: inherit; font: inherit; font-weight: 700; }
 html body .fenix-home .fh-an .fh-an-edit button.danger { color: #ff7b72; border-color: rgba(255,123,114,.5); }
 
-html body .fenix-home .fh-hero .fh-tools button.fh-more { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 12px; }
-html body .fenix-home .fh-hero .fh-tools button.fh-more .fh-ico { margin-bottom: 0; flex: 0 0 auto; }
-html body .fenix-home .fh-hero .fh-tools button.fh-more span { display: flex; flex-direction: column; gap: 2px; text-align: left; }
+html body .fenix-home .fh-hero .fh-tools button.fh-moreopts { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 12px; }
+html body .fenix-home .fh-hero .fh-tools button.fh-moreopts .fh-ico { margin-bottom: 0; flex: 0 0 auto; }
+html body .fenix-home .fh-hero .fh-tools button.fh-moreopts span { display: flex; flex-direction: column; gap: 2px; text-align: left; }
 
 html body .fenix-home .fh-hero + button.fh-libbtn, html body .fenix-home button.fh-libbtn { display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); max-width: 400px; margin: 14px auto 0; padding: 14px; text-align: left; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); border-radius: 16px; color: #F4EFE4; cursor: pointer; }
 html body .fenix-home button.fh-libbtn:active { transform: scale(.98); border-color: var(--acc, #C89A3D); }

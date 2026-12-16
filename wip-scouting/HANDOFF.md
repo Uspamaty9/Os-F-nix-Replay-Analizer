@@ -380,3 +380,4 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## v15b — «Partidos e historial» en una pantalla aparte
 - `Home.js`: la sección con pestañas Partidos/Historial deja de estar en el inicio; en su lugar hay un botón `.fh-libbtn` que abre una pantalla completa (`.fenix-home.fh-lib`, estado `showLib`) con las mismas pestañas y listas. «‹ Inicio» y el botón atrás del móvil la cierran; abrir una repetición del historial la cierra. Estilos al final de `scout-entry.scss`. No se pudo probar en el arnés del navegador (Home necesita la app completa); solo sintaxis + CI.
+- (v15b, ajuste) Mi botón «Más opciones» usa la clase `fh-moreopts` (antes `fh-more`, que choca con el ⋮ de los ítems del historial). `.github/scripts/verify-web.cjs`: H1 abre primero `.fh-libbtn`; A1 comprueba el botón en vez de `.fh-history`.
