@@ -370,3 +370,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 - `generarFase(phase, ids, manualGroups, groupOf)`: en cruces «1.º vs último» evita enfrentar equipos del mismo grupo (también al generar la fase real).
 - Fases posteriores sin equipos suficientes solo avisan; solo la primera bloquea la creación.
 - Tests: `run-ui5/6/8`.
+
+## v14b — barra inferior de «Crear torneo»
+- `.sc-stickybar` ahora es opaca, a todo el ancho y queda siempre pegada abajo (justo sobre la barra de pestañas). `.sc-main:has(.sc-builder)` quita el padding inferior para que no haya hueco. Solo CSS (scouting.scss) + placeholder de Teams.js. Test: `run-ui9.js`.
