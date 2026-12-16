@@ -377,3 +377,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 ## v15 — «Más» pasa al inicio de la app
 - Se quita el botón «Más» de la barra inferior del Centro de análisis (6 pestañas). En el inicio (`Home.js`, `.fh-tools`) hay un botón ancho «Más opciones» que abre `ScoutingApp` con `initial={{tab:'more'}}` (Torneos, Reportes, Papelera, Copia, Explorar, Nube). Las pantallas siguen en `MORE` y su «‹ Más» vuelve a ese menú.
 - Tests: el harness acepta `?tab=more` (main.jsx); `run-ui10.js` comprueba 6 pestañas.
+
+## v15b — «Partidos e historial» en una pantalla aparte
+- `Home.js`: la sección con pestañas Partidos/Historial deja de estar en el inicio; en su lugar hay un botón `.fh-libbtn` que abre una pantalla completa (`.fenix-home.fh-lib`, estado `showLib`) con las mismas pestañas y listas. «‹ Inicio» y el botón atrás del móvil la cierran; abrir una repetición del historial la cierra. Estilos al final de `scout-entry.scss`. No se pudo probar en el arnés del navegador (Home necesita la app completa); solo sintaxis + CI.

@@ -93,7 +93,7 @@ function Home() {
   const dispatch = useDispatch();
   const mainMode = useSelector((state) => state.mainMode.value);
   const [showTactics, setShowTactics] = useState(false);
-  const [showScouting, setShowScouting] = useState(false); const [histTab, setHistTab] = useState('an'); const [scoutInit, setScoutInit] = useState(null);
+  const [showScouting, setShowScouting] = useState(false); const [histTab, setHistTab] = useState('an'); const [showLib, setShowLib] = useState(false); const [scoutInit, setScoutInit] = useState(null);
   // Botón atrás del móvil: cierra la hoja abierta, vuelve de un perfil/detalle o cierra el Centro de análisis (en vez de preguntar por salir de la app)
   useEffect(() => {
     if (!showScouting) return undefined;
@@ -107,6 +107,12 @@ function Home() {
     };
     return () => { window.__fenixBack = prev; };
   }, [showScouting]);
+  useEffect(() => {
+    if (!showLib || showScouting) return undefined;
+    const prev = window.__fenixBack;
+    window.__fenixBack = function () { setShowLib(false); return 'ok'; };
+    return () => { window.__fenixBack = prev; };
+  }, [showLib, showScouting]);
   const version = useSelector((state) => state.mainMode.version);
   const userDidUpload = useSelector(state => state.mainMode.userUploaded);
   const [replayId, setReplayId] = useState(null);
@@ -715,13 +721,11 @@ function Home() {
               </button>
             </div>
           </div>
-          <section className='fh-history'>
-            <div className='fh-tabs'>
-              <button type='button' className={'fh-histlabel' + (histTab === 'an' ? ' on' : '')} onClick={() => setHistTab('an')}><svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.2' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'><path d='M4 20V10M10 20V4M16 20v-7M22 20H2' /></svg>Partidos</button>
-              <button type='button' className={'fh-histlabel' + (histTab === 'all' ? ' on' : '')} onClick={() => setHistTab('all')}><svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.2' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='9' /><path d='M12 7v5l3 2' /></svg>Historial</button>
-            </div>
-            {histTab === 'all' ? <HistoryList key='all' filter='all' refreshKey={historyTick} onOpen={openSaved} /> : <AnalyzedList onOpen={(id) => { setScoutInit({ tab: 'matches', params: { matchId: id } }); setShowScouting(true); }} />}
-          </section>
+          <button type='button' className='fh-libbtn' onClick={() => setShowLib(true)}>
+            <i className='fh-ico'><svg width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.2' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='9' /><path d='M12 7v5l3 2' /></svg></i>
+            <span><b>Partidos e historial</b><small>Tus partidos analizados y las repeticiones guardadas</small></span>
+            <em aria-hidden='true'>›</em>
+          </button>
         </div>
       </div>
       {hbr && createPortal(
@@ -775,6 +779,23 @@ function Home() {
           </div>
         </div>,
         document.body
+      )}
+      {showLib && (
+        <div className='roomlist-view fenix-home fh-lib' style={{ zIndex: 6 }}>
+          <div className='fh-scroll'>
+            <div className='fh-libhead'>
+              <button type='button' className='fh-libback' onClick={() => setShowLib(false)} aria-label='Volver al inicio'>‹ Inicio</button>
+              <h2>Partidos e historial</h2>
+            </div>
+          <section className='fh-history'>
+            <div className='fh-tabs'>
+              <button type='button' className={'fh-histlabel' + (histTab === 'an' ? ' on' : '')} onClick={() => setHistTab('an')}><svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.2' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'><path d='M4 20V10M10 20V4M16 20v-7M22 20H2' /></svg>Partidos</button>
+              <button type='button' className={'fh-histlabel' + (histTab === 'all' ? ' on' : '')} onClick={() => setHistTab('all')}><svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.2' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='9' /><path d='M12 7v5l3 2' /></svg>Historial</button>
+            </div>
+            {histTab === 'all' ? <HistoryList key='all' filter='all' refreshKey={historyTick} onOpen={(...a) => { setShowLib(false); return openSaved(...a); }} /> : <AnalyzedList onOpen={(id) => { setScoutInit({ tab: 'matches', params: { matchId: id } }); setShowScouting(true); }} />}
+          </section>
+          </div>
+        </div>
       )}
       {showSettings && <SettingsSheet onClose={() => setShowSettings(false)} onCleared={() => setHistoryTick((t) => t + 1)} />}
       <ReplayFav />
