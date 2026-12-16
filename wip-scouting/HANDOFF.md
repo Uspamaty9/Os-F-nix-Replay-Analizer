@@ -373,3 +373,7 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## v14b — barra inferior de «Crear torneo»
 - `.sc-stickybar` ahora es opaca, a todo el ancho y queda siempre pegada abajo (justo sobre la barra de pestañas). `.sc-main:has(.sc-builder)` quita el padding inferior para que no haya hueco. Solo CSS (scouting.scss) + placeholder de Teams.js. Test: `run-ui9.js`.
+
+## v15 — «Más» pasa al inicio de la app
+- Se quita el botón «Más» de la barra inferior del Centro de análisis (6 pestañas). En el inicio (`Home.js`, `.fh-tools`) hay un botón ancho «Más opciones» que abre `ScoutingApp` con `initial={{tab:'more'}}` (Torneos, Reportes, Papelera, Copia, Explorar, Nube). Las pantallas siguen en `MORE` y su «‹ Más» vuelve a ese menú.
+- Tests: el harness acepta `?tab=more` (main.jsx); `run-ui10.js` comprueba 6 pestañas.

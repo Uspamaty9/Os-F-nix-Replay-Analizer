@@ -7,4 +7,4 @@ import * as model from '../../src/scouting/model.js';
 import * as report from '../../src/scouting/report.js';
 window.__db = db; window.__ingest = ingest; window.__model = model; window.__report = report;
 window.__opened = [];
-createRoot(document.getElementById('root')).render(<ScoutingApp onClose={() => { window.__closed = true; }} openReplay={(id) => window.__opened.push(id)} />);
+createRoot(document.getElementById('root')).render(<ScoutingApp initial={new URLSearchParams(location.search).get('tab') ? { tab: new URLSearchParams(location.search).get('tab'), params: {} } : null} onClose={() => { window.__closed = true; }} openReplay={(id) => window.__opened.push(id)} />);

@@ -6,7 +6,7 @@ const { chromium } = require('playwright'); const assert = require('assert');
   await page.reload(); await page.waitForSelector('.sc-root'); await page.waitForTimeout(900);
   await page.click('.sc-tabs button:has-text("Ligas")'); await page.waitForTimeout(400); const lg = await page.locator('.sc-view').first().innerText();
   assert.ok(lg.includes('Liga Externa') && !lg.includes('Copa Fénix'), 'Ligas solo ligas'); await page.screenshot({ path: 'shots/ligas.png' });
-  await page.click('.sc-tabs button:has-text("Más")'); await page.waitForTimeout(250); await page.click('button:has-text("Crea y lleva torneos")'); await page.waitForTimeout(400); const tr = await page.locator('.sc-comps').innerText();
+  await page.goto('http://localhost:8765/index.html?tab=more').then(() => page.waitForSelector('.sc-root')); await page.waitForTimeout(250); await page.click('button:has-text("Crea y lleva torneos")'); await page.waitForTimeout(400); const tr = await page.locator('.sc-comps').innerText();
   assert.ok(tr.includes('Copa Fénix') && !tr.includes('Liga Externa'), 'Torneos solo torneos');
   // crear una liga nueva desde Ligas
   await page.click('.sc-tabs button:has-text("Ligas")'); await page.waitForTimeout(300); await page.click('button:has-text("+ Nueva liga")'); await page.fill('.sc-sheet input >> nth=0', 'Liga Nueva'); await page.click('.sc-sheet button:has-text("Guardar")'); await page.waitForTimeout(400);

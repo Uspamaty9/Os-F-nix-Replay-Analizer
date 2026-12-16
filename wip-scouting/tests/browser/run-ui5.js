@@ -4,7 +4,7 @@ const { chromium } = require('playwright'); const assert = require('assert');
   await page.goto('http://localhost:8765/index.html'); await page.waitForSelector('.sc-root'); await page.waitForTimeout(800);
   const fxs = () => page.evaluate(async () => (await window.__db.all('fixtures')).map((f) => ({ r: f.round, g: f.group || '', ph: f.phase || '' })));
   async function crear(nombre, formato, equipos, extra) {
-    await page.click('.sc-tabs button:nth-child(7)'); await page.waitForTimeout(250); await page.click('button:has-text("Crea y lleva torneos")'); await page.waitForTimeout(300);
+    await page.goto('http://localhost:8765/index.html?tab=more').then(() => page.waitForSelector('.sc-root')); await page.waitForTimeout(250); await page.click('button:has-text("Crea y lleva torneos")'); await page.waitForTimeout(300);
     await page.click('button:has-text("+ Crear torneo")'); await page.waitForTimeout(200); await page.fill('.sc-builder input >> nth=0', nombre);
     await page.fill('.sc-builder textarea', equipos.split(',').join('\n')); await page.click('.sc-builder button:has-text("+ Añadir equipos")'); await page.waitForTimeout(300);
     await page.click('.sc-builder .sc-chip:has-text("' + formato + '")'); if (extra) await extra(); await page.waitForTimeout(200);

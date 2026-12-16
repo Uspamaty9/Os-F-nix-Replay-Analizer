@@ -2,7 +2,7 @@ const { chromium } = require('playwright'); const assert = require('assert');
 (async () => {
   const b = await chromium.launch(); const page = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('http://localhost:8765/index.html'); await page.waitForSelector('.sc-root'); await page.waitForTimeout(800);
-  await page.click('.sc-tabs button:nth-child(7)'); await page.waitForTimeout(250); await page.click('button:has-text("Crea y lleva torneos")'); await page.waitForTimeout(300); await page.click('button:has-text("+ Crear torneo")'); await page.waitForTimeout(300);
+  await page.goto('http://localhost:8765/index.html?tab=more').then(() => page.waitForSelector('.sc-root')); await page.waitForTimeout(250); await page.click('button:has-text("Crea y lleva torneos")'); await page.waitForTimeout(300); await page.click('button:has-text("+ Crear torneo")'); await page.waitForTimeout(300);
   assert.ok(!(await page.locator('.sc-builder .sc-order li').count()), 'sin equipos preseleccionados');
   await page.fill('.sc-builder input >> nth=0', 'Impar'); await page.fill('.sc-builder textarea', 'T1\nT2\nT3\nT4\nT5\nT6\nT7\nT8\nT9\nT10\nT11'); await page.click('.sc-builder button:has-text("+ Añadir equipos")'); await page.waitForTimeout(300);
   await page.click('.sc-builder .sc-chip:has-text("Grupos + final")'); await page.fill('.sc-builder input[type=number] >> nth=1', '3'); await page.click('.sc-builder button:has-text("Yo los pongo")'); await page.waitForTimeout(200);
