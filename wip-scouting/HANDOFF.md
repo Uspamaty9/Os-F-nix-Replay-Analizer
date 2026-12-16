@@ -362,3 +362,11 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 ## v13: Ligas y Torneos son dos lugares distintos
 - `isTorneo(c) = !!c.format` (torneo.js). **Más → Torneos** (`CompsTab`) lista solo torneos (los del constructor, con `format`). **Ligas** (barra, `Standings`) lista solo las competiciones sin `format` (p. ej. «Microhax»), con `+ Nueva liga` / `Editar liga` (`CompEditor liga`, sin selector de tipo) y su clasificación pegada.
 - Test: `tests/browser/run-ui7.js`. Los seeds de `run-copa/run-ui3` marcan `format`.
+
+## v14: «Crear torneo» en una sola página, con libertad total
+- `NuevoTorneo` ya no es hoja con pasos: es una página (`.sc-builder`, barra fija «Crear torneo») con Datos · Equipos · Fases · Puntos y una **vista previa en vivo** (`simular` + `Preview`) que enseña grupos, cruces, byes y las fases siguientes con etiquetas («1.º Grupo A»).
+- Sin equipos preseleccionados (antes se metía el propio). Equipos: textarea (uno por línea o comas) + guardados.
+- Grupos: cantidad libre (1–26), nombres propios, reparto automático o manual (`phase.reparto='manual'`, `phase.assign`), tamaños desiguales/impares. Vueltas 1–6. Puntos 0–99.
+- `generarFase(phase, ids, manualGroups, groupOf)`: en cruces «1.º vs último» evita enfrentar equipos del mismo grupo (también al generar la fase real).
+- Fases posteriores sin equipos suficientes solo avisan; solo la primera bloquea la creación.
+- Tests: `run-ui5/6/8`.

@@ -2,11 +2,12 @@ const { chromium } = require('playwright'); const assert = require('assert');
 (async () => {
   const b = await chromium.launch(); const page = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('http://localhost:8765/index.html'); await page.waitForSelector('.sc-root'); await page.waitForTimeout(800);
-  await page.click('.sc-tabs button:nth-child(7)'); await page.waitForTimeout(250); await page.click('button:has-text("Crea y lleva torneos")'); await page.waitForTimeout(200);
-  await page.click('button:has-text("+ Crear torneo")'); await page.fill('.sc-sheet input >> nth=0', 'Mi formato'); await page.click('.sc-sheet button:has-text("Siguiente")');
-  await page.click('.sc-chip:has-text("Liga + playoffs")'); await page.click('.sc-sheet button:has-text("+ Añadir fase")'); await page.waitForTimeout(200); await page.screenshot({ path: 'shots/builder.png', fullPage: false });
-  await page.click('.sc-sheet button:has-text("Siguiente")'); await page.fill('.sc-sheet input[placeholder^="Ej. Los Titanes"]', 'A, B, C, D, E'); await page.click('.sc-sheet button:has-text("+ Añadir")'); await page.waitForTimeout(300);
-  await page.click('.sc-sheet button:has-text("Siguiente")'); await page.waitForTimeout(200); await page.screenshot({ path: 'shots/builder-res.png' }); await page.click('.sc-sheet button:has-text("Crear torneo")'); await page.waitForTimeout(600);
+  await page.click('.sc-tabs button:nth-child(7)'); await page.waitForTimeout(250); await page.click('button:has-text("Crea y lleva torneos")'); await page.waitForTimeout(300);
+  await page.click('button:has-text("+ Crear torneo")'); await page.waitForTimeout(200); await page.fill('.sc-builder input >> nth=0', 'Mi formato');
+  await page.fill('.sc-builder textarea', 'A\nB\nC\nD\nE'); await page.click('.sc-builder button:has-text("+ Añadir equipos")'); await page.waitForTimeout(300);
+  await page.click('.sc-builder .sc-chip:has-text("Liga + playoffs")'); await page.click('.sc-builder button:has-text("+ Añadir fase")'); await page.waitForTimeout(300);
+  const prev = await page.$eval('.sc-prev', (e) => e.innerText); assert.ok(/Semifinales|Final/.test(prev) && /10 partidos/.test(prev), 'vista previa');
+  await page.screenshot({ path: 'shots/builder.png', fullPage: true }); await page.click('.sc-stickybar button:has-text("Crear torneo")'); await page.waitForTimeout(600);
   let f = await page.evaluate(async () => (await window.__db.all('fixtures')).length); console.log('fix', f); assert.strictEqual(f, 10);
   // resultados: gana el local 1-0
   await page.evaluate(async () => { for (const x of await window.__db.all('fixtures')) await window.__db.put('fixtures', { ...x, homeGoals: 1, awayGoals: 0 }); });

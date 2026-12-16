@@ -70,18 +70,26 @@ export function ganadorDe(f, goalsOf) {
 export const faseCompleta = (fixtures, goalsOf) => fixtures.length > 0 && fixtures.every((f) => !!goalsOf(f));
 
 // Genera los partidos de una fase con unos equipos ya ordenados (semillas). Devuelve { fixtures, groups, byes }.
-export function generarFase(phase, ids) {
+// manualGroups (solo grupos): [{ name, teamIds }] con la composición elegida por el usuario (tamaños libres, también impares).
+export const letter = (i) => String.fromCharCode(65 + (i % 26)) + (i >= 26 ? Math.floor(i / 26) : '');
+export function generarFase(phase, ids, manualGroups, groupOf) {
   const out = { fixtures: [], groups: null, byes: [] }; const base = { phase: phase.id };
-  const rr = (list, extra) => todosContraTodos(list, false).forEach((rd, i) => rd.forEach((p) => out.fixtures.push(Object.assign({ round: String(i + 1), homeId: p[0], awayId: p[1] }, base, extra))));
   const rrN = (list, extra) => { const v = Math.max(1, +phase.vueltas || 1); const rounds = todosContraTodos(list, false); let n = 0; for (let k = 0; k < v; k++) rounds.forEach((rd) => { n++; rd.forEach((p) => out.fixtures.push(Object.assign({ round: String(n), homeId: k % 2 ? p[1] : p[0], awayId: k % 2 ? p[0] : p[1] }, base, extra))); }); };
   if (phase.kind === 'liga') rrN(ids);
   else if (phase.kind === 'grupos') {
-    const g = Math.max(1, +phase.ngroups || 2); out.groups = Array.from({ length: g }, (_, i) => ({ name: String.fromCharCode(65 + i), teamIds: ids.filter((_, k) => k % g === i) }));
+    const g = Math.max(1, +phase.ngroups || 2); const names = phase.groupNames || [];
+    out.groups = manualGroups || Array.from({ length: g }, (_, i) => ({ name: (names[i] || '').trim() || letter(i), teamIds: ids.filter((_, k) => k % g === i) }));
     out.groups.forEach((gr) => rrN(gr.teamIds, { group: gr.name }));
   } else if (phase.kind === 'eliminatoria') {
     const nb = pow2(ids.length) - ids.length; out.byes = ids.slice(0, nb); const play = ids.slice(nb);
     if (phase.pair === 'orden') pairUpIds(play).forEach((p) => out.fixtures.push(Object.assign({ round: '1', homeId: p[0], awayId: p[1] }, base)));
-    else for (let i = 0; i < play.length / 2; i++) out.fixtures.push(Object.assign({ round: '1', homeId: play[i], awayId: play[play.length - 1 - i] }, base));
+    else {
+      const pairs = []; for (let i = 0; i < play.length / 2; i++) pairs.push([play[i], play[play.length - 1 - i]]);
+      // evita cruces de equipos del mismo grupo cuando se puede (intercambia rivales entre cruces)
+      if (groupOf) { const bad = (p) => { const a = groupOf(p[0]), b = groupOf(p[1]); return a != null && a === b; };
+        for (let i = 0; i < pairs.length; i++) if (bad(pairs[i])) for (let j = 0; j < pairs.length; j++) { if (j === i) continue; const A = [pairs[i][0], pairs[j][1]], B = [pairs[j][0], pairs[i][1]]; if (!bad(A) && !bad(B)) { pairs[i] = A; pairs[j] = B; break; } } }
+      pairs.forEach((p) => out.fixtures.push(Object.assign({ round: '1', homeId: p[0], awayId: p[1] }, base)));
+    }
   }
   return out;
 }
