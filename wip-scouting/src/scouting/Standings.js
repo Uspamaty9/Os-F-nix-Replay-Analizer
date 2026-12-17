@@ -4,7 +4,7 @@ import * as db from './db';
 import { Card, Empty, toast, useConfirm } from './ui';
 import { ownTeamId, teamName } from './model';
 import { CompEditor } from './Teams';
-import { isTorneo } from './torneo';
+
 import StandingsImport from './StandingsImport';
 import { COL_LABEL } from './ocr';
 
@@ -12,7 +12,7 @@ const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toL
 const sgn = (n) => (n > 0 ? '+' + n : String(n));
 
 export default function Standings({ model, nav }) {
-  const ligas = model.competitions.filter((c) => !isTorneo(c)); const [edit, setEdit] = useState(null);
+  const ligas = model.competitions.filter((c) => !c.format); const [edit, setEdit] = useState(null);
   const withTable = ligas.filter((c) => c.imported && c.imported.rows && c.imported.rows.length);
   const [sel, setSel] = useState(''); const [imp, setImp] = useState(null); const [confirm, confirmEl] = useConfirm();
   if (!ligas.length) return <div className="sc-view"><Card title="Ligas"><Empty>Aquí sigues las ligas en las que juegas: crea una y pega su clasificación como texto. (Los torneos que organizas tú están en Más → Torneos.)</Empty><button className="sc-btn" onClick={() => setEdit({})}>+ Nueva liga</button></Card>{edit && <CompEditor model={model} liga comp={null} onClose={() => setEdit(null)} />}</div>;

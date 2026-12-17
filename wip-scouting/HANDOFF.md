@@ -384,3 +384,8 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## v15c — botones del inicio del mismo tamaño
 - Los 4 botones (Centro de análisis, Pizarra táctica, Más opciones, Partidos e historial) son tarjetas iguales en cuadrícula 2×2 dentro de `.fh-tools` (alto fijo 124px). `.fh-libbtn` ya no está fuera de `.fh-hero`.
+
+## v16 — se elimina todo lo de torneos
+- Fuera: entrada «Torneos» de Más, pantalla `torneos`, `CompsTab`/`NuevoTorneo`/fases/cuadro/`torneo.js` y sus tests (run-ui3/5/6/7/8/9/copa). Se conservan Ligas, Jornadas, Amistosos y `deleteComp`. Los datos de torneos ya creados NO se borran: quedan en la base local ocultos (Ligas filtra `c.format`).
+- «Más» no está en la barra del Centro de análisis (solo se entra desde el botón «Más opciones» del inicio).
+- Nota: `run-rival.js` y `run-union.js` ya estaban desfasados (selectores `.sc-focus`/«Seleccionar»), no por este cambio.

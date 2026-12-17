@@ -718,7 +718,7 @@ function Home() {
               <button type='button' className='fh-moreopts' onClick={() => { setScoutInit({ tab: 'more', params: {} }); setShowScouting(true); }}>
                 <i className='fh-ico'><svg width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4' strokeLinecap='round' aria-hidden='true'><path d='M5 12h.01M12 12h.01M19 12h.01' /></svg></i>
                 <b>Más opciones</b>
-                <small>Torneos, reportes, copia y nube</small>
+                <small>Reportes, copia y nube</small>
               </button>
               <button type='button' className='fh-libbtn' onClick={() => setShowLib(true)}>
                 <i className='fh-ico'><svg width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.2' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'><circle cx='12' cy='12' r='9' /><path d='M12 7v5l3 2' /></svg></i>
