@@ -402,3 +402,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## v17c — Partidos e historial: arreglo de la cabecera y tarjetas compactas
 - La pantalla `.fh-lib` usaba `.fh-scroll` y un encabezado sticky que quedaba a mitad de pantalla; ahora es una columna (`.fh-libwrap`): cabecera y pestañas fijas, solo la lista se desplaza; z-index 60 para quedar sobre el engranaje/foto del inicio. Tarjetas en fila (~68 px): marcador a la izquierda, textos al centro, ⋮ a la derecha. Verificado con una maqueta estática (CSS + estructura), no con la app completa.
+
+## v17d — Historial dentro de «Partidos e historial» sin desbordes
+- Causa: el buscador y el selector de orden (`.fh-tools`, de HistoryList) ensanchaban la pantalla y la lista (`> :not(.fh-tabs)` hacía crecer también la barra de búsqueda → hueco). Ahora solo `.fh-history > ul` se desplaza; todo con `min-width:0`; buscador flexible y orden ≤112 px; tarjetas del historial compactas (~60 px). Verificado con maqueta HTML a 360 px (sin desborde).

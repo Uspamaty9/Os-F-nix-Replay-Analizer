@@ -95,12 +95,12 @@ html body .fenix-home .fh-hero .fh-tools button { height: 124px; }
 
 /* ===== Pantalla «Partidos e historial» (rediseño 2): cabecera y pestañas fijas, solo la lista se desplaza ===== */
 html body .fenix-home.fh-lib { position: fixed; inset: 0; overflow: hidden; background: radial-gradient(120% 60% at 50% 0%, rgba(120,20,30,.45), transparent 60%), #0b0b0d; }
-html body .fenix-home.fh-lib .fh-libwrap { display: flex; flex-direction: column; height: 100%; max-width: 560px; margin: 0 auto; }
+html body .fenix-home.fh-lib .fh-libwrap { width: 100%; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; height: 100%; max-width: 560px; margin: 0 auto; }
 html body .fenix-home.fh-lib .fh-libhead { display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: calc(10px + env(safe-area-inset-top)) 16px 6px; }
 html body .fenix-home.fh-lib .fh-libhead h2 { margin: 0; font: 700 24px/1.1 'Oswald', sans-serif; letter-spacing: .03em; text-transform: uppercase; color: #F4EFE4; }
 html body .fenix-home.fh-lib .fh-libback { background: none; border: 0; padding: 4px 0; color: var(--acc, #C89A3D); font: 600 14px 'Poppins', sans-serif; cursor: pointer; }
-html body .fenix-home.fh-lib .fh-history { flex: 1 1 auto; min-height: 0; height: auto !important; display: flex !important; flex-direction: column; overflow: hidden; padding: 0 16px; }
-html body .fenix-home.fh-lib .fh-history > :not(.fh-tabs) { flex: 1 1 auto !important; min-height: 0; max-height: none !important; overflow-y: auto !important; -webkit-overflow-scrolling: touch; padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
+html body .fenix-home.fh-lib .fh-history { width: 100%; min-width: 0; box-sizing: border-box; flex: 1 1 auto; min-height: 0; height: auto !important; display: flex !important; flex-direction: column; overflow: hidden; padding: 0 16px; }
+html body .fenix-home.fh-lib .fh-history > ul { flex: 1 1 auto !important; min-height: 0; max-height: none !important; overflow-y: auto !important; overflow-x: hidden !important; -webkit-overflow-scrolling: touch; padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
 html body .fenix-home.fh-lib .fh-tabs { flex: 0 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 8px 0 12px; padding: 4px; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.08); }
 html body .fenix-home.fh-lib .fh-tabs button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 6px; border: 0; border-radius: 11px; background: transparent; color: rgba(244,239,228,.65); font: 600 13px 'Poppins', sans-serif; letter-spacing: .03em; text-transform: none; }
 html body .fenix-home.fh-lib .fh-tabs button.on { background: var(--acc, #C89A3D); color: #17120a; box-shadow: 0 3px 10px rgba(200,154,61,.3); }
@@ -115,3 +115,15 @@ html body .fenix-home.fh-lib .fh-an .mid small { font-size: 11px; }
 html body .fenix-home.fh-lib .fh-an .chev { display: none; }
 html body .fenix-home.fh-lib .fh-an li > button.more { top: 50%; right: 6px; transform: translateY(-50%); }
 html body .fenix-home.fh-lib .fh-empty { margin: 8px 0; padding: 28px 18px; text-align: center; border: 1px dashed rgba(255,255,255,.18); border-radius: 16px; }
+html body .fenix-home.fh-lib .fh-history > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
+html body .fenix-home.fh-lib .fh-tools { flex: 0 0 auto; display: flex !important; flex-wrap: nowrap; align-items: center; gap: 8px; width: 100%; margin: 0 0 10px; }
+html body .fenix-home.fh-lib .fh-tools .fh-search { flex: 1 1 0; min-width: 0; width: auto; min-height: 40px; font-size: 14px; }
+html body .fenix-home.fh-lib .fh-tools .fh-sort { flex: 0 0 auto; width: auto; max-width: 112px; min-height: 40px; font-size: 13px; padding: 0 8px; }
+html body .fenix-home.fh-lib .fh-list { gap: 8px; }
+html body .fenix-home.fh-lib .fh-item { flex: 0 0 auto; padding: 2px; border-radius: 12px; }
+html body .fenix-home.fh-lib .fh-open { gap: 10px; padding: 6px 8px; min-width: 0; }
+html body .fenix-home.fh-lib .fh-play { width: 32px; height: 32px; font-size: 12px; }
+html body .fenix-home.fh-lib .fh-name { font-size: 14px; }
+html body .fenix-home.fh-lib .fh-sub { font-size: 11px; margin-top: 1px; }
+html body .fenix-home.fh-lib .fh-match { flex: 0 0 auto; font-size: 16px; }
+html body .fenix-home.fh-lib .fh-item .fh-icon { width: 36px; min-height: 36px; }
