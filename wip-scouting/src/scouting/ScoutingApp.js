@@ -56,13 +56,14 @@ export default function ScoutingApp({ onClose, openReplay, initial }) {
   const view = model ? applyFilters(model, f) : null;
   const active = Object.values(f).filter(Boolean).length;
   const set = (k) => (v) => setFilters({ ...f, [k]: v });
-  const showFilters = !['teams', 'reports', 'more', 'trash', 'pending', 'backup', 'explore', 'standings'].includes(tab);
+  const solo = !!(initial && initial.tab === 'more'); // «Más opciones»: sección aparte, sin los botones del Centro de análisis
+  const showFilters = !solo && !['teams', 'reports', 'more', 'trash', 'pending', 'backup', 'explore', 'standings'].includes(tab);
   return (
-    <div className="sc-root sc-overlay-full" role="dialog" aria-label="Centro de análisis">
+    <div className="sc-root sc-overlay-full" role="dialog" aria-label={solo ? 'Más opciones' : 'Centro de análisis'}>
       <header className="sc-top">
-        <button className="sc-x" onClick={onClose} aria-label="Volver">‹</button>
-        <h1>Centro de análisis</h1>
-        {model && <button className="sc-iconbtn" onClick={() => setSearch(true)} aria-label="Buscar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg></button>}
+        <button className="sc-x" onClick={solo && tab !== 'more' ? () => nav('more', {}) : onClose} aria-label="Volver">‹</button>
+        <h1>{solo ? 'Más opciones' : 'Centro de análisis'}</h1>
+        {model && !solo && <button className="sc-iconbtn" onClick={() => setSearch(true)} aria-label="Buscar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg></button>}
         {showFilters && <button className={'sc-filterbtn' + (active ? ' on' : '')} onClick={() => setFopen(!fopen)} aria-expanded={fopen}>Filtros{active ? ' · ' + active : ''}</button>}
       </header>
       {showFilters && fopen && model && (
@@ -81,7 +82,7 @@ export default function ScoutingApp({ onClose, openReplay, initial }) {
             {tab === 'players' && <Players model={model} view={view} filters={f} nav={nav} params={params} />}
             {tab === 'scouting' && <Scouting model={model} view={view} nav={nav} params={params} />}
             {tab === 'matches' && <Teams key="m" initial="matches" model={model} view={view} nav={nav} params={params} openReplay={open} />}
-            {MORE.includes(tab) && tab !== 'more' && <button className="sc-link back" onClick={() => nav('more', {})}>‹ Más</button>}
+            {!solo && MORE.includes(tab) && tab !== 'more' && <button className="sc-link back" onClick={() => nav('more', {})}>‹ Más</button>}
             {tab === 'more' && <More model={model} nav={nav} />}
             {tab === 'trash' && <Trash model={model} />}
             {tab === 'cloud' && <Cloud />}
@@ -95,9 +96,9 @@ export default function ScoutingApp({ onClose, openReplay, initial }) {
           </Boundary>
         )}
       </main>
-      <nav className="sc-tabs" aria-label="Secciones">
+      {!solo && <nav className="sc-tabs" aria-label="Secciones">
         {TABS.map(([id, label, d, solid]) => <button key={id} className={(tab === id || (id === 'matches' && tab === 'teams')) ? 'on' : ''} onClick={() => nav(id, {})} aria-current={(tab === id || (id === 'matches' && tab === 'teams')) ? 'page' : undefined}><svg width="20" height="20" viewBox="0 0 24 24" fill={solid ? 'currentColor' : 'none'} stroke={solid ? 'none' : 'currentColor'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg><span>{label}</span></button>)}
-      </nav>
+      </nav>}
       {newIds && model && <NewPlayersSheet model={model} ids={newIds} onClose={() => setNewIds(null)} />}
       {search && model && <SearchSheet model={model} nav={nav} onClose={() => setSearch(false)} />}
     </div>

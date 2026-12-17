@@ -389,3 +389,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 - Fuera: entrada «Torneos» de Más, pantalla `torneos`, `CompsTab`/`NuevoTorneo`/fases/cuadro/`torneo.js` y sus tests (run-ui3/5/6/7/8/9/copa). Se conservan Ligas, Jornadas, Amistosos y `deleteComp`. Los datos de torneos ya creados NO se borran: quedan en la base local ocultos (Ligas filtra `c.format`).
 - «Más» no está en la barra del Centro de análisis (solo se entra desde el botón «Más opciones» del inicio).
 - Nota: `run-rival.js` y `run-union.js` ya estaban desfasados (selectores `.sc-focus`/«Seleccionar»), no por este cambio.
+
+## v16b — «Más opciones» como sección aparte
+- Si `ScoutingApp` se abre con `initial.tab==='more'` (botón del inicio) entra en modo `solo`: título «Más opciones», sin barra de pestañas del Centro de análisis, sin buscador ni filtros; el ‹ del encabezado vuelve al menú Más y desde el menú cierra. Test: `run-ui10.js`.
