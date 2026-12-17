@@ -158,3 +158,24 @@ html body .fenix-home.fh-lib .fh-match { font-size: 14px; gap: 3px; }
 html body .fenix-home.fh-lib .fh-item .fh-match .fh-tr, html body .fenix-home.fh-lib .fh-item .fh-match .fh-tb { font-size: 14px; }
 html body .fenix-home.fh-lib .fh-item .fh-icon { width: 32px; min-height: 32px; align-self: center; }
 html body .fenix-home.fh-lib .fh-item .fh-icon svg { width: 18px; height: 18px; }
+
+/* rediseño 5: filas muy delgadas */
+html body .fenix-home.fh-lib .fh-list, html body .fenix-home.fh-lib .fh-an { gap: 4px; }
+html body .fenix-home.fh-lib .fh-item { border-radius: 10px; border-left-width: 3px; }
+html body .fenix-home.fh-lib .fh-open { gap: 8px; padding: 2px 2px 2px 8px; }
+html body .fenix-home.fh-lib .fh-play { width: 22px; height: 22px; font-size: 8px; padding-left: 1px; }
+html body .fenix-home.fh-lib .fh-name { font-size: 12.5px; line-height: 1.15; }
+html body .fenix-home.fh-lib .fh-sub { font-size: 10px; line-height: 1.15; opacity: .65; }
+html body .fenix-home.fh-lib .fh-match, html body .fenix-home.fh-lib .fh-item .fh-match .fh-tr, html body .fenix-home.fh-lib .fh-item .fh-match .fh-tb { font-size: 13px; }
+html body .fenix-home.fh-lib .fh-item .fh-match .fh-dot { width: 7px; height: 7px; }
+html body .fenix-home.fh-lib .fh-item .fh-icon { width: 30px; min-height: 28px; }
+html body .fenix-home.fh-lib .fh-item .fh-icon svg { width: 16px; height: 16px; }
+html body .fenix-home.fh-lib .fh-an li { border-radius: 10px; }
+html body .fenix-home.fh-lib .fh-an li > button:not(.more) { gap: 8px; padding: 3px 34px 3px 5px; }
+html body .fenix-home.fh-lib .fh-an .sc { min-width: 54px; padding: 3px 4px; border-radius: 7px; font-size: 14px; gap: 4px; }
+html body .fenix-home.fh-lib .fh-an .sc i { width: 5px; height: 5px; }
+html body .fenix-home.fh-lib .fh-an .mid { flex-direction: row; align-items: baseline; gap: 6px; min-width: 0; overflow: hidden; }
+html body .fenix-home.fh-lib .fh-an .mid b { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; }
+html body .fenix-home.fh-lib .fh-an .mid small { font-size: 10px; white-space: nowrap; flex: 0 0 auto; opacity: .65; }
+html body .fenix-home.fh-lib .fh-an .mid small:first-of-type { display: none; }
+html body .fenix-home.fh-lib .fh-an li > button.more { width: 26px; height: 26px; right: 3px; border-radius: 8px; }

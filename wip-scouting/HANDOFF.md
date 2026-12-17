@@ -411,3 +411,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## v17f — historial más delgado
 - Tarjetas `.fh-item` de la pestaña Historial ~40 px (sin línea de estadio, play 26 px, textos 13/10.5 px). CSS al final de scout-entry.scss.
+
+## v17g — filas muy delgadas (~30 px)
+- Historial y Partidos de `.fh-lib`: filas de ~30 px (Partidos en una sola línea: marcador · equipos · fecha; se oculta la liga). CSS «rediseño 5» al final de scout-entry.scss; maqueta a 360 px.
