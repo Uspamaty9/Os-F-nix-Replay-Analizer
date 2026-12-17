@@ -408,3 +408,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## v17e — Partidos e historial: scroll de página y partidos delgados
 - `.fh-lib` ahora se desplaza entera (cabecera y pestañas suben con la lista) en vez de tener lista con scroll interno; tarjetas de «Partidos» de ~47 px (marcador + equipos + liga/fecha, se oculta la línea del nombre) y las del Historial sin la línea del estadio. Solo CSS al final de scout-entry.scss; maqueta a 360 px.
+
+## v17f — historial más delgado
+- Tarjetas `.fh-item` de la pestaña Historial ~40 px (sin línea de estadio, play 26 px, textos 13/10.5 px). CSS al final de scout-entry.scss.
