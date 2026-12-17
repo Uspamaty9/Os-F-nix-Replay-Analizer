@@ -16,20 +16,25 @@ export default function More({ model, nav }) {
   const [pendN, setPendN] = useState(0);
   useEffect(() => { let alive = true; pendingReplays().then((p) => { if (alive) setPendN(p.length); }).catch(() => { }); return () => { alive = false; }; }, [model.matches.length]);
   const trashN = model.trash.length + model.allPlayers.filter((p) => p.hidden).length;
+  const hl = autoHlEnabled();
+  const T = ({ ic, t, d, on, badge, tone }) => <button className={'sc-mxt ' + (tone || '')} onClick={on}><i>{ICON(ic)}</i><b>{t}</b><small>{d}</small>{badge ? <em>{badge}</em> : null}</button>;
   return (
-    <div className="sc-view">
-      <Card>
-        <div className="sc-menu">
-          <button onClick={() => nav('reports')}>{ICON('M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h8')}<span>Informes en PDF<small>Equipo, jugador y partido · cómo se calcula cada dato</small></span><span className="chev">›</span></button>
-          <button onClick={() => { setAutoHl(!autoHlEnabled()); setHlv((v) => v + 1); }}>{ICON('M4 5h16v10H4zM8 19h8M12 15v4')}<span>Highlights automáticos: {autoHlEnabled() ? 'activados' : 'desactivados'}<small>Al terminar de analizar una repetición se graban solos sus goles y mejores jugadas (se ve el avance y puedes cancelar)</small></span><span className="chev">{autoHlEnabled() ? '✓' : ''}</span></button>
-          <button onClick={() => nav('explore')}>{ICON('M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-5-5')}<span>Buscar en la web<small>Equipos, jugadores, salas y mapas rivales</small></span><span className="chev">›</span></button>
-          <button onClick={() => nav('pending')}>{ICON('M12 8v5l3 2M21 12a9 9 0 11-3-6.7M21 4v5h-5')}<span>Repeticiones no analizadas{pendN ? ' (' + pendN + ')' : ''}<small>Abre una vez cada repetición para guardar sus estadísticas</small></span><span className="chev">›</span></button>
-          <button onClick={() => nav('trash')}>{ICON('M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15')}<span>Papelera{trashN ? ' (' + trashN + ')' : ''}<small>Restaura partidos, equipos y jugadores borrados</small></span><span className="chev">›</span></button>
-          <button onClick={() => nav('cloud')}>{ICON('M7 18a4 4 0 010-8 5 5 0 019.6-1A4.5 4.5 0 0117 18z')}<span>Equipo en la nube{sync.isConfigured() ? ' · conectado' : ''}<small>Comparte todo con otra persona (por ejemplo el DT) usando GitHub, sin servidor propio</small></span><span className="chev">›</span></button>
-          <button onClick={() => nav('backup')}>{ICON('M12 3v12M7 10l5 5 5-5M4 21h16')}<span>Copia de seguridad<small>Guardar o restaurar todos los datos del Centro de análisis</small></span><span className="chev">›</span></button>
-        </div>
-        {BUILD ? <p className="sc-note" style={{ textAlign: 'center', opacity: .6 }}>Versión de la app: {BUILD}</p> : null}
-      </Card>
+    <div className="sc-view sc-mx">
+      <div className="sc-mxhero"><h2>Tu caja de herramientas</h2><p>Informes, copias, nube y todo lo que no cabe en el análisis diario.</p></div>
+      <h4 className="sc-mxh">Analizar</h4>
+      <div className="sc-mxgrid">
+        <T tone="gold" ic="M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h8" t="Informes en PDF" d="Equipo, jugador y partido" on={() => nav('reports')} />
+        <T tone="blue" ic="M12 8v5l3 2M21 12a9 9 0 11-3-6.7M21 4v5h-5" t="Sin analizar" d="Repeticiones guardadas por abrir" badge={pendN || null} on={() => nav('pending')} />
+        <T tone="green" ic="M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-5-5" t="Buscar en la web" d="Equipos, jugadores y salas rivales" on={() => nav('explore')} />
+        <button className={'sc-mxt sc-mxsw' + (hl ? ' on' : '')} onClick={() => { setAutoHl(!hl); setHlv((v) => v + 1); }} role="switch" aria-checked={hl}><i>{ICON('M4 5h16v10H4zM8 19h8M12 15v4')}</i><b>Highlights solos</b><small>{hl ? 'Se graban al terminar de analizar' : 'Desactivados'}</small><span className="sc-mxknob" aria-hidden="true" /></button>
+      </div>
+      <h4 className="sc-mxh">Tu equipo y tus datos</h4>
+      <div className="sc-mxlist">
+        <button onClick={() => nav('cloud')}><i>{ICON('M7 18a4 4 0 010-8 5 5 0 019.6-1A4.5 4.5 0 0117 18z')}</i><span><b>Equipo en la nube</b><small>{sync.isConfigured() ? 'Conectado · comparte con tu DT por GitHub' : 'Comparte todo con tu DT usando GitHub'}</small></span><s>›</s></button>
+        <button onClick={() => nav('backup')}><i>{ICON('M12 3v12M7 10l5 5 5-5M4 21h16')}</i><span><b>Copia de seguridad</b><small>Guardar o restaurar todos tus datos</small></span><s>›</s></button>
+        <button onClick={() => nav('trash')}><i>{ICON('M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15')}</i><span><b>Papelera{trashN ? ' (' + trashN + ')' : ''}</b><small>Restaura lo que hayas borrado</small></span><s>›</s></button>
+      </div>
+      {BUILD ? <p className="sc-note" style={{ textAlign: 'center', opacity: .6 }}>Versión de la app: {BUILD}</p> : null}
     </div>
   );
 }

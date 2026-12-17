@@ -392,3 +392,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## v16b — «Más opciones» como sección aparte
 - Si `ScoutingApp` se abre con `initial.tab==='more'` (botón del inicio) entra en modo `solo`: título «Más opciones», sin barra de pestañas del Centro de análisis, sin buscador ni filtros; el ‹ del encabezado vuelve al menú Más y desde el menú cierra. Test: `run-ui10.js`.
+
+## v17 — nuevo diseño de «Más opciones»
+- `More.js` (menú): cabecera, grupo «Analizar» en cuadrícula 2×2 (Informes, Sin analizar con globo de pendientes, Buscar en la web, interruptor de Highlights solos) y lista «Tu equipo y tus datos» (Nube, Copia, Papelera). CSS `.sc-mx*` al final de scouting.scss. Mismas rutas (`nav`) que antes.
