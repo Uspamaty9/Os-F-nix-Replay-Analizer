@@ -92,3 +92,22 @@ html body .fenix-home.fh-lib .fh-tabs { margin-top: 10px; padding: 0 16px; }
 html body .fenix-home.fh-lib .fh-history { padding: 0 16px; }
 
 html body .fenix-home .fh-hero .fh-tools button { height: 124px; }
+
+/* ===== Pantalla «Partidos e historial» (rediseño) ===== */
+html body .fenix-home.fh-lib { background: radial-gradient(120% 60% at 50% 0%, rgba(120,20,30,.45), transparent 60%), #0b0b0d; }
+html body .fenix-home.fh-lib .fh-libhead { position: sticky; top: 0; z-index: 5; flex-direction: column; align-items: flex-start; gap: 2px; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; background: linear-gradient(#0b0b0d 70%, rgba(11,11,13,0)); }
+html body .fenix-home.fh-lib .fh-libhead h2 { font: 700 26px/1.1 'Oswald', sans-serif; letter-spacing: .02em; }
+html body .fenix-home.fh-lib .fh-libback { padding: 4px 0; font-size: 14px; }
+html body .fenix-home.fh-lib .fh-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 4px 16px 14px; padding: 4px; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.08); }
+html body .fenix-home.fh-lib .fh-tabs button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; border: 0; border-radius: 11px; background: transparent; color: rgba(244,239,228,.65); font: 600 13.5px 'Poppins', sans-serif; transition: background .2s, color .2s; }
+html body .fenix-home.fh-lib .fh-tabs button.on { background: var(--acc, #C89A3D); color: #17120a; box-shadow: 0 4px 14px rgba(200,154,61,.35); }
+html body .fenix-home.fh-lib .fh-an { gap: 12px; padding-bottom: 24px; }
+html body .fenix-home.fh-lib .fh-an li { border-radius: 18px; background: linear-gradient(135deg, rgba(255,255,255,.08), rgba(255,255,255,.02)); border: 1px solid rgba(255,255,255,.1); overflow: hidden; }
+html body .fenix-home.fh-lib .fh-an li > button:not(.more) { flex-direction: column; align-items: stretch; gap: 8px; padding: 40px 16px 14px; background: none; border: 0; }
+html body .fenix-home.fh-lib .fh-an .sc { justify-content: center; align-self: stretch; padding: 8px 0; border-radius: 12px; background: rgba(0,0,0,.35); font-size: 30px; gap: 12px; }
+html body .fenix-home.fh-lib .fh-an .sc i { width: 11px; height: 11px; }
+html body .fenix-home.fh-lib .fh-an .mid { align-items: center; text-align: center; gap: 2px; }
+html body .fenix-home.fh-lib .fh-an .mid b { font: 600 15px 'Poppins', sans-serif; }
+html body .fenix-home.fh-lib .fh-an .chev { display: none; }
+html body .fenix-home.fh-lib .fh-an li > button.more { top: 8px; right: 8px; }
+html body .fenix-home.fh-lib .fh-empty { margin: 20px 16px; padding: 28px 18px; text-align: center; border: 1px dashed rgba(255,255,255,.18); border-radius: 18px; }

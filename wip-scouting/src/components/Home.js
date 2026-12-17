@@ -103,7 +103,7 @@ function Home() {
       if (sheet) { sheet.click(); return 'ok'; }
       const back = document.querySelector('.sc-overlay-full .sc-link.back');
       if (back) { back.click(); return 'ok'; }
-      setShowScouting(false); return 'ok';
+      setShowScouting(false); setScoutInit(null); return 'ok';
     };
     return () => { window.__fenixBack = prev; };
   }, [showScouting]);
@@ -705,7 +705,7 @@ function Home() {
               <input id='replayfile' type='file' accept='.hbr2,application/octet-stream' multiple data-hook='replayfile' onClick={(e) => { e.target.value = null; }} onChange={handleChange} />
             </div>
             <div className='fh-tools'>
-              <button type='button' className='fh-scout' onClick={() => setShowScouting(true)}>
+              <button type='button' className='fh-scout' onClick={() => { setScoutInit(null); setShowScouting(true); }}>
                 <i className='fh-ico'><svg width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.2' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'><path d='M4 20V10M10 20V4M16 20v-7M22 20H2' /></svg></i>
                 <b>Centro de análisis</b>
                 <small>Estadísticas, jugadores y scouting</small>

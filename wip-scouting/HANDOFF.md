@@ -395,3 +395,7 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## v17 — nuevo diseño de «Más opciones»
 - `More.js` (menú): cabecera, grupo «Analizar» en cuadrícula 2×2 (Informes, Sin analizar con globo de pendientes, Buscar en la web, interruptor de Highlights solos) y lista «Tu equipo y tus datos» (Nube, Copia, Papelera). CSS `.sc-mx*` al final de scouting.scss. Mismas rutas (`nav`) que antes.
+
+## v17b — «Centro de análisis» ya no abre «Más» + rediseño de Partidos e historial
+- Bug: `scoutInit` quedaba en `{tab:'more'}` tras usar «Más opciones» con el botón atrás del móvil, y «Centro de análisis» abría el menú Más. Ahora el botón del Centro hace `setScoutInit(null)` y el atrás del móvil también lo limpia (Home.js).
+- Pantalla `.fh-lib`: pestañas tipo píldora, tarjetas de partido con marcador grande centrado, cabecera fija. Solo CSS (scout-entry.scss, al final). Sin test de navegador (Home necesita la app completa).
