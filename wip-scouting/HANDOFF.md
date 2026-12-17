@@ -405,3 +405,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## v17d — Historial dentro de «Partidos e historial» sin desbordes
 - Causa: el buscador y el selector de orden (`.fh-tools`, de HistoryList) ensanchaban la pantalla y la lista (`> :not(.fh-tabs)` hacía crecer también la barra de búsqueda → hueco). Ahora solo `.fh-history > ul` se desplaza; todo con `min-width:0`; buscador flexible y orden ≤112 px; tarjetas del historial compactas (~60 px). Verificado con maqueta HTML a 360 px (sin desborde).
+
+## v17e — Partidos e historial: scroll de página y partidos delgados
+- `.fh-lib` ahora se desplaza entera (cabecera y pestañas suben con la lista) en vez de tener lista con scroll interno; tarjetas de «Partidos» de ~47 px (marcador + equipos + liga/fecha, se oculta la línea del nombre) y las del Historial sin la línea del estadio. Solo CSS al final de scout-entry.scss; maqueta a 360 px.

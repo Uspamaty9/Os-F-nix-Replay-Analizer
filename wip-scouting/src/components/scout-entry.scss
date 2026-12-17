@@ -127,3 +127,22 @@ html body .fenix-home.fh-lib .fh-name { font-size: 14px; }
 html body .fenix-home.fh-lib .fh-sub { font-size: 11px; margin-top: 1px; }
 html body .fenix-home.fh-lib .fh-match { flex: 0 0 auto; font-size: 16px; }
 html body .fenix-home.fh-lib .fh-item .fh-icon { width: 36px; min-height: 36px; }
+
+/* rediseño 3: toda la pantalla se desplaza como una página; partidos más delgados */
+html body .fenix-home.fh-lib { overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; }
+html body .fenix-home.fh-lib .fh-libwrap { height: auto; min-height: 100%; }
+html body .fenix-home.fh-lib .fh-history { flex: 0 0 auto; display: block !important; overflow: visible; min-height: 0 !important; }
+html body .fenix-home.fh-lib .fh-history > ul { flex: none !important; overflow: visible !important; max-height: none !important; padding-bottom: calc(28px + env(safe-area-inset-bottom)) !important; -webkit-mask-image: none !important; mask-image: none !important; }
+html body .fenix-home.fh-lib .fh-an { gap: 6px; }
+html body .fenix-home.fh-lib .fh-an li { border-radius: 12px; }
+html body .fenix-home.fh-lib .fh-an li > button:not(.more) { gap: 10px; padding: 6px 40px 6px 8px; min-height: 0; }
+html body .fenix-home.fh-lib .fh-an .sc { min-width: 66px; padding: 5px 4px; border-radius: 8px; font-size: 17px; gap: 5px; }
+html body .fenix-home.fh-lib .fh-an .sc i { width: 6px; height: 6px; }
+html body .fenix-home.fh-lib .fh-an .mid b { font-size: 13px; }
+html body .fenix-home.fh-lib .fh-an .mid small { font-size: 10.5px; }
+html body .fenix-home.fh-lib .fh-an .mid small.nm { display: none; }
+html body .fenix-home.fh-lib .fh-an li > button.more { width: 30px; height: 30px; right: 4px; }
+html body .fenix-home.fh-lib .fh-list { gap: 6px; }
+html body .fenix-home.fh-lib .fh-open { padding: 4px 6px; }
+html body .fenix-home.fh-lib .fh-play { width: 28px; height: 28px; }
+html body .fenix-home.fh-lib .fh-sub.fh-stadium { display: none; }
