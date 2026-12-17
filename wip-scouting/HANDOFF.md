@@ -399,3 +399,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 ## v17b — «Centro de análisis» ya no abre «Más» + rediseño de Partidos e historial
 - Bug: `scoutInit` quedaba en `{tab:'more'}` tras usar «Más opciones» con el botón atrás del móvil, y «Centro de análisis» abría el menú Más. Ahora el botón del Centro hace `setScoutInit(null)` y el atrás del móvil también lo limpia (Home.js).
 - Pantalla `.fh-lib`: pestañas tipo píldora, tarjetas de partido con marcador grande centrado, cabecera fija. Solo CSS (scout-entry.scss, al final). Sin test de navegador (Home necesita la app completa).
+
+## v17c — Partidos e historial: arreglo de la cabecera y tarjetas compactas
+- La pantalla `.fh-lib` usaba `.fh-scroll` y un encabezado sticky que quedaba a mitad de pantalla; ahora es una columna (`.fh-libwrap`): cabecera y pestañas fijas, solo la lista se desplaza; z-index 60 para quedar sobre el engranaje/foto del inicio. Tarjetas en fila (~68 px): marcador a la izquierda, textos al centro, ⋮ a la derecha. Verificado con una maqueta estática (CSS + estructura), no con la app completa.

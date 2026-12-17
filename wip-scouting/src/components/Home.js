@@ -782,8 +782,8 @@ function Home() {
         document.body
       )}
       {showLib && (
-        <div className='roomlist-view fenix-home fh-lib' style={{ zIndex: 6 }}>
-          <div className='fh-scroll'>
+        <div className='roomlist-view fenix-home fh-lib' style={{ zIndex: 60 }}>
+          <div className='fh-libwrap'>
             <div className='fh-libhead'>
               <button type='button' className='fh-libback' onClick={() => setShowLib(false)} aria-label='Volver al inicio'>‹ Inicio</button>
               <h2>Partidos e historial</h2>
