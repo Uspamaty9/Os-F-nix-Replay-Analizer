@@ -43,7 +43,7 @@ export async function drawMatchCard(model, matchId) {
   // Estadísticas (solo las que existen)
   const R = an.teams.R, B = an.teams.B; const rows = [];
   if (R.possession != null && B.possession != null) rows.push(['POSESIÓN', Math.round(R.possession * 100), Math.round(B.possession * 100), (v) => v + '%']);
-  if (!shotsUnavailable(an)) rows.push(['TIROS A PUERTA', Math.max(R.shotsOT || 0, R.goals || 0), Math.max(B.shotsOT || 0, B.goals || 0), (v) => String(v)]);
+  rows.push(['TIROS A PUERTA', Math.max(R.shotsOT || 0, R.goals || 0), Math.max(B.shotsOT || 0, B.goals || 0), (v) => String(v)]);
   rows.push(['PASES COMPLETADOS', R.passesCompleted || 0, B.passesCompleted || 0, (v) => String(v)]);
   rows.forEach((r) => {
     const tot = r[1] + r[2]; g.textAlign = 'center'; g.fillStyle = 'rgba(247,243,232,.75)'; g.font = '500 24px ' + OSW; if ('letterSpacing' in g) g.letterSpacing = '4px'; g.fillText(r[0], W / 2, y); if ('letterSpacing' in g) g.letterSpacing = '0px';
