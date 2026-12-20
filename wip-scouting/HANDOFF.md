@@ -436,3 +436,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## v19c — Tiros con rebote
 - `game2-tiros.patch` añade `shotHitsGoal`: si la proyección recta no entra al arco, simula el balón (rozamiento, segmentos y planos del mapa con su bCoef, sin curvas ni postes) hasta 600 ticks y cuenta el tiro si cruza la línea de gol entre los postes. Se ignoran los jugadores. Sin probar con replays reales de mapas a medida.
+
+## v19d — Tiros por la línea de gol real del mapa
+- `game2-tiros.patch` reescrito: al cargar el mapa guarda TODAS las líneas de gol (`W`→`ca`, cualquier orientación, también horizontales) por equipo. Tiro a puerta = la trayectoria del balón tras el toque (recta, o simulada con rebotes en segmentos/planos) cruza la línea de gol rival; jugadores ignorados. Ya no depende de `x` fija ni de «Rojo ataca a +x».

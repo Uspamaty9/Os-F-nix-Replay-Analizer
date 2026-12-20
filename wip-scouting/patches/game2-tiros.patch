@@ -1,14 +1,31 @@
 --- a/src/game2.js
 +++ b/src/game2.js
-@@ -1422,7 +1422,47 @@
+@@ -1422,7 +1422,60 @@
  var kicker, lastKicker, goals = [], match = [{ stadium: false, started: true, stopped: false, spaceMode: false, realSoccerMode: false, touches: [], thirds: [0, 0, 0], changes: [], gameTicks: -1, kicks: [], shots: [], redTeam: [], blueTeam: [], shotsRed: 0, shotsBlue: 0, passes: [], passesRed: 0, passesBlue: 0, kicksRed: 0, kicksBlue: 0, possRed: 0, possBlue: 0, scoreRed: 0, scoreBlue: 0, player: [], goals: [] }], player = [], players = [], playerList = [], updatePlayers = true;
  var toucher = { name: "", team: "0" }, lastToucher = "", mtc = 0, playSounds = false, pileczka = [], keepUpdating = true;
  var redGoalCord = [], blueGoalCord = [], checkTeams = true, autoClick = false, autoClickValue;
 -var goalParsed = 0, playerPos = [], ballRadius = 10;
 +var goalParsed = 0, playerPos = [], ballRadius = 10, ballReach = 99.762;
-+// Tiro a puerta: el balón sale hacia la portería rival aunque rebote en paredes (simulación ligera con segmentos y planos del mapa)
-+function shotHitsGoal(st, goal, x, y, vx, vy) {
-+  var bp = st && st.ballPhysics; if (!bp || !goal) return null;
++// Líneas de gol del mapa (todas las porterías de cada equipo): [x0,y0,x1,y1]
++var redGoalSegs = [], blueGoalSegs = [];
++function segCross(ax, ay, bx, by, g) {
++  // intersección del tramo a-b con la línea de gol g; devuelve {x,y} o null
++  var rx = bx - ax, ry = by - ay, sx = g[2] - g[0], sy = g[3] - g[1], den = rx * sy - ry * sx;
++  if (den === 0) return null;
++  var t = ((g[0] - ax) * sy - (g[1] - ay) * sx) / den, u = ((g[0] - ax) * ry - (g[1] - ay) * rx) / den;
++  if (t < 0 || t > 1 || u < 0 || u > 1) return null;
++  return { x: ax + t * rx, y: ay + t * ry };
++}
++function goalsCross(goals, ax, ay, bx, by) {
++  for (var i = 0; i < goals.length; i++) { var c = segCross(ax, ay, bx, by, goals[i]); if (c) return c; }
++  return null;
++}
++// Tiro a puerta: el balón sale hacia la línea de gol rival (recto, o con rebotes en las paredes del mapa); los jugadores no cuentan
++function shotToGoal(goals, st, x, y, vx, vy) {
++  if (!goals || !goals.length || (vx === 0 && vy === 0)) return null;
++  var c = goalsCross(goals, x, y, x + ballReach * vx, y + ballReach * vy);
++  if (c) return c;
++  var bp = st && st.ballPhysics; if (!bp) return null;
 +  var r = bp.radius || 10, bc = bp.bCoef == null ? 0.5 : bp.bCoef, dmp = bp.damping || 0.99;
 +  var gm = function (a, b) { if (!a || !b) return false; if (a.indexOf('all') >= 0 || b.indexOf('all') >= 0) return a.length > 0 && b.length > 0; for (var i = 0; i < a.length; i++) if (b.indexOf(a[i]) >= 0) return true; return false; };
 +  var bg = bp.cGroup || ['ball'], bm = bp.cMask || ['all'];
@@ -22,13 +39,9 @@
 +    o = st.planes[k]; if (!gm(o.cMask, bg) || !gm(bm, o.cGroup)) continue;
 +    pls.push([o.normal[0], o.normal[1], o.dist, o.bCoef == null ? 1 : o.bCoef]);
 +  }
-+  var gx = goal[0], g1 = goal[1], g2 = goal[2], dir = gx > x ? 1 : -1;
 +  for (var t = 0; t < 600; t++) {
 +    var px = x, py = y; x += vx; y += vy; vx *= dmp; vy *= dmp;
-+    if ((px - gx) * (x - gx) <= 0 && px !== x && (gx - px) * dir >= 0) {
-+      var yy = py + (y - py) * (gx - px) / (x - px);
-+      if (yy > g1 && yy < g2) return yy;
-+    }
++    c = goalsCross(goals, px, py, x, y); if (c) return c;
 +    for (k = 0; k < segs.length; k++) {
 +      var s0 = segs[k], ex = s0[2] - s0[0], ey = s0[3] - s0[1], l2 = ex * ex + ey * ey; if (l2 === 0) continue;
 +      var u = ((x - s0[0]) * ex + (y - s0[1]) * ey) / l2; u = u < 0 ? 0 : (u > 1 ? 1 : u);
@@ -49,37 +62,56 @@
  var playerToFollow = 0, mainCanvas, mousepos = { clientX: 0, clientY: 0 };
  var globalPlayerHovered = false;
  
-@@ -7609,9 +7649,11 @@
+@@ -7609,39 +7662,18 @@
                    let rB = 1;
                    let rC = ball.y - (ball.vy / ball.vx) * ball.x;
                    if (keepUpdating) {
 -                    if (d.ea.w == "Red" && ball.vx > 0 && 99.762 * ball.vx + ball.x > blueGoalCord[0] && ball.x < blueGoalCord[0]) {
 -                      let poz = rA * blueGoalCord[0] + rC;
 -                      if (poz > blueGoalCord[1] && poz < blueGoalCord[2]) {
-+                    if (d.ea.w == "Red") {
-+                      let poz = null;
-+                      if (ball.vx !== 0 && (blueGoalCord[0] - ball.x) * ball.vx > 0 && (ballReach * ball.vx + ball.x - blueGoalCord[0]) * (blueGoalCord[0] - ball.x) > 0) { poz = rA * blueGoalCord[0] + rC; if (!(poz > blueGoalCord[1] && poz < blueGoalCord[2])) poz = null; }
-+                      if (poz === null) poz = shotHitsGoal(match[match.length - 1].stadium, blueGoalCord, ball.x, ball.y, ball.vx, ball.vy);
-+                      if (poz !== null) {
-                         //console.log("Celny strzał "+d.w);
-                         match[match.length - 1].shots.push({
-                           player: d.w,
-@@ -7626,9 +7668,11 @@
-                         });
-                         match[match.length - 1].shotsRed++;
-                       }
+-                        //console.log("Celny strzał "+d.w);
+-                        match[match.length - 1].shots.push({
+-                          player: d.w,
+-                          from: {
+-                            x: ball.x,
+-                            y: ball.y
+-                          },
+-                          to: {
+-                            x: blueGoalCord[0],
+-                            y: poz
+-                          }
+-                        });
+-                        match[match.length - 1].shotsRed++;
+-                      }
 -                    } else if (d.ea.w == "Blue" && ball.vx < 0 && 99.762 * ball.vx + ball.x < redGoalCord[0] && ball.x > redGoalCord[0]) {
 -                      let poz = rA * redGoalCord[0] + rC;
 -                      if (poz > redGoalCord[1] && poz < redGoalCord[2]) {
-+                    } else if (d.ea.w == "Blue") {
-+                      let poz = null;
-+                      if (ball.vx !== 0 && (redGoalCord[0] - ball.x) * ball.vx > 0 && (ballReach * ball.vx + ball.x - redGoalCord[0]) * (redGoalCord[0] - ball.x) > 0) { poz = rA * redGoalCord[0] + rC; if (!(poz > redGoalCord[1] && poz < redGoalCord[2])) poz = null; }
-+                      if (poz === null) poz = shotHitsGoal(match[match.length - 1].stadium, redGoalCord, ball.x, ball.y, ball.vx, ball.vy);
-+                      if (poz !== null) {
-                         //console.log("Celny strzał"+d.w);
+-                        //console.log("Celny strzał"+d.w);
++                    {
++                      // Tiro a puerta: la trayectoria del balón (recta o con rebotes) cruza la línea de gol rival, haya o no jugadores en medio
++                      let __red = d.ea.w == "Red";
++                      let __hit = shotToGoal(__red ? blueGoalSegs : redGoalSegs, match[match.length - 1].stadium, ball.x, ball.y, ball.vx, ball.vy);
++                      if (__hit !== null) {
                          match[match.length - 1].shots.push({
                            player: d.w,
-@@ -7879,6 +7923,7 @@
+-                          from: {
+-                            x: ball.x,
+-                            y: ball.y
+-                          },
+-                          to: {
+-                            x: redGoalCord[0],
+-                            y: poz
+-                          }
++                          from: { x: ball.x, y: ball.y },
++                          to: { x: __hit.x, y: __hit.y }
+                         });
+-                        match[match.length - 1].shotsBlue++;
++                        if (__red) match[match.length - 1].shotsRed++;
++                        else match[match.length - 1].shotsBlue++;
+                       }
+                     }
+                     if (d.ea.w == "Red") match[match.length - 1].kicksRed++;
+@@ -7879,6 +7911,7 @@
            }
            var std = this.S.tc[0];
            ballRadius = this.S.F[0].Z;
@@ -87,3 +119,12 @@
            if (this.S.ge.m > 1) {
              match[match.length - 1].spaceMode = true;
              match[match.length - 1].bumps = [];
+@@ -7887,6 +7920,8 @@
+           if (st.w.toLowerCase().includes('real soccer') | st.w.toLowerCase().includes('realsoccer')) match[match.length - 1].realSoccerMode = true;
+           if (st.ld === 1 & st.Td > 700 & st.Sd > 400 & (st.w.includes("RS") | st.w.toLowerCase().includes('soccer'))) match[match.length - 1].realSoccerMode = true;
+ 
++          redGoalSegs = []; blueGoalSegs = [];
++          for (let __gi = 0; __gi < this.S.tc.length; __gi++) { let __g = this.S.tc[__gi]; (__g.qe.w == "Red" ? redGoalSegs : blueGoalSegs).push([__g.W.x, __g.W.y, __g.ca.x, __g.ca.y]); }
+           if (std.qe.w == "Red") redGoalCord = [std.W.x, std.W.y, std.ca.y];
+           else blueGoalCord = [std.W.x, std.W.y, std.ca.y];
+ 
