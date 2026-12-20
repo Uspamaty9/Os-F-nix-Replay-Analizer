@@ -426,3 +426,8 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## v18c — escudo con el lazo (escudo-nombre.png)
 - `brand.js` carga `/brand/escudo-nombre.png` (escudo con lazo «Associação Esportiva Fênix») y exporta `CREST_CROP` (recorte útil 520×500 de la imagen de 720²). La tarjeta del partido lo muestra grande y centrado arriba (sustituye al rótulo TACTICAL ANALYZER de v18b); la portada de los PDF usa el mismo, 80×80. Test: `run-share.js` (copiar `escudo-nombre.png` a `tests/browser/brand/`).
+
+## v19 — Detección de tiros a puerta en mapas a medida (Claude B)
+- `patches/game2-tiros.patch` (último en `build-zip.sh`): el motor ya no asume que Rojo ataca hacia +x ni rozamiento 0.99; usa la portería rival (`blueGoalCord`/`redGoalCord`) para el sentido y `ballReach = (1-d^600)/(1-d)` con `d = F[0].Ca`. En mapas estándar es idéntico al anterior (99.762).
+- `analysis.js` `compactPart`: todo gol que no sea en propia y tenga toque se cuenta como tiro a puerta si el motor no lo detectó (shotsOT ≥ goles).
+- Sin probar con el replay real de MicroStadium ni en dispositivo.

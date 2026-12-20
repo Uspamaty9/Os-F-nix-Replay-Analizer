@@ -79,6 +79,8 @@ export function compactPart(m) {
     if (g.shot) { ki = rawKicks.indexOf(g.shot); if (ki < 0) { for (let j = kicks.length - 1; j >= 0; j--) if (kicks[j][0] === pi(sName) && kicks[j][1] === r1(g.shot.x) && kicks[j][2] === r1(g.shot.y)) { ki = j; break; } } }
     return { ki, s: pi(sName), a: aName != null ? pi(aName) : -1, f: g.for === 'Red' ? 'R' : 'B', own, sc: g.currentScore ? [g.currentScore[0] | 0, g.currentScore[1] | 0] : null, ...(g.t != null && g.fr != null ? { gt: g.t | 0, gf: g.fr | 0 } : {}) }; // gt/gf: tick y fotograma EXACTOS del gol (los autogoles no tienen toque)
   });
+  // Todo gol (no en propia) es un tiro a puerta: si el motor no lo detectó (mapas a medida), se infiere del toque del gol
+  goals.forEach((g) => { if (!g.own && g.ki >= 0 && g.s >= 0 && !shots.some((sh) => sh[1] === g.ki)) shots.push([g.s, g.ki]); });
   // Minutos jugados: se deducen de los cambios de equipo con su hora ("m:ss"); sin cambios = todo el partido
   const totalSec = (m.gameTicks | 0) / 60; const tsec = (t) => { const q = String(t || '').split(':'); return q.length === 2 ? (+q[0]) * 60 + (+q[1]) : null; };
   const secOf = (n) => {
