@@ -14,7 +14,7 @@ class Doc {
     p.text(M, 34, 'OS FÊNIX · REPLAY ANALYZER', { size: 9, bold: true, color: C.gold });
     p.text(M, 62, this.title, { size: 21, bold: true, color: C.ivory });
     p.text(M, 82, this.subtitle, { size: 10, color: '#cfc7b0' });
-    p.image(PAGE.w - M - 74, 11, 74, 74);
+    p.image(PAGE.w - M - 80, 8, 80, 80);
     this.y = 120;
   }
   ensure(h) { if (this.y + h > PAGE.h - 50) { this.p.addPage(); this.y = 48; return true; } return false; }

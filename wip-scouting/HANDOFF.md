@@ -423,3 +423,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 ## v18b — ajustes de la tarjeta + tiros a puerta no disponibles
 - `shareCard.js`: cabecera con el escudo + nombre «TACTICAL ANALYZER» (como el inicio); siempre salen TODOS los goles (la imagen crece 40 px por gol por encima de 5; ya no hay «+N goles más»).
 - `shotsUnavailable(an)`: si hubo goles pero el motor no detectó ningún tiro (visto en MicroStadium: 6-1 con 0-0 tiros; la detección de tiros usa la geometría de portería del mapa), los «tiros a puerta» NO se muestran como 0: la tarjeta oculta la fila, la tabla del partido muestra «—», el PDF «n/d» y el detalle avisa. Si sí hay tiros, la tarjeta usa max(tiros, goles) porque un gol es siempre un tiro a puerta.
+
+## v18c — escudo con el lazo (escudo-nombre.png)
+- `brand.js` carga `/brand/escudo-nombre.png` (escudo con lazo «Associação Esportiva Fênix») y exporta `CREST_CROP` (recorte útil 520×500 de la imagen de 720²). La tarjeta del partido lo muestra grande y centrado arriba (sustituye al rótulo TACTICAL ANALYZER de v18b); la portada de los PDF usa el mismo, 80×80. Test: `run-share.js` (copiar `escudo-nombre.png` a `tests/browser/brand/`).

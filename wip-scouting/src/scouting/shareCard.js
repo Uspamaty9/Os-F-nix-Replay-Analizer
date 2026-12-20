@@ -1,5 +1,5 @@
 // Tarjeta del partido como imagen (1080×1350, lista para WhatsApp/redes). Solo usa datos del análisis: nada se inventa.
-import { loadCrestImage } from './brand';
+import { loadCrestImage, CREST_CROP } from './brand';
 import { saveFile, toast, slug, stamp } from './ui';
 import { teamName, fmtDate, fmtDur, fmtNum, fmtPct } from './model';
 
@@ -15,13 +15,11 @@ export async function drawMatchCard(model, matchId) {
   const m = model.matchById.get(matchId); if (!m) return null; const an = m.an;
   const rn = teamName(model, m.redTeamId, 'Rojo'), bn = teamName(model, m.blueTeamId, 'Azul');
   try { if (document.fonts && document.fonts.load) await Promise.all(['700 100px Oswald', '500 30px Oswald', '600 30px Poppins', '400 30px Poppins'].map((f) => document.fonts.load(f))); } catch (e) { /* sin fuentes: se usan las del sistema */ }
-  const nG = (an.goalsList || []).length, W = 1080, H = 1350 + Math.max(0, nG - 5) * 40, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const nG = (an.goalsList || []).length, W = 1080, H = 1412 + Math.max(0, nG - 5) * 40, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   const bg = g.createRadialGradient(W / 2, 0, 40, W / 2, 0, 1100); bg.addColorStop(0, '#6b0f1a'); bg.addColorStop(0.45, '#2a0a0f'); bg.addColorStop(0.85, '#111111'); g.fillStyle = '#111111'; g.fillRect(0, 0, W, H); g.fillStyle = bg; g.fillRect(0, 0, W, H);
   const bar = g.createLinearGradient(0, 0, W, 0); bar.addColorStop(0, G); bar.addColorStop(0.5, '#E6C277'); bar.addColorStop(1, G); g.fillStyle = bar; g.fillRect(0, 0, W, 10); g.fillRect(0, H - 10, W, 10);
-  const im = await loadCrestImage(); if (im) g.drawImage(im, 110, -26, 270, 270);
-  // Nombre de la app junto al escudo, como en el inicio
-  g.textAlign = 'left'; g.fillStyle = G; g.font = '500 26px ' + OSW; if ('letterSpacing' in g) g.letterSpacing = '8px'; g.fillText('● OS FÊNIX', 396, 88); if ('letterSpacing' in g) g.letterSpacing = '0px';
-  g.font = '700 84px ' + OSW; g.fillStyle = IV; g.fillText('TACTICAL', 396, 166); g.fillStyle = G; g.fillText('ANALYZER', 396, 244);
+  const im = await loadCrestImage(); if (im) { const k = CREST_CROP; g.drawImage(im, k.sx, k.sy, k.sw, k.sh, W / 2 - 160, 22, 320, Math.round(320 * k.sh / k.sw)); }
+  g.save(); g.translate(0, 62);
   // Marcador
   g.textAlign = 'center'; g.fillStyle = IV; g.font = '700 190px ' + OSW; g.fillText(m.score[0] + ' – ' + m.score[1], W / 2, 430);
   g.font = '600 40px ' + OSW; g.textAlign = 'left'; g.fillStyle = RB; g.beginPath(); g.arc(70, 480, 11, 0, 7); g.fill(); g.fillStyle = IV; g.fillText(clip(g, rn.toUpperCase(), 360), 94, 494);
@@ -55,6 +53,7 @@ export async function drawMatchCard(model, matchId) {
     y += 88;
   });
   if (m.mvp) { g.textAlign = 'center'; g.fillStyle = G; g.font = '600 30px ' + POP; g.fillText('★ MVP: ' + clip(g, m.mvp.nick, 420) + ' (' + fmtNum(m.mvp.rating, 1) + ')', W / 2, y + 14); }
+  g.restore();
   g.textAlign = 'center'; g.fillStyle = 'rgba(247,243,232,.55)'; g.font = '500 22px ' + OSW; if ('letterSpacing' in g) g.letterSpacing = '5px'; g.fillText('OS FÊNIX · TACTICAL ANALYZER', W / 2, H - 26); if ('letterSpacing' in g) g.letterSpacing = '0px';
   return { canvas: c, finalY: y };
 }
