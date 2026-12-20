@@ -1,5 +1,6 @@
 // Informes profesionales en PDF (equipo, jugador, partido). Todo el contenido sale del modelo: ninguna cifra se inventa.
 import { Pdf, PAGE, textWidth } from './pdf';
+import { shotsUnavailable } from './shareCard';
 import { applyFilters, dashboardData, playerProfile, passNetwork, ratingAverage, criteriaAverage, rowHasRole, getRating, teamName, fmtPct, fmtNum, fmtDate, fmtDur, EMPTY_FILTERS } from './model';
 import { CRITERIA, ROLE_SETS, ROLE_LABEL, PROV_LABEL, DEFINITIONS, aggregateRows } from './analysis';
 
@@ -223,7 +224,7 @@ export function buildMatchReport(model, matchId) {
   { const kk = m.rec.parts[m.rec.partIdx].kicks; const gl = { R: [], B: [] }; an.goalsList.forEach((g) => { const k = kk[g.ki]; gl[g.f === 'B' ? 'B' : 'R'].push((k && k[3] != null ? fmtDur(k[3]) + '  ' : '') + (an.names[g.s] || '?') + (g.own ? ' (en propia)' : '') + (g.a >= 0 ? ' · asist. ' + an.names[g.a] : '')); }); doc.scoreboard(rn, bn, m.score, gl); }
   doc.h2('Estadísticas del equipo'); const R = an.teams.R, B = an.teams.B;
   doc.stack([{ label: rn, value: Math.round((R.possession || 0) * 100), color: C.red }, { label: bn, value: Math.round((B.possession || 0) * 100), color: C.blue }], 'Posesión [E] (%)');
-  const rowsT = [['Goles [E]', R.goals, B.goals], ['Tiros a puerta [E]', R.shotsOT, B.shotsOT], ['Conversión [C]', fmtPct(R.conversion), fmtPct(B.conversion)], ['Toques [E]', R.kicks, B.kicks], ['Pases completados [C]', R.passesCompleted, B.passesCompleted], ['Pases fallidos [C]', R.passesFailed, B.passesFailed], ['Precisión de pases [C]', fmtPct(R.passAccuracy), fmtPct(B.passAccuracy)], ['Pérdidas [C]', R.turnovers, B.turnovers], ['Recuperaciones [C]', R.recoveries, B.recoveries], ['Intercepciones [C]', R.interceptions, B.interceptions], ['Bloqueos [C]', R.blocks, B.blocks], ['Pases clave [C]', R.keyPasses, B.keyPasses], ['Tiros a puerta evitados [C]', R.savesImplied, B.savesImplied]];
+  const rowsT = [['Goles [E]', R.goals, B.goals], ['Tiros a puerta [E]', shotsUnavailable(an) ? 'n/d' : R.shotsOT, shotsUnavailable(an) ? 'n/d' : B.shotsOT], ['Conversión [C]', fmtPct(R.conversion), fmtPct(B.conversion)], ['Toques [E]', R.kicks, B.kicks], ['Pases completados [C]', R.passesCompleted, B.passesCompleted], ['Pases fallidos [C]', R.passesFailed, B.passesFailed], ['Precisión de pases [C]', fmtPct(R.passAccuracy), fmtPct(B.passAccuracy)], ['Pérdidas [C]', R.turnovers, B.turnovers], ['Recuperaciones [C]', R.recoveries, B.recoveries], ['Intercepciones [C]', R.interceptions, B.interceptions], ['Bloqueos [C]', R.blocks, B.blocks], ['Pases clave [C]', R.keyPasses, B.keyPasses], ['Tiros a puerta evitados [C]', R.savesImplied, B.savesImplied]];
   doc.table([{ h: 'Métrica', w: 200, align: 'left' }, { h: rn, w: 100 }, { h: bn, w: 100 }], rowsT);
   if (an.goalsList.length) { doc.h2('Goles'); doc.table([{ h: 'Marcador', w: 40 }, { h: 'Equipo', w: 80, align: 'left' }, { h: 'Autor', w: 100, align: 'left' }, { h: 'Asistencia', w: 100, align: 'left' }], an.goalsList.map((g) => [g.sc ? g.sc[0] + '-' + g.sc[1] : '', g.f === 'R' ? rn : bn, (an.names[g.s] || '?') + (g.own ? ' (en propia)' : ''), g.a >= 0 ? an.names[g.a] : '—'])); }
   ['R', 'B'].forEach((side) => {
@@ -236,7 +237,7 @@ export function buildMatchReport(model, matchId) {
   doc.h2('Conclusiones'); const out = [];
   out.push(m.score[0] === m.score[1] ? 'Empate ' + m.score[0] + '-' + m.score[1] + '.' : (m.score[0] > m.score[1] ? rn : bn) + ' ganó por ' + Math.abs(m.score[0] - m.score[1]) + ' goles de diferencia.');
   if (R.possession != null) out.push((R.possession > B.possession ? rn : bn) + ' dominó la posesión (' + fmtPct(Math.max(R.possession, B.possession)) + ').');
-  out.push('Tiros a puerta: ' + rn + ' ' + R.shotsOT + ' · ' + bn + ' ' + B.shotsOT + '. Precisión de pases: ' + fmtPct(R.passAccuracy) + ' · ' + fmtPct(B.passAccuracy) + '.');
+  out.push((shotsUnavailable(an) ? 'Tiros a puerta: no disponibles en este partido (el motor no los detectó).' : 'Tiros a puerta: ' + rn + ' ' + R.shotsOT + ' · ' + bn + ' ' + B.shotsOT + '.') + ' Precisión de pases: ' + fmtPct(R.passAccuracy) + ' · ' + fmtPct(B.passAccuracy) + '.');
   const best = an.players.filter((p) => p.team).slice().sort((a, b) => (b.goalInvolvements - a.goalInvolvements) || (b.kicks - a.kicks))[0]; if (best && best.goalInvolvements > 0) out.push(best.nick + ' participó en ' + best.goalInvolvements + ' goles.');
   if (an.spaceMode) out.push('Partida en modo especial: los pases siguen la secuencia de toques y pueden diferir del contador del motor.');
   else if (an.consistency.passesMatch === false) out.push('Aviso de coherencia: los pases reconstruidos (' + an.consistency.passesDerived + ') difieren del contador del motor (' + an.consistency.passesEngine + ').');
