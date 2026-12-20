@@ -30,6 +30,7 @@ export class Pdf {
     this.cur.push('BT /F' + (bold ? 2 : 1) + ' ' + f2(size) + ' Tf ' + hex(o.color || '#1b1b1b') + ' rg ' + f2(px) + ' ' + f2(this.y(y)) + ' Td (' + esc(s) + ') Tj ET');
     return w;
   }
+  image(x, y, w, h) { if (!Pdf.crest) return; this.usesImg = true; this.cur.push('q ' + f2(w) + ' 0 0 ' + f2(h) + ' ' + f2(x) + ' ' + f2(this.y(y + h)) + ' cm /Im1 Do Q'); }
   rect(x, y, w, h, o) {
     o = o || {}; const ops = [];
     if (o.fill) ops.push(hex(o.fill) + ' rg'); if (o.stroke) ops.push(hex(o.stroke) + ' RG ' + f2(o.lw || 0.8) + ' w');
@@ -56,10 +57,11 @@ export class Pdf {
     add('<< /Type /Catalog /Pages 2 0 R >>'); add(''); // 2 = Pages (se rellena después)
     add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
     add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+    const cr = Pdf.crest; const im = cr ? add('<< /Type /XObject /Subtype /Image /Width ' + cr.w + ' /Height ' + cr.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length ' + cr.data.length + ' >>\nstream\n' + cr.data + '\nendstream') : 0;
     const kids = [];
     this.pages.forEach((ops) => {
       const body = ops.join('\n'); const cid = add('<< /Length ' + body.length + ' >>\nstream\n' + body + '\nendstream');
-      const pid = add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + f2(PAGE.w) + ' ' + f2(PAGE.h) + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' + cid + ' 0 R >>');
+      const pid = add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + f2(PAGE.w) + ' ' + f2(PAGE.h) + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>' + (im ? ' /XObject << /Im1 ' + im + ' 0 R >>' : '') + ' >> /Contents ' + cid + ' 0 R >>');
       kids.push(pid + ' 0 R');
     });
     objs[1] = '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + kids.length + ' >>';

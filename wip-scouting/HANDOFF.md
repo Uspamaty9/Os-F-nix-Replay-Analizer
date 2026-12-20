@@ -414,3 +414,8 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## v17g — filas muy delgadas (~30 px)
 - Historial y Partidos de `.fh-lib`: filas de ~30 px (Partidos en una sola línea: marcador · equipos · fecha; se oculta la liga). CSS «rediseño 5» al final de scout-entry.scss; maqueta a 360 px.
+
+## v18 — escudo y resumen en los PDF + «Compartir imagen» del partido
+- `brand.js`: `loadCrest()` prepara `Pdf.crest` (escudo en RGB crudo sobre #111) y `loadCrestImage()` para canvas. `pdf.js`: `Pdf#image` + XObject `/Im1` (solo si hay escudo). `report.js`: la portada de TODOS los informes lleva el escudo a la derecha; el informe de partido abre con un marcador (nombres con barra roja/azul, goles con minuto y asistencia por lado). `Reports.js` y `Matches.js` llaman `await loadCrest()` antes de generar.
+- `shareCard.js`: tarjeta 1080×1350 (escudo, marcador, goles con minuto, posesión/tiros a puerta/pases completados, MVP). `shareMatchCard` usa `navigator.share` con archivo si el WebView lo permite; si no, `saveFile` a Descargas. Botón «Compartir imagen» en el detalle del partido. Solo datos del análisis.
+- Test: `tests/browser/run-share.js` (necesita copiar `public/brand/escudo.png` a `tests/browser/brand/` y definir `process.env.PUBLIC_URL` vacío en el build local).

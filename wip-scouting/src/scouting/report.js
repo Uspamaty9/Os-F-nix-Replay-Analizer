@@ -13,9 +13,21 @@ class Doc {
     p.text(M, 34, 'OS FÊNIX · REPLAY ANALYZER', { size: 9, bold: true, color: C.gold });
     p.text(M, 62, this.title, { size: 21, bold: true, color: C.ivory });
     p.text(M, 82, this.subtitle, { size: 10, color: '#cfc7b0' });
+    p.image(PAGE.w - M - 74, 11, 74, 74);
     this.y = 120;
   }
   ensure(h) { if (this.y + h > PAGE.h - 50) { this.p.addPage(); this.y = 48; return true; } return false; }
+  scoreboard(rn, bn, score, goals) {
+    const p = this.p, h = 64 + Math.max(goals.R.length, goals.B.length) * 11 + (goals.R.length || goals.B.length ? 10 : 0); this.ensure(h + 8);
+    p.rect(M, this.y, CW, h, { fill: '#FAF7EE', stroke: C.line, lw: 0.8 }); p.rect(M, this.y, CW, 4, { fill: C.gold });
+    const cx = M + CW / 2; p.rect(M + 12, this.y + 20, 5, 26, { fill: C.red }); p.rect(M + CW - 17, this.y + 20, 5, 26, { fill: C.blue });
+    const fit = (t) => { t = String(t); while (t.length > 3 && textWidth(t, 14, true) > CW / 2 - 90) t = t.slice(0, -2); return t; };
+    p.text(M + 24, this.y + 40, fit(rn), { size: 14, bold: true, color: C.dark }); p.text(M + CW - 24, this.y + 40, fit(bn), { size: 14, bold: true, color: C.dark, align: 'right' });
+    p.text(cx, this.y + 46, score[0] + '  -  ' + score[1], { size: 30, bold: true, color: C.dark, align: 'center' });
+    let yy = this.y + 66; const n = Math.max(goals.R.length, goals.B.length);
+    for (let i = 0; i < n; i++) { if (goals.R[i]) p.text(M + 24, yy, goals.R[i], { size: 8, color: C.grey }); if (goals.B[i]) p.text(M + CW - 24, yy, goals.B[i], { size: 8, color: C.grey, align: 'right' }); yy += 11; }
+    this.y += h + 10;
+  }
   h2(t) { this.ensure(110); this.y += 8; this.p.text(M, this.y + 12, t, { size: 13, bold: true, color: C.red }); this.p.line(M, this.y + 18, M + CW, this.y + 18, { color: C.gold, lw: 1.2 }); this.y += 28; }
   h3(t) { this.ensure(60); this.p.text(M, this.y + 10, t, { size: 10.5, bold: true, color: C.dark }); this.y += 18; }
   wrap(t, size, w) { const words = String(t).split(/\s+/); const lines = []; let cur = ''; words.forEach((wd) => { const tr = cur ? cur + ' ' + wd : wd; if (textWidth(tr, size) > w && cur) { lines.push(cur); cur = wd; } else cur = tr; }); if (cur) lines.push(cur); return lines; }
@@ -208,6 +220,7 @@ export function buildPlayerReport(model, playerId, filters) {
 export function buildMatchReport(model, matchId) {
   const m = model.matchById.get(matchId); if (!m) return null; const an = m.an; const rn = teamName(model, m.redTeamId, 'Rojo'), bn = teamName(model, m.blueTeamId, 'Azul');
   const doc = new Doc('Informe de partido · ' + rn + ' ' + m.score[0] + ' - ' + m.score[1] + ' ' + bn, m.rec.name + ' · ' + fmtDate(m.date) + ' · Duración ' + fmtDur(m.ticks) + (an.stadium ? ' · ' + an.stadium : '') + ' · Generado el ' + fmtDate(Date.now()));
+  { const kk = m.rec.parts[m.rec.partIdx].kicks; const gl = { R: [], B: [] }; an.goalsList.forEach((g) => { const k = kk[g.ki]; gl[g.f === 'B' ? 'B' : 'R'].push((k && k[3] != null ? fmtDur(k[3]) + '  ' : '') + (an.names[g.s] || '?') + (g.own ? ' (en propia)' : '') + (g.a >= 0 ? ' · asist. ' + an.names[g.a] : '')); }); doc.scoreboard(rn, bn, m.score, gl); }
   doc.h2('Estadísticas del equipo'); const R = an.teams.R, B = an.teams.B;
   doc.stack([{ label: rn, value: Math.round((R.possession || 0) * 100), color: C.red }, { label: bn, value: Math.round((B.possession || 0) * 100), color: C.blue }], 'Posesión [E] (%)');
   const rowsT = [['Goles [E]', R.goals, B.goals], ['Tiros a puerta [E]', R.shotsOT, B.shotsOT], ['Conversión [C]', fmtPct(R.conversion), fmtPct(B.conversion)], ['Toques [E]', R.kicks, B.kicks], ['Pases completados [C]', R.passesCompleted, B.passesCompleted], ['Pases fallidos [C]', R.passesFailed, B.passesFailed], ['Precisión de pases [C]', fmtPct(R.passAccuracy), fmtPct(B.passAccuracy)], ['Pérdidas [C]', R.turnovers, B.turnovers], ['Recuperaciones [C]', R.recoveries, B.recoveries], ['Intercepciones [C]', R.interceptions, B.interceptions], ['Bloqueos [C]', R.blocks, B.blocks], ['Pases clave [C]', R.keyPasses, B.keyPasses], ['Tiros a puerta evitados [C]', R.savesImplied, B.savesImplied]];

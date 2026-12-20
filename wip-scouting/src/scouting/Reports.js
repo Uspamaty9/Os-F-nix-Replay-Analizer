@@ -4,6 +4,7 @@ import { Card, Empty, Seg, Select, Prov, Fold, toast, askExport, saveFile, textB
 import { buildTeamReport, buildPlayerReport, buildMatchReport } from './report';
 import { dashboardData, applyFilters, ownTeamId, teamName, fmtDate, fmtPct } from './model';
 import { DEFINITIONS } from './analysis';
+import { loadCrest } from './brand';
 
 export default function Reports({ model, view, filters }) {
   const [kind, setKind] = useState('team'); const [teamId, setTeamId] = useState(filters.teamId || ownTeamId(model) || ''); const [playerId, setPlayerId] = useState(filters.playerId || ''); const [matchId, setMatchId] = useState('');
@@ -12,6 +13,7 @@ export default function Reports({ model, view, filters }) {
     if (!(await askExport('¿Sacar el informe en PDF' + (kind === 'team' ? ' del equipo' : kind === 'player' ? ' del jugador' : ' del partido') + '? Se descargará en tu dispositivo.', 'Sí, sacar PDF'))) return;
     setBusy(true);
     try {
+      await loadCrest();
       let bytes = null, name = '';
       if (kind === 'team') { bytes = buildTeamReport(model, { ...filters, teamId, playerId: '' }); name = 'Informe-' + slug(teamId ? teamName(model, teamId) : 'colectivo'); }
       else if (kind === 'player') { if (!playerId) { toast('Elige un jugador'); setBusy(false); return; } bytes = buildPlayerReport(model, playerId, { ...filters, playerId }); name = 'Informe-' + slug((model.playerById.get(playerId) || {}).nick); }
