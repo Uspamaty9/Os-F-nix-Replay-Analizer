@@ -433,3 +433,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 - Sin probar con el replay real de MicroStadium ni en dispositivo.
 
 ## v19b — La tarjeta de partido siempre muestra «TIROS A PUERTA» (máx. entre tiros detectados y goles).
+
+## v19c — Tiros con rebote
+- `game2-tiros.patch` añade `shotHitsGoal`: si la proyección recta no entra al arco, simula el balón (rozamiento, segmentos y planos del mapa con su bCoef, sin curvas ni postes) hasta 600 ticks y cuenta el tiro si cruza la línea de gol entre los postes. Se ignoran los jugadores. Sin probar con replays reales de mapas a medida.

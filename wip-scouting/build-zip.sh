@@ -27,5 +27,5 @@ python3 "$R/wip-tactics/integrate.py" "$P/index.js"               # pizarra sobr
 ( cd "$PRJ" && patch -p1 < "$R/wip-scouting/patches/game2-cartel-tiempo.patch" )   # el cartel de gol del motor avanza con el tiempo del video y se vacía al cambiar de clip
 ( cd "$PRJ" && patch -p1 < "$R/wip-scouting/patches/game2-camara-seguir.patch" )   # cámara «seguir balón» suave y limitada al mapa para los highlights
 ( cd "$PRJ" && patch -p1 < "$R/wip-scouting/patches/android-instalar-apk.patch" )   # actualizar dentro de la app: descarga el APK y abre el instalador (FenixNative.installApk)
-( cd "$PRJ" && patch -p1 < "$R/wip-scouting/patches/game2-tiros.patch" )   # tiros a puerta en cualquier mapa: dirección según la portería rival y alcance según el rozamiento del balón
+( cd "$PRJ" && patch -p1 < "$R/wip-scouting/patches/game2-tiros.patch" )   # tiros a puerta en cualquier mapa: sentido según la portería rival, rozamiento del balón y rebotes en paredes (simulación ligera)
 rm -f "$OUT"; zip -qr "$OUT" haxball-replay-analyzer.github.io-react; echo "OK $OUT"; echo "$T" > /tmp/build-zip-last
