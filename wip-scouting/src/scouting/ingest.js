@@ -143,7 +143,7 @@ export async function mergeMatches(recs, swaps, name) {
   return rec;
 }
 // Versión del análisis guardado: al subirla, la app vuelve a analizar sola los partidos guardados (ver Home.js)
-export const ANA_VER = 2;
+export const ANA_VER = 3;
 // Reconstruye los partidos unidos a partir de sus originales ya reanalizados
 export async function refreshMerged() {
   const all = await db.all('matches'); const by = new Map(all.map((r) => [r.id, r])); const out = [];

@@ -445,3 +445,5 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 - `Home.js`: 5 s tras abrir la app, si `kv anaVer < ANA_VER`, abre en el motor cada partido guardado (`enterPart`, igual que las «Partes»), espera a que `ingestStats` actualice `ingestedAt`, sale (`button_leave`) y pasa al siguiente; banner «Actualizando el análisis… k/N» con «Omitir» (si se omite, reintenta en el próximo arranque). Se conservan equipos/temporada/notas (`ingestStats` mezcla con el registro viejo). Sin probar en dispositivo.
 
 ## v19f — El aviso del reanálisis es una píldora pequeña arriba, visible desde que se abre la app (antes de empezar).
+
+## v19g — `ANA_VER` = 3 (v19e ya había marcado la versión 2 en los teléfonos; se sube para que el aviso y el reanálisis se vuelvan a ejecutar).
