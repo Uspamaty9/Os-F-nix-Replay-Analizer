@@ -443,3 +443,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 ## v19e — Reanálisis automático al actualizar
 - `ingest.js`: `ANA_VER` (subirlo cada vez que cambie algo del análisis/motor que afecte a los datos guardados) y `refreshMerged()` (rehace los partidos unidos desde sus originales).
 - `Home.js`: 5 s tras abrir la app, si `kv anaVer < ANA_VER`, abre en el motor cada partido guardado (`enterPart`, igual que las «Partes»), espera a que `ingestStats` actualice `ingestedAt`, sale (`button_leave`) y pasa al siguiente; banner «Actualizando el análisis… k/N» con «Omitir» (si se omite, reintenta en el próximo arranque). Se conservan equipos/temporada/notas (`ingestStats` mezcla con el registro viejo). Sin probar en dispositivo.
+
+### pizarra84 (Claude A)
+- Barra inferior: 7 pestañas ya no desbordan (flex 1 1 0, min-width 0, fuente 9.5px) para que «Más» siempre se vea.

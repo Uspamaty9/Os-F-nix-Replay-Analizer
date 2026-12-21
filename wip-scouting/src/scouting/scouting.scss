@@ -42,7 +42,7 @@
 .sc-tabs {
   flex: none; display: flex; background: var(--sc-card); border-top: 1px solid var(--sc-line);
   padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--inb, 0px)); overflow-x: auto; scrollbar-width: none;
-  button { flex: 1 0 auto; min-width: 62px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 6px 7px; border: 0; background: transparent; color: var(--sc-mute); font: 500 10px 'Poppins', sans-serif; cursor: pointer; border-top: 2px solid transparent; }
+  button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 6px 7px; border: 0; background: transparent; color: var(--sc-mute); font: 500 10px 'Poppins', sans-serif; cursor: pointer; border-top: 2px solid transparent; }
   button.on { color: var(--sc-acc); border-top-color: var(--sc-acc); }
 }
 .sc-tabs::-webkit-scrollbar { display: none; }
@@ -299,7 +299,7 @@ svg .dn-big { fill: var(--sc-txt); font: 600 20px 'Oswald', sans-serif; } svg .d
 
   /* barra inferior: indicador redondeado y etiquetas más legibles */
   .sc-tabs { box-shadow: 0 -1px 0 var(--sc-line); }
-  .sc-tabs button { gap: 4px; padding: 10px 2px 8px; font-size: 10px; letter-spacing: .02em; border-top: 0; position: relative; transition: color .15s var(--fx-ease); }
+  .sc-tabs button { gap: 4px; padding: 10px 1px 8px; font-size: 9.5px; letter-spacing: 0; white-space: nowrap; border-top: 0; position: relative; transition: color .15s var(--fx-ease); }
   .sc-tabs button::before { content: ''; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; border-radius: 0 0 3px 3px; background: var(--sc-acc); transform: scaleX(0); transition: transform .2s var(--fx-ease); }
   .sc-tabs button.on::before { transform: scaleX(1); }
 
