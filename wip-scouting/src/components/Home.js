@@ -472,12 +472,15 @@ function Home() {
     let dead = false;
     const wt = (ms) => new Promise((r) => setTimeout(r, ms));
     async function run() {
-      await wt(5000);
+      await wt(600);
       if (dead || window.__fenixCurrentId) return;
       const ver = await sdb.getKv('anaVer', 0);
       if (ver >= ANA_VER) return;
       const ms = (await sdb.all('matches')).filter((m) => !m.mergedFrom && m.replayId === m.id);
       if (!ms.length) { await sdb.setKv('anaVer', ANA_VER); return; }
+      setReana({ k: 0, n: ms.length });
+      await wt(2500);
+      if (dead || window.__fenixCurrentId) { setReana(null); return; }
       window.__fenixReanaStop = false; let done = 0, completed = true;
       for (let i = 0; i < ms.length; i++) {
         if (dead || window.__fenixReanaStop) { completed = false; break; }
@@ -842,7 +845,7 @@ function Home() {
       <LoadingScreen />
       {mainMode === 'stats' && <GameStats replayId={replayId} />}
       {mainMode === 'replays' && <ReplaysList />}
-      {reana && <div style={{ position: 'fixed', left: 8, right: 8, bottom: 8, zIndex: 9999, background: '#111', color: '#f5c518', border: '1px solid #f5c518', borderRadius: 10, padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10, fontSize: 14 }}><span style={{ flex: 1 }}>Actualizando el análisis de tus partidos… {reana.k}/{reana.n}<br /><small style={{ color: '#ccc' }}>No cierres la app hasta que termine.</small></span><button style={{ background: 'transparent', color: '#fff', border: '1px solid #888', borderRadius: 8, padding: '6px 10px' }} onClick={() => { window.__fenixReanaStop = true; }}>Omitir</button></div>}
+      {reana && <div style={{ position: 'fixed', top: 'calc(env(safe-area-inset-top, 0px) + 6px)', left: '50%', transform: 'translateX(-50%)', zIndex: 9999, background: '#111', color: '#f5c518', border: '1px solid #f5c518', borderRadius: 999, padding: '5px 8px 5px 12px', display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, maxWidth: 'calc(100% - 16px)', boxShadow: '0 2px 10px rgba(0,0,0,.5)' }}><span>Actualizando análisis de partidos{reana.k ? ' ' + reana.k + '/' + reana.n : '…'}</span><button style={{ background: 'transparent', color: '#fff', border: '1px solid #666', borderRadius: 999, padding: '2px 8px', fontSize: 11 }} onClick={() => { window.__fenixReanaStop = true; }}>Omitir</button></div>}
       {showScouting && <ScoutingApp initial={scoutInit} onClose={() => { setShowScouting(false); setScoutInit(null); }} openReplay={openSaved} />}
       {showTactics && <TacticsBoard onClose={() => setShowTactics(false)} playerProvider={scoutingPlayers} stadiumProvider={scoutingStadiums} onReadMap={readMapFromReplay} />}
     </>
