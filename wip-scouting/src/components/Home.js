@@ -24,7 +24,7 @@ import { scoutingPlayers, scoutingStadiums } from '../tactics/scoutingProvider';
 import { installHlRunner } from '../scouting/hlRunner';
 import ScoutingApp from '../scouting/ScoutingApp';
 import AnalyzedList from './AnalyzedList';
-import { ingestFromEngine, ANA_VER, refreshMerged } from '../scouting/ingest';
+import { ingestFromEngine, ANA_VER, refreshMerged, repairMerged } from '../scouting/ingest';
 import * as sdb from '../scouting/db';
 import './scout-entry.scss';
 
@@ -471,7 +471,7 @@ function Home() {
   const wtR = (ms) => new Promise((r) => setTimeout(r, ms));
   // Reanaliza una lista de partidos (ids de repetición) uno tras otro; devuelve cuántos se actualizaron y si terminó
   async function reanalyze(ids, aliveFn) {
-    window.__fenixReanaStop = false; let done = 0, completed = true;
+    window.__fenixReanaStop = false; window.__fenixPlaylist = null; let done = 0, completed = true;
     for (let i = 0; i < ids.length; i++) {
       if (!aliveFn() || window.__fenixReanaStop) { completed = false; break; }
       setReana({ k: i + 1, n: ids.length });
@@ -497,6 +497,7 @@ function Home() {
     let dead = false;
     async function run() {
       await wtR(600);
+      try { if (await repairMerged()) window.dispatchEvent(new Event('fenix-scouting-changed')); } catch (e) { /* no crítico */ }
       if (dead || window.__fenixCurrentId) return;
       const ver = await sdb.getKv('anaVer', 0);
       if (ver >= ANA_VER) return;

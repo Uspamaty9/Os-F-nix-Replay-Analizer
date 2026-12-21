@@ -145,6 +145,16 @@ export async function mergeMatches(recs, swaps, name) {
 // Versión del análisis guardado: al subirla, la app vuelve a analizar sola los partidos guardados (ver Home.js)
 export const ANA_VER = 3;
 // Reconstruye los partidos unidos a partir de sus originales ya reanalizados
+// Repara partidos unidos: sus repeticiones originales deben quedar excluidas y enlazadas al unido (si no, se ven separadas y cuentan doble)
+export async function repairMerged() {
+  const all = await db.all('matches'); const by = new Map(all.map((r) => [r.id, r])); const fix = [];
+  all.forEach((m) => {
+    if (!m.mergedFrom) return;
+    m.mergedFrom.forEach((i) => { const o = by.get(i); if (o && (!o.excluded || o.mergedInto !== m.id)) { o.excluded = true; o.mergedInto = m.id; fix.push(o); } });
+  });
+  if (fix.length) await db.putMany('matches', fix);
+  return fix.length;
+}
 export async function refreshMerged() {
   const all = await db.all('matches'); const by = new Map(all.map((r) => [r.id, r])); const out = [];
   all.forEach((m) => {
@@ -154,6 +164,7 @@ export async function refreshMerged() {
     out.push(Object.assign({}, m, { parts: [mergeParts(recs.map((r) => r.parts[r.partIdx]), m.swaps)], partIdx: 0, ingestedAt: Date.now(), anaVer: ANA_VER }));
   });
   if (out.length) await db.putMany('matches', out);
+  await repairMerged();
 }
 export async function undoMerge(rec, originals) {
   const ids = new Set(rec.mergedFrom || []);

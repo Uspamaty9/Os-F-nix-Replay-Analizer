@@ -453,3 +453,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## v19i — «Actualizar análisis» en la selección de Partidos
 - `Matches.js`: en modo selección, el botón lanza `fenix-reanalyze {ids}` (ids de repetición; los unidos usan `mergedFrom`). `Home.js` (`reanalyze()` compartido con el reanálisis automático) cierra el Centro, reanaliza con la píldora de arriba y vuelve a abrir Partidos.
+
+## v19j — Reparación de partidos unidos
+- `repairMerged()` (ingest.js): al abrir la app y tras cada reanálisis, los originales de un partido unido vuelven a quedar `excluded` + `mergedInto`, para que no se vean separados ni cuenten doble. `reanalyze()` anula `__fenixPlaylist` para que no salte a otra «Parte» sola. Causa exacta de la separación no reproducida.
