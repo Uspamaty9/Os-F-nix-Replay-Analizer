@@ -142,6 +142,19 @@ export async function mergeMatches(recs, swaps, name) {
   await db.putMany('matches', recs.map((r) => Object.assign({}, r, { excluded: true, mergedInto: rec.id })).concat([rec]));
   return rec;
 }
+// Versión del análisis guardado: al subirla, la app vuelve a analizar sola los partidos guardados (ver Home.js)
+export const ANA_VER = 2;
+// Reconstruye los partidos unidos a partir de sus originales ya reanalizados
+export async function refreshMerged() {
+  const all = await db.all('matches'); const by = new Map(all.map((r) => [r.id, r])); const out = [];
+  all.forEach((m) => {
+    if (!m.mergedFrom) return;
+    const recs = m.mergedFrom.map((i) => by.get(i));
+    if (recs.some((r) => !r || !r.parts || !r.parts[r.partIdx])) return;
+    out.push(Object.assign({}, m, { parts: [mergeParts(recs.map((r) => r.parts[r.partIdx]), m.swaps)], partIdx: 0, ingestedAt: Date.now() }));
+  });
+  if (out.length) await db.putMany('matches', out);
+}
 export async function undoMerge(rec, originals) {
   const ids = new Set(rec.mergedFrom || []);
   const back = (originals || []).filter((r) => ids.has(r.id)).map((r) => { const n = Object.assign({}, r); delete n.mergedInto; n.excluded = false; return n; });

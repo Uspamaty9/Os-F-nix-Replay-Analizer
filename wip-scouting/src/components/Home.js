@@ -24,7 +24,8 @@ import { scoutingPlayers, scoutingStadiums } from '../tactics/scoutingProvider';
 import { installHlRunner } from '../scouting/hlRunner';
 import ScoutingApp from '../scouting/ScoutingApp';
 import AnalyzedList from './AnalyzedList';
-import { ingestFromEngine } from '../scouting/ingest';
+import { ingestFromEngine, ANA_VER, refreshMerged } from '../scouting/ingest';
+import * as sdb from '../scouting/db';
 import './scout-entry.scss';
 
 export function showStats() { }
@@ -465,6 +466,43 @@ function Home() {
   }
   useEffect(() => { const h = () => { playNext(1); }; const st = (e) => { playNext(e && e.detail && e.detail.d < 0 ? -1 : 1); }; window.addEventListener('fenix-replay-end', h); window.addEventListener('fenix-replay-step', st); return () => { window.removeEventListener('fenix-replay-end', h); window.removeEventListener('fenix-replay-step', st); }; }, []); // eslint-disable-line
 
+  // Al actualizar la app (nueva versión del análisis) se vuelven a analizar solos los partidos guardados, uno tras otro
+  const [reana, setReana] = useState(null);
+  useEffect(() => {
+    let dead = false;
+    const wt = (ms) => new Promise((r) => setTimeout(r, ms));
+    async function run() {
+      await wt(5000);
+      if (dead || window.__fenixCurrentId) return;
+      const ver = await sdb.getKv('anaVer', 0);
+      if (ver >= ANA_VER) return;
+      const ms = (await sdb.all('matches')).filter((m) => !m.mergedFrom && m.replayId === m.id);
+      if (!ms.length) { await sdb.setKv('anaVer', ANA_VER); return; }
+      window.__fenixReanaStop = false; let done = 0, completed = true;
+      for (let i = 0; i < ms.length; i++) {
+        if (dead || window.__fenixReanaStop) { completed = false; break; }
+        setReana({ k: i + 1, n: ms.length });
+        const m = ms[i]; const data = await getReplayData(m.replayId);
+        if (!data) continue;
+        const t0 = Date.now();
+        const ok = await new Promise((res) => enterPart(m.replayId, data, 1, res));
+        for (let w = 0; ok && w < 90 && !dead && !window.__fenixReanaStop; w++) {
+          const cur = await sdb.get('matches', m.id);
+          if (cur && (cur.ingestedAt || 0) >= t0) { done++; break; }
+          await wt(500);
+        }
+        window.__fenixLeaveOk = true; const lb = document.getElementById('button_leave'); if (lb) lb.click();
+        await wt(1200);
+      }
+      try { await refreshMerged(); } catch (e) { /* no crítico */ }
+      if (completed) await sdb.setKv('anaVer', ANA_VER);
+      window.__fenixCurrentId = null; setReana(null);
+      try { window.dispatchEvent(new Event('fenix-scouting-changed')); toast(completed ? 'Análisis actualizado: ' + done + ' partidos' : 'Reanálisis detenido'); } catch (e) { /* nada */ }
+    }
+    run().catch(() => { setReana(null); });
+    return () => { dead = true; };
+  }, []);
+
   async function openSaved(id, chain) {
     window.__fenixOpenReplay = openSaved; installHlRunner();
     const data = await getReplayData(id);
@@ -804,6 +842,7 @@ function Home() {
       <LoadingScreen />
       {mainMode === 'stats' && <GameStats replayId={replayId} />}
       {mainMode === 'replays' && <ReplaysList />}
+      {reana && <div style={{ position: 'fixed', left: 8, right: 8, bottom: 8, zIndex: 9999, background: '#111', color: '#f5c518', border: '1px solid #f5c518', borderRadius: 10, padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 10, fontSize: 14 }}><span style={{ flex: 1 }}>Actualizando el análisis de tus partidos… {reana.k}/{reana.n}<br /><small style={{ color: '#ccc' }}>No cierres la app hasta que termine.</small></span><button style={{ background: 'transparent', color: '#fff', border: '1px solid #888', borderRadius: 8, padding: '6px 10px' }} onClick={() => { window.__fenixReanaStop = true; }}>Omitir</button></div>}
       {showScouting && <ScoutingApp initial={scoutInit} onClose={() => { setShowScouting(false); setScoutInit(null); }} openReplay={openSaved} />}
       {showTactics && <TacticsBoard onClose={() => setShowTactics(false)} playerProvider={scoutingPlayers} stadiumProvider={scoutingStadiums} onReadMap={readMapFromReplay} />}
     </>
