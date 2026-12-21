@@ -456,3 +456,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## v19j — Reparación de partidos unidos
 - `repairMerged()` (ingest.js): al abrir la app y tras cada reanálisis, los originales de un partido unido vuelven a quedar `excluded` + `mergedInto`, para que no se vean separados ni cuenten doble. `reanalyze()` anula `__fenixPlaylist` para que no salte a otra «Parte» sola. Causa exacta de la separación no reproducida.
+
+## v20 — Inicio simétrico
+- Solo CSS (`scout-entry.scss`, bloque «Inicio simétrico (v20)»): marca centrada en vertical (escudo, «· OS FÊNIX ·», título), «Importar» y las 4 tarjetas con el mismo ancho/eje, contenido centrado, iconos alineados a la misma altura, engranaje/apagar en esquinas opuestas simétricas. Comprobado solo con maqueta HTML, no en dispositivo.

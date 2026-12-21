@@ -179,3 +179,30 @@ html body .fenix-home.fh-lib .fh-an .mid b { font-size: 12.5px; white-space: now
 html body .fenix-home.fh-lib .fh-an .mid small { font-size: 10px; white-space: nowrap; flex: 0 0 auto; opacity: .65; }
 html body .fenix-home.fh-lib .fh-an .mid small:first-of-type { display: none; }
 html body .fenix-home.fh-lib .fh-an li > button.more { width: 26px; height: 26px; right: 3px; border-radius: 8px; }
+
+/* ===== Inicio simétrico (v20): todo centrado sobre el mismo eje y con el mismo ancho ===== */
+html body .fenix-home .fh-hero .fh-brand { flex-direction: column; gap: 6px; max-width: 100%; margin: 4px auto 16px; text-align: center; }
+html body .fenix-home .fh-hero .fh-brand .fh-logo { width: 96px; min-width: 96px; height: 96px; }
+html body .fenix-home .fh-hero .fh-brandtxt { align-items: center; text-align: center; }
+html body .fenix-home .fh-hero .fh-brandtxt .fh-tag { display: inline-flex; align-items: center; gap: 8px; padding: 0; margin: 0 0 4px; text-indent: 2px; }
+html body .fenix-home .fh-hero .fh-brandtxt .fh-tag::before { position: static; margin: 0; flex: none; }
+html body .fenix-home .fh-hero .fh-brandtxt .fh-tag::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--acc, #C89A3D); flex: none; }
+html body .fenix-home .fh-hero .fh-brandtxt h1 { align-items: center; text-align: center; font-size: clamp(26px, 8vw, 34px); }
+html body .fenix-home .fh-hero .fh-import { width: 100%; max-width: 400px; margin: 0 auto; box-sizing: border-box; }
+html body .fenix-home .fh-hero .fh-import label { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; box-sizing: border-box; margin: 0; }
+html body .fenix-home .fh-hero .fh-tools { max-width: 400px; gap: 12px; margin: 14px auto 0; }
+html body .fenix-home .fh-hero .fh-tools button { align-items: center; justify-content: flex-start; text-align: center; height: 128px; padding: 16px 10px 10px; gap: 4px; }
+html body .fenix-home .fh-hero .fh-tools .fh-ico { width: 42px; height: 42px; margin: 0 0 6px; border-radius: 13px; }
+html body .fenix-home .fh-hero .fh-tools b { text-align: center; font-size: 14.5px; }
+html body .fenix-home .fh-hero .fh-tools small { text-align: center; max-width: 150px; }
+@media (max-width: 900px) {
+  html body .fenix-home .fh-hero .fh-brand { max-width: 100%; margin: 4px auto 16px; gap: 6px; }
+  html body .fenix-home .fh-hero .fh-brand .fh-logo { width: 88px; min-width: 88px; height: 88px; }
+  html body .fenix-home .fh-hero .fh-brandtxt h1 { font-size: clamp(26px, 8vw, 34px); letter-spacing: 2px; }
+  html body .fenix-home .fh-hero .fh-brandtxt .fh-tag { font-size: 10px; letter-spacing: 3px; }
+}
+@media (orientation: portrait) {
+  html body .fenix-home .fh-gear { top: calc(10px + env(safe-area-inset-top)); width: 46px; height: 46px; }
+  html body .fenix-home .fh-gear:not(.fh-exit) { right: calc(12px + env(safe-area-inset-right)); left: auto; }
+  html body .fenix-home .fh-gear.fh-exit { left: calc(12px + env(safe-area-inset-left)); right: auto; }
+}
