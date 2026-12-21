@@ -468,42 +468,58 @@ function Home() {
 
   // Al actualizar la app (nueva versión del análisis) se vuelven a analizar solos los partidos guardados, uno tras otro
   const [reana, setReana] = useState(null);
+  const wtR = (ms) => new Promise((r) => setTimeout(r, ms));
+  // Reanaliza una lista de partidos (ids de repetición) uno tras otro; devuelve cuántos se actualizaron y si terminó
+  async function reanalyze(ids, aliveFn) {
+    window.__fenixReanaStop = false; let done = 0, completed = true;
+    for (let i = 0; i < ids.length; i++) {
+      if (!aliveFn() || window.__fenixReanaStop) { completed = false; break; }
+      setReana({ k: i + 1, n: ids.length });
+      const id = ids[i]; const data = await getReplayData(id);
+      if (!data) continue;
+      const t0 = Date.now();
+      const ok = await new Promise((res) => enterPart(id, data, 1, res));
+      for (let w = 0; ok && w < 90 && aliveFn() && !window.__fenixReanaStop; w++) {
+        const cur = await sdb.get('matches', id);
+        if (cur && (cur.ingestedAt || 0) >= t0) { done++; break; }
+        await wtR(500);
+      }
+      window.__fenixLeaveOk = true; const lb = document.getElementById('button_leave'); if (lb) lb.click();
+      await wtR(1200);
+    }
+    try { await refreshMerged(); } catch (e) { /* no crítico */ }
+    window.__fenixCurrentId = null; setReana(null);
+    try { window.dispatchEvent(new Event('fenix-scouting-changed')); toast(completed ? 'Análisis actualizado: ' + done + ' partidos' : 'Reanálisis detenido'); } catch (e) { /* nada */ }
+    return { done, completed };
+  }
+  // Al actualizar la app (nueva versión del análisis) se vuelven a analizar solos los partidos guardados
   useEffect(() => {
     let dead = false;
-    const wt = (ms) => new Promise((r) => setTimeout(r, ms));
     async function run() {
-      await wt(600);
+      await wtR(600);
       if (dead || window.__fenixCurrentId) return;
       const ver = await sdb.getKv('anaVer', 0);
       if (ver >= ANA_VER) return;
       const ms = (await sdb.all('matches')).filter((m) => !m.mergedFrom && m.replayId === m.id);
       if (!ms.length) { await sdb.setKv('anaVer', ANA_VER); return; }
       setReana({ k: 0, n: ms.length });
-      await wt(2500);
+      await wtR(2500);
       if (dead || window.__fenixCurrentId) { setReana(null); return; }
-      window.__fenixReanaStop = false; let done = 0, completed = true;
-      for (let i = 0; i < ms.length; i++) {
-        if (dead || window.__fenixReanaStop) { completed = false; break; }
-        setReana({ k: i + 1, n: ms.length });
-        const m = ms[i]; const data = await getReplayData(m.replayId);
-        if (!data) continue;
-        const t0 = Date.now();
-        const ok = await new Promise((res) => enterPart(m.replayId, data, 1, res));
-        for (let w = 0; ok && w < 90 && !dead && !window.__fenixReanaStop; w++) {
-          const cur = await sdb.get('matches', m.id);
-          if (cur && (cur.ingestedAt || 0) >= t0) { done++; break; }
-          await wt(500);
-        }
-        window.__fenixLeaveOk = true; const lb = document.getElementById('button_leave'); if (lb) lb.click();
-        await wt(1200);
-      }
-      try { await refreshMerged(); } catch (e) { /* no crítico */ }
-      if (completed) await sdb.setKv('anaVer', ANA_VER);
-      window.__fenixCurrentId = null; setReana(null);
-      try { window.dispatchEvent(new Event('fenix-scouting-changed')); toast(completed ? 'Análisis actualizado: ' + done + ' partidos' : 'Reanálisis detenido'); } catch (e) { /* nada */ }
+      const r = await reanalyze(ms.map((m) => m.replayId), () => !dead);
+      if (r.completed) await sdb.setKv('anaVer', ANA_VER);
     }
     run().catch(() => { setReana(null); });
     return () => { dead = true; };
+  }, []);
+  // Desde «Partidos» → seleccionar → «Actualizar análisis»: cierra el Centro, reanaliza los elegidos y vuelve a la lista
+  useEffect(() => {
+    const h = async (e) => {
+      const ids = (e && e.detail && e.detail.ids) || []; if (!ids.length || window.__fenixReanaBusy) return;
+      window.__fenixReanaBusy = true; setShowScouting(false); setScoutInit(null);
+      try { await wtR(400); await reanalyze(ids, () => true); } catch (er) { setReana(null); }
+      window.__fenixReanaBusy = false; setScoutInit({ tab: 'matches', params: {} }); setShowScouting(true);
+    };
+    window.addEventListener('fenix-reanalyze', h); return () => window.removeEventListener('fenix-reanalyze', h);
   }, []);
 
   async function openSaved(id, chain) {
