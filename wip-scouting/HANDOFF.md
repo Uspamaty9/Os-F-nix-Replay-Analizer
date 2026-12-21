@@ -450,3 +450,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## v19h — Marca de análisis al día
 - Cada `matches` guarda `anaVer` (= `ANA_VER` al analizarlo). `Matches.js` muestra «✓ análisis al día» / «por actualizar» en cada partido y un resumen «Análisis al día: X de N» sobre la lista.
+
+## v19i — «Actualizar análisis» en la selección de Partidos
+- `Matches.js`: en modo selección, el botón lanza `fenix-reanalyze {ids}` (ids de repetición; los unidos usan `mergedFrom`). `Home.js` (`reanalyze()` compartido con el reanálisis automático) cierra el Centro, reanaliza con la píldora de arriba y vuelve a abrir Partidos.
