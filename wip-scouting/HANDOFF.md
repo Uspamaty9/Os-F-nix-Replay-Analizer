@@ -447,3 +447,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 ## v19f — El aviso del reanálisis es una píldora pequeña arriba, visible desde que se abre la app (antes de empezar).
 
 ## v19g — `ANA_VER` = 3 (v19e ya había marcado la versión 2 en los teléfonos; se sube para que el aviso y el reanálisis se vuelvan a ejecutar).
+
+## v19h — Marca de análisis al día
+- Cada `matches` guarda `anaVer` (= `ANA_VER` al analizarlo). `Matches.js` muestra «✓ análisis al día» / «por actualizar» en cada partido y un resumen «Análisis al día: X de N» sobre la lista.

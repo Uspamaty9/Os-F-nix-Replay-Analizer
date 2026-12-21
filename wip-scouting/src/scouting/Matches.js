@@ -3,7 +3,7 @@ import * as db from './db';
 import { Card, Empty, Seg, Select, Input, Prov, Fold, Sheet, useConfirm, toast, saveFile, askExport, slug, stamp, SortTable } from './ui';
 import { NetworkGraph, StackBar } from './charts';
 import { toInputDate, passNetwork, getRating, ownTeamId, teamName, fmtPct, fmtNum, fmtDate, fmtDur, isRival } from './model';
-import { suggestTeams, mergeMatches, undoMerge } from './ingest';
+import { suggestTeams, mergeMatches, undoMerge, ANA_VER } from './ingest';
 import { matchXg, mmss } from './insights';
 import MergeSheet from './Merge';
 import { buildMatchReport } from './report';
@@ -41,11 +41,12 @@ export default function Matches({ model, view, nav, params, openReplay }) {
         <><button className="sc-btn small ghost" onClick={() => setChk(new Set(list.map((m) => m.id)))}>Todos</button><button className="sc-btn small ghost" onClick={() => setChk(new Set())}>Ninguno</button>
           {(() => { const picked = list.filter((m) => chk.has(m.id)); const allEx = picked.length > 0 && picked.every((m) => m.excluded); return <><button className="sc-btn small ghost" disabled={!picked.length} onClick={() => setEx(picked, !allEx)}>{allEx ? 'Incluir' : 'Excluir'} ({picked.length})</button><button className="sc-btn small" disabled={picked.length < 2 || picked.some((m) => m.excluded)} onClick={() => setMerging(picked)}>Unir ({picked.length})</button><button className="sc-btn small danger" disabled={!picked.length} onClick={() => trashMatches(picked)}>Borrar ({picked.length})</button></>; })()}</>
       </div>}
+      {model.matches.length > 0 && (() => { const ok = model.matches.filter((m) => (m.rec.anaVer || 0) >= ANA_VER).length; return <p className="sc-note" style={{ margin: '4px 2px' }}>{ok === model.matches.length ? '✓ Análisis al día en todos los partidos (' + ok + ')' : 'Análisis al día: ' + ok + ' de ' + model.matches.length + ' partidos. Los demás se actualizan al abrir la app.'}</p>; })()}
       {!list.length ? <Empty>{model.matches.length ? 'Ningún partido coincide con los filtros.' : 'Aún no hay partidos. Abre una repetición desde el historial y, cuando termine de analizarse, aparecerá aquí con todas sus estadísticas.'}</Empty> : (
         <ul className="sc-list">{list.map((m) => <li key={m.id} className={m.excluded ? 'off' : ''} style={m.excluded ? { opacity: 0.55 } : undefined} onClick={() => (selMode ? setChk((c) => { const n = new Set(c); n.has(m.id) ? n.delete(m.id) : n.add(m.id); return n; }) : nav('matches', { matchId: m.id }))}>
           {selMode && <span className={'sc-check' + (chk.has(m.id) ? ' on' : '')}>{chk.has(m.id) ? '✓' : ''}</span>}
           <div className="sc-score"><i className="r" />{m.score[0]}<em>–</em>{m.score[1]}<i className="b" /></div>
-          <div className="mid"><b>{teamName(model, m.redTeamId, 'Rojo')} vs {teamName(model, m.blueTeamId, 'Azul')}</b><small>{m.rec.name} · {fmtDate(m.date)} · {fmtDur(m.ticks)}{m.rec.parts.length > 1 ? ' · ' + m.rec.parts.length + ' tramos' : ''}{m.excluded ? ' · EXCLUIDO' : ''}</small></div>
+          <div className="mid"><b>{teamName(model, m.redTeamId, 'Rojo')} vs {teamName(model, m.blueTeamId, 'Azul')}</b><small>{m.rec.name} · {fmtDate(m.date)} · {fmtDur(m.ticks)}{m.rec.parts.length > 1 ? ' · ' + m.rec.parts.length + ' tramos' : ''}{m.excluded ? ' · EXCLUIDO' : ''}{(m.rec.anaVer || 0) >= ANA_VER ? <span style={{ color: '#3ecf6e' }}> · ✓ análisis al día</span> : <span style={{ color: '#f5a524' }}> · por actualizar</span>}</small></div>
           {!selMode && <span className="chev" style={{ color: 'var(--sc-mute)', fontSize: 20 }}>›</span>}</li>)}</ul>)}
       {confirmEl}
       {merging && <MergeSheet items={merging} onClose={() => setMerging(null)} onDone={async (recs, swaps, name) => {

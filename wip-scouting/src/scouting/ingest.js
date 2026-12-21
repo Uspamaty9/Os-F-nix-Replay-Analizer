@@ -103,7 +103,7 @@ export async function ingestStats(replayId, stats) {
   const rec = Object.assign({
     id: replayId, replayId, name: (meta && meta.name) || 'Partido', date: lastModifiedOf(meta), redTeamId: null, blueTeamId: null, teamAuto: false,
     seasonId: null, competitionId: null, fixtureId: null, round: '', notes: '', createdAt: Date.now(),
-  }, old || {}, { parts, partIdx, ingestedAt: Date.now(), name: (old && old.name) || (meta && meta.name) || 'Partido' });
+  }, old || {}, { parts, partIdx, ingestedAt: Date.now(), anaVer: ANA_VER, name: (old && old.name) || (meta && meta.name) || 'Partido' });
   if (!rec.redTeamId && !rec.blueTeamId) {
     const s = suggestTeams(parts[partIdx], players);
     if (s.R || s.B) { rec.redTeamId = s.R; rec.blueTeamId = s.B; rec.teamAuto = true; }
@@ -137,7 +137,7 @@ export async function mergeMatches(recs, swaps, name) {
     name: name || recs.map((r) => r.name).join(' + '), date: Math.min.apply(null, recs.map((r) => r.date || Date.now())),
     redTeamId: first.redTeamId || null, blueTeamId: first.blueTeamId || null, teamAuto: !!first.teamAuto,
     seasonId: first.seasonId || null, competitionId: first.competitionId || null, fixtureId: first.fixtureId || null, round: first.round || '', notes: '',
-    createdAt: Date.now(), ingestedAt: Date.now(), parts: [mergeParts(parts, swaps)], partIdx: 0,
+    createdAt: Date.now(), ingestedAt: Date.now(), anaVer: ANA_VER, parts: [mergeParts(parts, swaps)], partIdx: 0,
   };
   await db.putMany('matches', recs.map((r) => Object.assign({}, r, { excluded: true, mergedInto: rec.id })).concat([rec]));
   return rec;
@@ -151,7 +151,7 @@ export async function refreshMerged() {
     if (!m.mergedFrom) return;
     const recs = m.mergedFrom.map((i) => by.get(i));
     if (recs.some((r) => !r || !r.parts || !r.parts[r.partIdx])) return;
-    out.push(Object.assign({}, m, { parts: [mergeParts(recs.map((r) => r.parts[r.partIdx]), m.swaps)], partIdx: 0, ingestedAt: Date.now() }));
+    out.push(Object.assign({}, m, { parts: [mergeParts(recs.map((r) => r.parts[r.partIdx]), m.swaps)], partIdx: 0, ingestedAt: Date.now(), anaVer: ANA_VER }));
   });
   if (out.length) await db.putMany('matches', out);
 }
