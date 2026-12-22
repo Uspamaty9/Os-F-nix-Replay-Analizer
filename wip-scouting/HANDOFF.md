@@ -459,3 +459,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## v20 — Inicio simétrico
 - Solo CSS (`scout-entry.scss`, bloque «Inicio simétrico (v20)»): marca centrada en vertical (escudo, «· OS FÊNIX ·», título), «Importar» y las 4 tarjetas con el mismo ancho/eje, contenido centrado, iconos alineados a la misma altura, engranaje/apagar en esquinas opuestas simétricas. Comprobado solo con maqueta HTML, no en dispositivo.
+
+## v21 — Historial con el formato de Partidos
+- Solo CSS (`scout-entry.scss`, «Historial con el mismo formato…»): filas del historial sin el `height:104px` base (causa de las tarjetas gigantes), marcador en caja a la izquierda (`.fh-match` con `order:-1`), nombre + fecha en una línea, sin botón ▶, ⋮ a la derecha. La fila entera sigue abriendo la repetición.

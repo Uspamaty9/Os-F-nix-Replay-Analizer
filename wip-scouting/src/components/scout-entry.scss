@@ -206,3 +206,18 @@ html body .fenix-home .fh-hero .fh-tools small { text-align: center; max-width: 
   html body .fenix-home .fh-gear:not(.fh-exit) { right: calc(12px + env(safe-area-inset-right)); left: auto; }
   html body .fenix-home .fh-gear.fh-exit { left: calc(12px + env(safe-area-inset-left)); right: auto; }
 }
+
+/* ===== Historial con el mismo formato que Partidos (v21): marcador en caja a la izquierda, nombre y fecha en una línea, ⋮ a la derecha ===== */
+html body .fenix-home.fh-lib .fh-list { gap: 4px; }
+html body .fenix-home.fh-lib .fh-item { height: auto !important; min-height: 0 !important; flex: 0 0 auto; align-items: center; padding: 0; gap: 0; border-radius: 10px; border: 1px solid rgba(255,255,255,.09); border-left-width: 1px; background: rgba(255,255,255,.05); overflow: hidden; }
+html body .fenix-home.fh-lib .fh-item .fh-open { height: auto !important; gap: 8px; padding: 3px 4px 3px 5px; align-items: center; }
+html body .fenix-home.fh-lib .fh-item .fh-play { display: none; }
+html body .fenix-home.fh-lib .fh-item .fh-match { order: -1; margin: 0; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 54px; box-sizing: border-box; padding: 3px 4px; border-radius: 7px; background: rgba(0,0,0,.38); gap: 4px; font: 700 14px 'Oswald', sans-serif; white-space: nowrap; }
+html body .fenix-home.fh-lib .fh-item .fh-match .fh-tr, html body .fenix-home.fh-lib .fh-item .fh-match .fh-tb { font: 700 14px 'Oswald', sans-serif; }
+html body .fenix-home.fh-lib .fh-item .fh-match .fh-vs { opacity: .5; font-style: normal; }
+html body .fenix-home.fh-lib .fh-item .fh-match .fh-dot { width: 5px; height: 5px; border-radius: 50%; flex: none; }
+html body .fenix-home.fh-lib .fh-item .fh-open .fh-text { flex-direction: row; align-items: baseline; gap: 6px; overflow: hidden; }
+html body .fenix-home.fh-lib .fh-item .fh-name { font: 600 12.5px 'Poppins', sans-serif; flex: 0 1 auto; min-width: 0; }
+html body .fenix-home.fh-lib .fh-item .fh-detail { display: block; white-space: nowrap; flex: 0 0 auto; font-size: 10px; opacity: .65; -webkit-line-clamp: unset; }
+html body .fenix-home.fh-lib .fh-item .fh-icon.fh-more { width: 26px; min-width: 26px; min-height: 26px; height: 26px; align-self: center; margin-right: 3px; border-radius: 8px; }
+html body .fenix-home.fh-lib .fh-item .fh-icon.fh-more svg { width: 16px; height: 16px; }
