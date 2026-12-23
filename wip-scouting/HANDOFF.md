@@ -469,3 +469,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 ## v22b — El degradado rojo del Inicio también es el fondo de todo el Centro de análisis (tema por defecto).
 
 ## v22c — Título más arriba: el `.sc-top` ya no suma otro `safe-area-inset-top` (el contenedor `.sc-overlay-full` ya lo aplica). Afecta a Centro de análisis y Más opciones.
+
+## v23 — Partidos: fecha y liga visibles + edición limpia
+- `AnalyzedList.js`: panel de edición con input y fila de 2 botones de icono (✔ guardar, 🗑 borrar; el 2.º toque confirma y se pone rojo). `scout-entry.scss`: filas con nombre + «Liga · fecha» en dos líneas, ⋮ fijo arriba al editar (sin solapes), input dentro del ancho.
