@@ -59,7 +59,7 @@ export default function ScoutingApp({ onClose, openReplay, initial }) {
   const solo = !!(initial && initial.tab === 'more'); // «Más opciones»: sección aparte, sin los botones del Centro de análisis
   const showFilters = !solo && !['teams', 'reports', 'more', 'trash', 'pending', 'backup', 'explore', 'standings'].includes(tab);
   return (
-    <div className="sc-root sc-overlay-full" role="dialog" aria-label={solo ? 'Más opciones' : 'Centro de análisis'}>
+    <div className={'sc-root sc-overlay-full' + (solo ? ' sc-solo' : '')} role="dialog" aria-label={solo ? 'Más opciones' : 'Centro de análisis'}>
       <header className="sc-top">
         <button className="sc-x" onClick={solo && tab !== 'more' ? () => nav('more', {}) : onClose} aria-label="Volver">‹</button>
         <h1>{solo ? 'Más opciones' : 'Centro de análisis'}</h1>

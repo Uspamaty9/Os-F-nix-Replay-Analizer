@@ -462,3 +462,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## v21 — Historial con el formato de Partidos
 - Solo CSS (`scout-entry.scss`, «Historial con el mismo formato…»): filas del historial sin el `height:104px` base (causa de las tarjetas gigantes), marcador en caja a la izquierda (`.fh-match` con `order:-1`), nombre + fecha en una línea, sin botón ▶, ⋮ a la derecha. La fila entera sigue abriendo la repetición.
+
+## v22 — «Más opciones»: fondo del Inicio y scroll de página
+- `ScoutingApp.js`: clase `sc-solo` en modo Más opciones. `scouting.scss`: mismo degradado rojo que el Inicio, barra superior transparente, `.sc-main` con scroll vertical propio y margen inferior para la barra del sistema, tarjetas semitransparentes.
