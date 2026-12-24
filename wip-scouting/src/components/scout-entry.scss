@@ -253,3 +253,11 @@ html body .fenix-home.fh-lib .fh-item .fh-open .fh-text { align-items: center !i
 html body .fenix-home.fh-lib .fh-history { padding-bottom: max(env(safe-area-inset-bottom, 0px), 52px) !important; }
 html body .fenix-home.fh-lib .fh-history > ul { padding-bottom: 8px !important; }
 html body .fenix-home.fh-lib .fh-history > .fh-summary { flex: 0 0 auto; margin: 6px 0 0; }
+
+/* ===== Historial (v25): hora y fecha pegadas a los 3 puntos; menú de acciones con botones grandes ===== */
+html body .fenix-home.fh-lib .fh-item .fh-name { flex: 1 1 0 !important; min-width: 0; }
+html body .fenix-home.fh-lib .fh-item .fh-detail { margin-left: auto; padding-left: 6px; text-align: right; }
+html body .fenix-home.fh-lib .fh-item:has(.fh-menu) { min-height: 76px !important; }
+html body .fenix-home.fh-lib .fh-item .fh-menu { left: 8px; right: 44px; top: 8px; bottom: 8px; gap: 8px; justify-content: space-between; }
+html body .fenix-home.fh-lib .fh-item .fh-menu .fh-icon { flex: 1 1 0; width: auto !important; height: 100% !important; min-height: 56px !important; border-radius: 14px; }
+html body .fenix-home.fh-lib .fh-item .fh-menu .fh-icon svg { width: 26px; height: 26px; }

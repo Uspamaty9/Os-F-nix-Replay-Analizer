@@ -477,3 +477,5 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 - `.fh-name` (base: `-webkit-box` con line-clamp) pasa a `block` con elipsis normal para que la fecha vaya pegada al nombre; la página de Partidos e historial vuelve a tener cabecera/pestañas/búsqueda fijas y solo el `<ul>` con scroll (se revierte el scroll de página de v17). Solo CSS.
 
 ## v24b — Historial: `.fh-name` en una sola línea con `!important` (theme.scss lo forzaba a 2 líneas), fecha pegada al nombre; el contador «N repeticiones» queda sobre la barra de botones del sistema (padding inferior mínimo 52 px). Solo CSS.
+
+## v25 — Historial: hora/fecha pegadas al ⋮ (nombre `flex:1`, detalle a la derecha); al abrir el ⋮ la fila crece a 76 px y los botones (favorito/compartir/renombrar/borrar) ocupan todo el alto, con iconos de 26 px. Solo CSS (`:has`).
