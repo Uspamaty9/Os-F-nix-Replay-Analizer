@@ -246,3 +246,10 @@ html body .fenix-home.fh-lib .fh-libhead { flex: 0 0 auto; }
 html body .fenix-home.fh-lib .fh-history { flex: 1 1 auto !important; min-height: 0 !important; height: auto !important; display: flex !important; flex-direction: column; overflow: hidden !important; }
 html body .fenix-home.fh-lib .fh-history > .fh-tabs, html body .fenix-home.fh-lib .fh-history > .fh-tools { flex: 0 0 auto; }
 html body .fenix-home.fh-lib .fh-history > ul { flex: 1 1 0 !important; min-height: 0 !important; overflow-y: auto !important; overflow-x: hidden !important; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
+
+/* ===== Historial (v24b): nombre en una línea (gana a theme.scss), fecha pegada, contador sobre los botones del sistema ===== */
+html body .fenix-home.fh-lib .fh-item .fh-name { display: block !important; white-space: nowrap !important; -webkit-line-clamp: unset !important; overflow: hidden !important; text-overflow: ellipsis !important; flex: 0 1 auto !important; }
+html body .fenix-home.fh-lib .fh-item .fh-open .fh-text { align-items: center !important; }
+html body .fenix-home.fh-lib .fh-history { padding-bottom: max(env(safe-area-inset-bottom, 0px), 52px) !important; }
+html body .fenix-home.fh-lib .fh-history > ul { padding-bottom: 8px !important; }
+html body .fenix-home.fh-lib .fh-history > .fh-summary { flex: 0 0 auto; margin: 6px 0 0; }
