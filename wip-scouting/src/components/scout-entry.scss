@@ -267,3 +267,6 @@ html body .fenix-home.fh-lib .fh-item:has(.fh-menu) { min-height: 0 !important; 
 html body .fenix-home.fh-lib .fh-item .fh-menu { left: 4px; right: 40px; top: 3px; bottom: 3px; gap: 6px; }
 html body .fenix-home.fh-lib .fh-item .fh-menu .fh-icon { min-height: 0 !important; border-radius: 9px; }
 html body .fenix-home.fh-lib .fh-item .fh-menu .fh-icon svg { width: 20px; height: 20px; }
+
+/* ===== Historial (v25c): botones del menú ⋮ un poco más separados ===== */
+html body .fenix-home.fh-lib .fh-item .fh-menu { gap: 14px; left: 10px; }

@@ -481,3 +481,5 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 ## v25 — Historial: hora/fecha pegadas al ⋮ (nombre `flex:1`, detalle a la derecha); al abrir el ⋮ la fila crece a 76 px y los botones (favorito/compartir/renombrar/borrar) ocupan todo el alto, con iconos de 26 px. Solo CSS (`:has`).
 
 ## v25b — Menú ⋮ del Historial: «más grandes» = abarcan más ancho. La fila vuelve a su alto normal, iconos de 20 px; los botones ocupan todo el ancho (de 4 px a 40 px del borde) y todo el alto de la fila.
+
+## v25c — Menú ⋮ del Historial: más separación entre botones (gap 14 px, margen izq. 10 px). Solo CSS.
