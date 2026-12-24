@@ -472,3 +472,6 @@ La barra inferior pierde «Equipos»: «Partidos» contiene ahora el selector Pa
 
 ## v23 — Partidos: fecha y liga visibles + edición limpia
 - `AnalyzedList.js`: panel de edición con input y fila de 2 botones de icono (✔ guardar, 🗑 borrar; el 2.º toque confirma y se pone rojo). `scout-entry.scss`: filas con nombre + «Liga · fecha» en dos líneas, ⋮ fijo arriba al editar (sin solapes), input dentro del ancho.
+
+## v24 — Historial: sin hueco con nombres largos + solo la lista se desplaza
+- `.fh-name` (base: `-webkit-box` con line-clamp) pasa a `block` con elipsis normal para que la fecha vaya pegada al nombre; la página de Partidos e historial vuelve a tener cabecera/pestañas/búsqueda fijas y solo el `<ul>` con scroll (se revierte el scroll de página de v17). Solo CSS.

@@ -235,3 +235,14 @@ html body .fenix-home.fh-lib .fh-an .fh-an-edit input { width: 100%; max-width: 
 html body .fenix-home.fh-lib .fh-an .fh-an-btns { display: flex; flex-direction: row; gap: 8px; width: 100%; }
 html body .fenix-home.fh-lib .fh-an .fh-an-btns button { flex: 1 1 0; width: auto; height: 40px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border-radius: 10px; }
 html body .fenix-home.fh-lib .fh-an .fh-an-btns button.sure { background: rgba(255,123,114,.22); }
+
+/* ===== Historial (v24): sin hueco con nombres largos y SOLO la lista de repeticiones se desplaza (cabecera, pestañas y búsqueda fijas) ===== */
+html body .fenix-home.fh-lib .fh-item .fh-name { display: block; -webkit-line-clamp: unset; -webkit-box-orient: initial; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; max-width: none; }
+html body .fenix-home.fh-lib .fh-item .fh-open .fh-text { flex: 1 1 0; min-width: 0; justify-content: flex-start; }
+html body .fenix-home.fh-lib .fh-item .fh-detail { margin-left: 0; flex: 0 0 auto; }
+html body .fenix-home.fh-lib { overflow: hidden !important; }
+html body .fenix-home.fh-lib .fh-libwrap { height: 100%; min-height: 0; overflow: hidden; }
+html body .fenix-home.fh-lib .fh-libhead { flex: 0 0 auto; }
+html body .fenix-home.fh-lib .fh-history { flex: 1 1 auto !important; min-height: 0 !important; height: auto !important; display: flex !important; flex-direction: column; overflow: hidden !important; }
+html body .fenix-home.fh-lib .fh-history > .fh-tabs, html body .fenix-home.fh-lib .fh-history > .fh-tools { flex: 0 0 auto; }
+html body .fenix-home.fh-lib .fh-history > ul { flex: 1 1 0 !important; min-height: 0 !important; overflow-y: auto !important; overflow-x: hidden !important; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
