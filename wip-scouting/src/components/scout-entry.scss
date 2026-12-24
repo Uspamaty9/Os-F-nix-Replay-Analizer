@@ -261,3 +261,9 @@ html body .fenix-home.fh-lib .fh-item:has(.fh-menu) { min-height: 76px !importan
 html body .fenix-home.fh-lib .fh-item .fh-menu { left: 8px; right: 44px; top: 8px; bottom: 8px; gap: 8px; justify-content: space-between; }
 html body .fenix-home.fh-lib .fh-item .fh-menu .fh-icon { flex: 1 1 0; width: auto !important; height: 100% !important; min-height: 56px !important; border-radius: 14px; }
 html body .fenix-home.fh-lib .fh-item .fh-menu .fh-icon svg { width: 26px; height: 26px; }
+
+/* ===== Historial (v25b): la fila NO crece ni los iconos; los botones abarcan todo el ancho y alto de la fila ===== */
+html body .fenix-home.fh-lib .fh-item:has(.fh-menu) { min-height: 0 !important; }
+html body .fenix-home.fh-lib .fh-item .fh-menu { left: 4px; right: 40px; top: 3px; bottom: 3px; gap: 6px; }
+html body .fenix-home.fh-lib .fh-item .fh-menu .fh-icon { min-height: 0 !important; border-radius: 9px; }
+html body .fenix-home.fh-lib .fh-item .fh-menu .fh-icon svg { width: 20px; height: 20px; }
